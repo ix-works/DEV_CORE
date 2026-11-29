@@ -689,6 +689,43 @@ def fugr_include_ad_alani_hatasi(group, include_name, *, root=None):
     return None
 
 
+def push_ad_alani_hatasi(object_name, object_type=None, *, root=None):
+    """ADR 0005-A: push edilecek ad musteri ad alaninda mi? -> hata metni | None (DEV_CORE #453).
+
+    Cagiranlar: `SAPClient.push_object` · `SAPClient.push_class_include` (ana sinif adi) ·
+    `push_object.py` CLI (baglantidan ONCE). Kardesi `fugr_include_ad_alani_hatasi` (FUGR/I yolu).
+    Karar TEK kaynakta: `utils.ad_politikasi.musteri_adi_mi` (Z/Y ya da projede
+    `customer_namespaces` ile bildirilmis `/<NS>/`); red metni `musteri_adi_red_metni` (Git Bash
+    yol donusumu icin `MSYS_NO_PATHCONV=1` ipucu dahil). Desen burada YENIDEN YAZILMAZ.
+    Olculen vaka (bir tuketici projede, 2026-11-16): Git Bash `/<NS>/CL_X` argumanini
+    `C:/Program Files/Git/<NS>/CL_X` yapti; push yolu adi denetlemedigi icin istek SAP'ye gitti
+    (404 ile dondu — dolayli ag, kapi degil).
+    TEK ISTISNA — `include` tipinde NAMESPACE'SIZ musteri fonksiyon grubunun include'u: `L` + `Z|Y`
+    ile baslayan ve `L` atilinca musteri adi olan ad (`LZFG…`, `LYFG…`). Sebep: Q383 yonlendirmesi
+    (`FugrIncludeTypeError`, kilitten ONCE) bu adlari yakalar; kapi onu ezmemeli. Standart grubun
+    include'u (`LSVIM…`) ve bozuk `L/NS/X` (PR #465 Ö1) GECMEZ. Namespace'li grubun include'u
+    (`/NS/LFG…`) istisnaya ihtiyac duymaz: bildirilmis `/NS/` ile basladigi icin ilk kontrolde
+    gecer, bildirilmemisse RED'dir.
+    Burada sinanmaz: grup gercekten var mi (Q383 metadata GET'i ve kilit yaniti olcer).
+    """
+    from utils import ad_politikasi as _ap  # lazy: object_types deseni (tek kaynak)
+    # strip YOK (bilerek): bosluk/satir sonu tasiyan ad asagi akista AYNEN kullanilir ⇒ kapi da
+    # ayni metne karar verir (`\Z`, Q363② ile ayni ilke — fail-closed).
+    ad = '' if object_name is None else str(object_name)
+    if _ap.musteri_adi_mi(ad, object_type, root=root):
+        return None
+    try:
+        kanonik = normalize_object_type(object_type) if object_type else None
+    except Exception:  # noqa: BLE001 — tip reddi cagiranin isi; burada yalniz ad karari
+        kanonik = None
+    if kanonik == 'include':
+        a = ad.upper()
+        if len(a) > 2 and a[0] == 'L' and a[1] in 'ZY' and _ap.musteri_adi_mi(a[1:], root=root):
+            return None
+    return (f"Standart obje degistirme yasak (ADR 0005-A) — {_ap.musteri_adi_red_metni(ad, root=root)}"
+            f". YAZILMADI (SAP'ye istek gitmedi).")
+
+
 def ensure_source_url(object_url) -> str:
     """Kaynak ucunu garanti et: gerekiyorsa sonuna `/source/main` EKLE.
 

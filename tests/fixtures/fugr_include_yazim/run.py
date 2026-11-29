@@ -437,20 +437,36 @@ def bolum_c(SC):
     ns_meta = _oku("progs_include_meta.xml").replace(INCL, ns_ad).replace(
         'adtcore:type="FUGR/I" adtcore:name="SAPLZSD001_FG"', 'adtcore:type="FUGR/F" adtcore:name="/NSPC/FG1"'
     ).replace("functions/groups/zsd001_fg/source/main", "functions/groups/%2fnspc%2ffg1/source/main")
+    # DEV_CORE #453①: push yolunda ad kapisi var ⇒ /NSPC/ adlari ancak BILDIRILMIS musteri
+    # namespace'iyse kapidan gecer. C14/C15 Q383 davranisini olcer; namespace bildirimi o yuzden
+    # ACIK verilir (bildirimsiz hali C16'da: kapi kilitten ve GET'ten ONCE reddeder).
+    import utils.ad_politikasi as _APm
+    _ns_eski = _APm.musteri_namespaceleri
+    _APm.musteri_namespaceleri = lambda root=None: ("/NSPC/",)
+    try:
+        adt = _SahteAdt({ns_url: (200, ns_meta)}, kilit_hata=RuntimeError("SAHTE_DUR"))
+        r, _ = _sessiz(_sapclient(SC, adt).push_object, ns_ad, "include", None, _kaynak_dosyasi())
+        r = r or {}
+        ekle("C14 ⭐ NS grup include'u (/NSPC/L…) --type include -> kilitten ONCE red; grup COZULMUS "
+             "(/NSPC/FG1, %2F degil) komut onerisinde",
+             r.get("error_type") == "FugrIncludeTypeError" and not _tipler(adt, "lock")
+             and "--group /NSPC/FG1 " in (r.get("error") or ""), f"r={r.get('error_type')} {r.get('error')!r:.160} olaylar={adt.olaylar}")
+        ns_ex, ns_ex_url = "/NSPC/ZXINC", "/sap/bc/adt/programs/includes/%2Fnspc%2Fzxinc"
+        adt = _SahteAdt({ns_ex_url: (200, ns_meta.replace(ns_ad, ns_ex))}, kilit_hata=RuntimeError("SAHTE_DUR"))
+        r, _ = _sessiz(_sapclient(SC, adt).push_object, ns_ex, "include", None, _kaynak_dosyasi())
+        r = r or {}
+        ekle("C15 KONTROL NS L-oneksiz include (/NSPC/ZX…, contextRef FUGR) -> ESKI yol korunur",
+             bool(_tipler(adt, "lock")) and _tipler(adt, "lock")[0][1] == ns_ex_url
+             and r.get("error_type") != "FugrIncludeTypeError", f"olaylar={adt.olaylar}")
+    finally:
+        _APm.musteri_namespaceleri = _ns_eski
     adt = _SahteAdt({ns_url: (200, ns_meta)}, kilit_hata=RuntimeError("SAHTE_DUR"))
     r, _ = _sessiz(_sapclient(SC, adt).push_object, ns_ad, "include", None, _kaynak_dosyasi())
     r = r or {}
-    ekle("C14 ⭐ NS grup include'u (/NSPC/L…) --type include -> kilitten ONCE red; grup COZULMUS "
-         "(/NSPC/FG1, %2F degil) komut onerisinde",
-         r.get("error_type") == "FugrIncludeTypeError" and not _tipler(adt, "lock")
-         and "--group /NSPC/FG1 " in (r.get("error") or ""), f"r={r.get('error_type')} {r.get('error')!r:.160} olaylar={adt.olaylar}")
-    ns_ex, ns_ex_url = "/NSPC/ZXINC", "/sap/bc/adt/programs/includes/%2Fnspc%2Fzxinc"
-    adt = _SahteAdt({ns_ex_url: (200, ns_meta.replace(ns_ad, ns_ex))}, kilit_hata=RuntimeError("SAHTE_DUR"))
-    r, _ = _sessiz(_sapclient(SC, adt).push_object, ns_ex, "include", None, _kaynak_dosyasi())
-    r = r or {}
-    ekle("C15 KONTROL NS L-oneksiz include (/NSPC/ZX…, contextRef FUGR) -> ESKI yol korunur",
-         bool(_tipler(adt, "lock")) and _tipler(adt, "lock")[0][1] == ns_ex_url
-         and r.get("error_type") != "FugrIncludeTypeError", f"olaylar={adt.olaylar}")
+    ekle("C16 ⭐ #453① BILDIRILMEMIS NS include'u (/NSPC/L…) -> ad kapisi: GuardrailViolation, "
+         "SIFIR SAP istegi (metadata GET dahil)",
+         r.get("error_type") == "GuardrailViolation" and not adt.olaylar,
+         f"r={r.get('error_type')} olaylar={adt.olaylar}")
     adt = _SahteAdt({PROG_URL: ConnectionError("ag yok")}, kilit_hata=RuntimeError("SAHTE_DUR"))
     r, _ = _sessiz(_sapclient(SC, adt).push_object, INCL, "include", None, _kaynak_dosyasi())
     ekle("C8 metadata GET istisnasi -> on-kontrol OLCULEMEDI, eski akis (kilit denenir)",

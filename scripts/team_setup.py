@@ -1522,10 +1522,15 @@ def _bayat_dal_uyarisi(proje: Path, dal_ref: str) -> None:
 def npm_clis() -> None:
     """Token-verimli CLI'ler (governance/tooling-plugins.md; makine-düzeyi, repo'da DEĞİL):
     playwright-cli = ADR 0017 ui-smoke gate'i + tarayıcı-doğrulamanın TEMELİ (skill core'da,
-    binary global gerekir). NON-FATAL: yoksa playwright-MCP-plugin'ine düşülür."""
-    if not shutil.which("npm"):
-        say(WARN, "npm YOK — playwright-cli/ast-grep/mmdc/marp atlandı "
-                  "(node kur, sonra: npm i -g @playwright/cli @ast-grep/cli)")
+    binary global gerekir). NON-FATAL: yoksa playwright-MCP-plugin'ine düşülür.
+    ⚠ npm TAM YOLLA çağrılır (PR #465 bug kapısı F1): Windows'ta `npm` bir `npm.CMD` kabuk
+    betiğidir; `subprocess.run(["npm", …])` (shell=False) PATHEXT'i uygulamaz ⇒ WinError 2
+    (ölçüldü: `shutil.which('npm')` → `…/nodejs/npm.CMD`, çıplak çağrı FileNotFoundError) ve
+    istisna `main()`'e kadar çıkıp team_setup'ı düşürüyordu. Başlatma hatası da WARN'dır (NON-FATAL)."""
+    npm = shutil.which("npm")
+    if not npm:
+        say(WARN, "npm YOK — playwright-cli/ast-grep/mmdc/marp/pyright atlandı "
+                  "(node kur, sonra: npm i -g @playwright/cli @ast-grep/cli pyright@1.1.414)")
         return
     clis = [
         ("playwright-cli", "@playwright/cli@latest", "token-verimli tarayıcı doğrulama (ADR 0017 ui-smoke)"),
@@ -1539,12 +1544,24 @@ def npm_clis() -> None:
         # değişiyor (11.17.1 bir koşuda 11.17.0 ile aynı md5'i verdi) ⇒ fark render gürültüsü, sürüm değil.
         ("mmdc", "@mermaid-js/mermaid-cli@11.17.1", "Mermaid → SVG/PNG (FS/TS/KD)"),
         ("marp", "@marp-team/marp-cli@latest", "Markdown → slayt (PDF/PPTX)"),
+        # pyright PİNLİ (DEV_CORE #462, 2026-11-29): `pyright-lsp` eklentisi setup_plugins'te GEREKLİ ama
+        # dil sunucusu programını (`pyright-langserver`) hiçbir adım kurmuyordu ⇒ tüketici makinede LSP
+        # "program wasn't found" ile açılmıyordu. Kontrol ikilisi `pyright-langserver`: pip kurulumu
+        # (`pip install pyright`) da aynı adı PATH'e koyar ⇒ varsa npm'e dokunulmaz (çakışma yok).
+        # Aynı sürüm dizesi: ix_doctor.py `_pyright_lsp_kontrol` ipucu + howto-cekirdek-guncelleme §5d.
+        ("pyright-langserver", "pyright@1.1.414", "pyright-lsp eklentisinin dil sunucusu"),
     ]
     for binary, pkg, desc in clis:
         if shutil.which(binary):
             say(OK, f"{binary} kurulu ({desc})")
             continue
-        r = subprocess.run(["npm", "install", "-g", pkg], capture_output=True, text=True)
+        try:
+            r = subprocess.run([npm, "install", "-g", pkg], capture_output=True, text=True,
+                               encoding="utf-8", errors="replace")
+        except (OSError, subprocess.SubprocessError, ValueError) as e:
+            say(WARN, f"{binary} KURULAMADI (opsiyonel): npm başlatılamadı ({type(e).__name__}: "
+                      f"{str(e)[:100]}) — elle: npm i -g {pkg}")
+            continue
         say(OK if r.returncode == 0 else WARN,
             f"{binary} {'kuruldu' if r.returncode == 0 else 'KURULAMADI (opsiyonel): ' + (r.stderr or '')[:120]}")
 

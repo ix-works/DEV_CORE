@@ -10,6 +10,7 @@ basar; katman durumu = kontrollerin en kötüsü (FAIL > WARN > PASS).
 Katmanlar (GECIS-EXEC-CHECKLIST BLOK F / F2.1–F2.7):
   1. FS+BAĞIMLILIK : 4 junction → gerçek core'a çözülüyor · managed-policy ·
                      plugin envanteri (setup_plugins --list) · CLI mevcudiyeti ·
+                     pyright-lsp açıkken pyright-langserver PATH'te mi (#462, WARN-only) ·
                      (Windows) PowerShell politikası × npm .ps1 shim'i (Q339) ·
                      Claude Code sürümü ↔ ölçülmüş taban · hook yorumlayıcısı
                      gerçekten başlıyor mu (Q365①; ikisi de WARN-only)
@@ -254,6 +255,8 @@ def katman1() -> list[Sonuc]:
         r.append((PASS, f"CLI mevcut (opsiyonel): {ad}") if yol
                  else (WARN, f"opsiyonel CLI yok: {ad} — kurulum: {kur}"))
 
+    # 1d2 — pyright-lsp eklentisi açık ama dil sunucusu programı yok mu (DEV_CORE #462; WARN-only)
+    r += _pyright_lsp_kontrol()
     # 1e — PowerShell yürütme politikası × npm `.ps1` shim'i (Q339; YALNIZ Windows)
     r += _ps_politika_kontrol(bulunan)
     # 1f — Claude Code sürümü ↔ ölçülmüş taban (Q365①; WARN-only ölçüm, gate DEĞİL)
@@ -288,6 +291,65 @@ _CC_SURUM_DESENLERI = (
     re.compile(r"(?<![\w.])v?(\d+)\.(\d+)\.(\d+)(?:[-+][0-9A-Za-z.]+)?\s+\(Claude Code\)"),
     re.compile(r"^\s*v?(\d+)\.(\d+)\.(\d+)(?:[-+][0-9A-Za-z.]+)?\s*$"),
 )
+
+
+PYRIGHT_PIN = "pyright@1.1.414"   # aynı dize: team_setup.py `npm_clis` + howto-cekirdek-guncelleme §5d
+_PYRIGHT_EKLENTI = "pyright-lsp@"
+_PYRIGHT_PROGRAM = "pyright-langserver"
+
+
+def _eklenti_durumu(ayar: Path, onek: str):
+    """settings.json `enabledPlugins` içinde `onek…` anahtarı → True/False · None (anahtar yok)."""
+    veri = json.loads(ayar.read_text(encoding="utf-8-sig"))
+    eklentiler = veri.get("enabledPlugins") if isinstance(veri, dict) else None
+    if not isinstance(eklentiler, dict):
+        return None
+    for ad, deger in eklentiler.items():
+        if str(ad).startswith(onek):
+            return bool(deger)
+    return None
+
+
+def _pyright_lsp_kontrol(kullanici_ayar: Path | None = None, proje_ayar: Path | None = None,
+                         which=shutil.which) -> list[Sonuc]:
+    """1d2 (DEV_CORE #462): `pyright-lsp` eklentisi AÇIK ama `pyright-langserver` PATH'te YOK mu?
+
+    Ölçülen vaka (bir tüketici makinede, 2026-11): `setup_plugins` eklentiyi GEREKLİ diye kurdu,
+    `team_setup TAMAM` + ix_doctor FAIL 0 iken Claude Code açılışta "Language server … couldn't
+    start: its program "pyright-langserver" wasn't found" dedi; Python diagnostics hiç çalışmadı.
+    Açıklık kaynağı: `enabledPlugins` — proje `.claude/settings.json` değeri varsa o, yoksa
+    kullanıcı `settings.json` (`CLAUDE_CONFIG_DIR` → `~/.claude`). WARN-only (ADR 0019, gate DEĞİL).
+    KAPSAM: yalnız PATH'te programın VARLIĞI ölçülür; LSP'nin gerçekten bağlandığı ÖLÇÜLMEZ.
+    `.claude/settings.local.json` ve managed-policy kaynakları OKUNMAZ.
+    """
+    if kullanici_ayar is None:
+        ozel = os.environ.get("CLAUDE_CONFIG_DIR")
+        kullanici_ayar = (Path(os.path.expanduser(ozel)) if ozel else Path.home() / ".claude") / "settings.json"
+    if proje_ayar is None:
+        proje_ayar = PROJ / ".claude" / "settings.json"
+    durum, kaynak = None, None
+    for ayar in (proje_ayar, kullanici_ayar):
+        if not ayar.is_file():
+            continue
+        try:
+            d = _eklenti_durumu(ayar, _PYRIGHT_EKLENTI)
+        except Exception as e:  # noqa: BLE001 — okunamayan ayar = ÖLÇÜLEMEDİ (temiz DEĞİL)
+            return [(WARN, f"pyright-lsp eklenti durumu ÖLÇÜLEMEDİ — {ayar} okunamadı "
+                           f"({type(e).__name__}); {_PYRIGHT_PROGRAM} kontrolü yapılmadı")]
+        if d is not None:
+            durum, kaynak = d, ayar
+            break
+    if not durum:
+        neden = "kapalı" if durum is False else "enabledPlugins'te yok"
+        return [(SKIP, f"pyright-lsp eklentisi {neden}"
+                       f"{f' ({kaynak})' if kaynak else ''} — {_PYRIGHT_PROGRAM} aranmadı")]
+    yol = which(_PYRIGHT_PROGRAM)
+    if yol:
+        return [(PASS, f"pyright-lsp açık + {_PYRIGHT_PROGRAM} mevcut ({yol}) "
+                       f"[kapsam: PATH varlığı; LSP bağlantısı ölçülmedi]")]
+    return [(WARN, f"pyright-lsp eklentisi AÇIK ({kaynak}) ama {_PYRIGHT_PROGRAM} PATH'te YOK — "
+                   f"Python diagnostics çalışmaz. Kurulum: npm install -g {PYRIGHT_PIN} "
+                   f"(ya da team_setup'ı yeniden koş)")]
 
 
 def _claude_surum_ayristir(cikti: str) -> tuple[int, int, int] | None:

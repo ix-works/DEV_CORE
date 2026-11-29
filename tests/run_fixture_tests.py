@@ -971,6 +971,20 @@ OZEL_TESTLER = [
      "bootstrap #ns# klasoru · gen_field_table/program_to_spec AD_ADAYI · OData /sap/opu/odata/<ns>/ koku · "
      "URL->ad %2f cozumu · paket/RAP ad kalibi Z/Y/bildirilmis NS (Z ayni) · ref_structure yalniz bicim · "
      "table_contents/paket aramasi/kilit uyarisi · sizinti kapisi Y + /<NS>/ govde (FP 0); surec geneli yazma kalkani (Z0); taban 4323bba; 30 mutasyon"),
+    # 2026-11-29 DEV_CORE #453/#462/#451 (B115-B117)
+    ("push_ad_kapisi",
+     "push yolu ADR 0005-A ad kapisi TEK kaynak (object_types.push_ad_alani_hatasi -> ad_politikasi): "
+     "SAPClient.push_object + push_class_include red -> GuardrailViolation + SIFIR SAP olayi; CLI alt surecte "
+     "exit 2 + MSYS ipucu (Git Bash bozdugu ad); include L-grup istisnasi musteri grubuna sinirli (LSVIM/MV45 RED); "
+     "R3TR 2xx satiri 'E071 DOGRULANMADI' (#453②); L-istisnasi yalniz NS'siz L+Z|Y (PR #465 Ö1); 25 vektor + 8 mutasyon"),
+    ("ix_doctor_pyright_lsp",
+     "ix_doctor 1d2: pyright-lsp acik + pyright-langserver yok -> WARN (FAIL degil), okunamayan ayar OLCULEMEDI, "
+     "proje ayari kullaniciyi ezer; katman1 kablolamasi (AST) + pin TEK kaynak team_setup/howto §5d; "
+     "+ team_setup.npm_clis npm TAM YOLLA + baslatma hatasi WARN (PR #465 F1, gercek npm install KOSMAZ); 17 vektor + 7 mutasyon"),
+    ("inspector_a3_proje_disi",
+     "inspector A3: proje kok DISI okuma ayri 'bilgi' sinifi (junction ipucu YOK) · yol bileseni kiyasi (onek "
+     "kardesi, '..', surucu, harf) · dosya adi kolu FP'si kalkti, ** sifir-dizin recall'u korundu; denetle "
+     "proj kablolamasi; _glob_regex koke bagli desen + * derinligi (PR #465 Ö2); 15 vektor + 8 mutasyon"),
 ]
 
 
@@ -2042,6 +2056,17 @@ HARITA: list[tuple[str, tuple[str, ...], str]] = [
                 "scripts/gen_field_table.py", "scripts/program_to_spec.py", "scripts/check_ui_odata_refs.py",
                 "scripts/create_rap_service.py", "scripts/sap_set_object_description.py",
                 "scripts/create_lock_object.py", "scripts/init_project.py", "scripts/genericize_common.py")],
+    # 2026-11-29 DEV_CORE #453 (B115): push ad kapisi uc katmanda + R3TR satiri. AYRI satirlar.
+    ("scripts/object_types.py", ("O:push_ad_kapisi",), "`push_ad_alani_hatasi` karar fonksiyonu + L-grup istisnasi"),
+    ("scripts/sap_client.py", ("O:push_ad_kapisi",),
+     "push_object / push_class_include ad kapisi (kilitten ONCE) + R3TR 2xx satiri"),
+    ("scripts/push_object.py", ("O:push_ad_kapisi",), "CLI ad kapisi exit 2 (baglanti/transport oncesi)"),
+    ("scripts/utils/ad_politikasi.py", ("O:push_ad_kapisi",), "musteri_adi_mi + red metni (MSYS ipucu)"),
+    # #462 (B116) + #451 (B117)
+    ("scripts/ix_doctor.py", ("O:ix_doctor_pyright_lsp",), "1d2 `_pyright_lsp_kontrol` + katman1 kablolamasi"),
+    ("scripts/team_setup.py", ("O:ix_doctor_pyright_lsp",), "npm_clis pyright pini (T1/T2) + npm tam yol / baslatma hatasi (N1-N3)"),
+    ("playbook/howto-cekirdek-guncelleme.md", ("O:ix_doctor_pyright_lsp",), "§5d pyright surum satiri (T2)"),
+    ("scripts/inspector.py", ("O:inspector_a3_proje_disi",), "A3 proje ici/disi sinifi + eslesici"),
 ]
 
 # Fixture DİZİNİNE dokunulduğunda o fixture koşar. Bölüm-1/OZEL adları dizin adıyla

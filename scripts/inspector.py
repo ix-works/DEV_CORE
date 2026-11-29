@@ -388,8 +388,78 @@ def _paths_degeri(fm: str) -> list[str]:
     return out
 
 
+def _glob_regex(desen: str) -> "re.Pattern[str]":
+    """`paths:` desenini regex'e çevirir (minimatch `dot:true` anlamı; KAHİN ile kıyaslandı).
+
+    `**/` = sıfır ya da daha çok dizin · `**` = her şey · `*` / `?` = `/` GEÇMEZ · `[..]` sınıf
+    (`[!..]` olumsuz). Baştaki `/` atılır: `**/` ile başlamayan desen (`SOURCE_CODES/**/*.abap`)
+    proje köküne BAĞLIDIR (PR #465 Ö2). Eski yol `fnmatch` idi: `*` `/`'yi geçtiği için köke bağlı
+    desen yanlış derinlikte eşliyor, `**/x/**/` sıfır ara dizini (`webapp/Component.js`) kaçırıyor,
+    bu açık da dosya ADI koluyla kapatılıyordu — o kol `**/webapp/**/*.js`'i `*.js`'e indirip webapp
+    DIŞINDAKİ her `.js`'i eşliyordu (yanlış pozitif, DEV_CORE #451). Harf: Windows'ta duyarsız
+    (`fnmatch`'in normcase davranışı korunur), POSIX'te duyarlı. `{a,b}` brace açılımı YOK
+    (çekirdek desenleri virgüllü liste kullanır)."""
+    d = desen.strip()
+    if d.startswith("/"):
+        d = d[1:]
+    i, out = 0, []
+    while i < len(d):
+        if d.startswith("**/", i):
+            out.append("(?:.*/)?")
+            i += 3
+        elif d.startswith("**", i):
+            out.append(".*")
+            i += 2
+        elif d[i] == "*":
+            out.append("[^/]*")
+            i += 1
+        elif d[i] == "?":
+            out.append("[^/]")
+            i += 1
+        elif d[i] == "[" and d.find("]", i + 2) != -1:
+            j = d.find("]", i + 2)
+            icerik = d[i + 1:j]
+            if icerik.startswith("!"):
+                icerik = "^" + icerik[1:]
+            out.append("[" + icerik.replace("\\", "\\\\") + "]")
+            i = j + 1
+        else:
+            out.append(re.escape(d[i]))
+            i += 1
+    return re.compile("".join(out) + r"\Z", re.S | (re.I if os.name == "nt" else 0))
+
+
+def _desen_eslesir(yol: str, desenler: list[str]) -> bool:
+    """`yol` (`/` ayraçlı; proje içindeyse `/`+göreli, dışındaysa mutlak) desenlerden birine uyuyor mu.
+    Baştaki `/` atılır ⇒ proje içi yol köke bağlı desenle de kıyaslanır; mutlak dış yol yalnız
+    `**/` ile başlayan desenle eşleşebilir (köke bağlı desen için proje göreli yolu yoktur)."""
+    y = yol[1:] if yol.startswith("/") else yol
+    return any(_glob_regex(p).match(y) for p in desenler)
+
+
+def _proje_goreli(yol: str, proj: Path | None) -> str | None:
+    """Okunan yol proje kökü ALTINDAYSA `/`+göreli yol (`/` ayraçlı), DIŞINDAYSA None.
+
+    Kıyas METİNSELDİR (symlink/junction ÇÖZÜLMEZ — Claude Code'un hangi yolu kıyasladığı
+    ölçülmedi; ölçülen vaka metinsel olarak proje dışı `.wt/` yoluydu). Harf/ayraç farkı
+    `os.path.normcase` ile (Windows'ta harf duyarsız, POSIX'te duyarlı). `proj` None ya da yol
+    göreliyse sınıflama YAPILMAZ: eski davranış (proje içi sayılır, mutlak yol aynen)."""
+    y = yol.replace("\\", "/")
+    if proj is None or not os.path.isabs(yol):
+        return y if y.startswith("/") else "/" + y
+    try:
+        kok = os.path.normcase(os.path.abspath(str(proj)))
+        ay = os.path.normcase(os.path.abspath(yol))
+        if os.path.commonpath([kok, ay]) != kok:
+            return None
+        gor = os.path.relpath(os.path.abspath(yol), os.path.abspath(str(proj)))
+    except ValueError:      # Windows: farklı sürücü → commonpath/relpath ValueError ⇒ proje DIŞI
+        return None
+    return "/" + gor.replace("\\", "/")
+
+
 def a3_tembel_yukleme(core: Path, satirlar: list[dict], okunanlar: list[str],
-                      oturum_sid: str | None = None) -> list[Bulgu]:
+                      oturum_sid: str | None = None, proj: Path | None = None) -> list[Bulgu]:
     """`paths:`li bir kural, eşleşen dosya okunduğunda GERÇEKTEN yüklendi mi?
 
     Beklenen kanıt: log'da `path_glob_match  Project  .../<kural>.md`.
@@ -403,6 +473,9 @@ def a3_tembel_yukleme(core: Path, satirlar: list[dict], okunanlar: list[str],
     `oturum_sid` (önceki transcript'in kimliği) verilir ve log'da o sid'li satır varsa kanıt
     YALNIZ o oturumdan aranır (eski bir oturumun tetiği bu oturumun eksiğini örtmesin);
     sid'li satır yoksa (logger C1 öncesi) tüm log'a bakılır.
+    `proj` (DEV_CORE #451) verilirse proje kökü DIŞINDAN okunan eşleşen dosya AYRI sınıftır:
+    `bilgi` satırı, ipucu "kuralı elle oku / worktree oturumu" — junction onarımı ÖNERİLMEZ.
+    Eşleme göreli yol + `**` sıfır-dizin varyantlarıyla (`_desen_eslesir`); dosya ADI kolu kaldırıldı.
     """
     desenler = _kural_desenleri(core)
     if not desenler or not okunanlar:
@@ -411,18 +484,31 @@ def a3_tembel_yukleme(core: Path, satirlar: list[dict], okunanlar: list[str],
     if oturum_sid and any(s.get("sid") == oturum_sid for s in satirlar):
         kapsam = [s for s in satirlar if s.get("sid") == oturum_sid]
     b = []
+    goreli = [(y, _proje_goreli(y, proj)) for y in okunanlar]
     for ad, patlar in desenler.items():
-        eslesen = [y for y in okunanlar
-                   if any(fnmatch.fnmatch(y.replace("\\", "/"), p) or
-                          fnmatch.fnmatch(Path(y).name, Path(p).name) for p in patlar)]
-        if not eslesen:
+        # DEV_CORE #451: proje İÇİ ↔ DIŞI ayrı sınıflanır. Kontrollü deney (CC 2.1.332, bir tüketici
+        # projede): proje dışı yoldan `.abap` okununca InstructionsLoaded 0 satır, proje içinden 2
+        # satır ⇒ `paths:` kuralı yalnız proje kökü altındaki dosyada ateşler (tasarım). Proje dışı
+        # eşleşmeye junction onarımı önermek yanlış teşhisti.
+        eslesen = [y for y, g in goreli if g is not None and _desen_eslesir(g, patlar)]
+        disarida = [y for y, g in goreli if g is None and _desen_eslesir(y.replace("\\", "/"), patlar)]
+        if not eslesen and not disarida:
             continue
         goruldu = any(s["reason"] == "path_glob_match" and s["path"].endswith(ad) for s in kapsam)
-        if not goruldu:
+        if goruldu:
+            continue
+        if eslesen:
             b.append(Bulgu("A3", f"TEMBEL KURAL YÜKLENMEDİ: `{ad}` (paths:) ile eşleşen dosya okundu ama "
                            "log'da path_glob_match YOK — kural o oturumda bağlama GİRMEDİ",
                            f"okunan: {eslesen[0]} · olası kök: .claude/rules junction (dış import) "
                            f"→ team_setup.py --repair-junctions"))
+        else:
+            b.append(Bulgu("A3", f"TEMBEL KURAL TETİKLENMEDİ — proje DIŞI yol (tasarım gereği): `{ad}` "
+                           "(paths:) ile eşleşen dosya proje kökü DIŞINDAN okundu; paths: kuralı yalnız "
+                           "proje kökü altındaki dosyada ateşler (junction/overlay kusuru DEĞİL)",
+                           f"okunan: {disarida[0]} · proje kökü: {proj} · yapılacak: kuralı elle oku "
+                           f"(.claude/rules/{ad}) ya da işi o worktree'de açılan oturumla yap "
+                           f"(CLAUDE.core.md §1.1 WORKTREE)", bilgi=True))
     return b
 
 
@@ -548,7 +634,7 @@ def denetle(proj: Path, core: Path, oturum: str | None = None) -> tuple[list[Bul
     if satirlar:
         bulgular += a2_sema_degismedi(satirlar)
         bulgular += a3_tembel_yukleme(core, satirlar, okunanlar,
-                                      onceki.stem if onceki is not None else None)
+                                      onceki.stem if onceki is not None else None, proj=proj)
         bulgular += a4_baseline(proj, satirlar)
 
     gate_sayisi = len(list((core / "scripts" / "validators").glob("check_*.py")))
