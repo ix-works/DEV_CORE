@@ -623,10 +623,16 @@ def step_ccimp(client, tok, transport, ccimp_path):
     return True
 
 
+def _projeksiyon_bdef_adi(bdef_name):
+    """Interface BDEF adından projeksiyon BDEF adı (`_I_` → `_C_`). TEK tanım: `step_pbactivate`
+    bunu aktive eder, `main`'in ad kapısı (B119) bunu denetler — ikisi ayrışamaz."""
+    return bdef_name.upper().replace('_I_', '_C_')
+
+
 def step_pbactivate(client, tok):
     """Interface BDEF + Projection BDEF + behavior class BİRLİKTE aktive."""
     print("\n=== ACTIVATE interface+projection BDEF + class ===")
-    proj = BDEF_NAME.upper().replace('_I_', '_C_')
+    proj = _projeksiyon_bdef_adi(BDEF_NAME)
     refs = (
         f'  <adtcore:objectReference adtcore:uri="{BDEF_BASE}/{_adt_seg(BDEF_NAME)}" adtcore:name="{BDEF_NAME.upper()}"/>\n'
         f'  <adtcore:objectReference adtcore:uri="{BDEF_BASE}/{_adt_seg(proj)}" adtcore:name="{proj}"/>\n'
@@ -1165,7 +1171,10 @@ def main():
     _yazilan = {
         "srvd": [(SRVD_NAME, "servicedefinition")], "bdef": [(BDEF_NAME, "behaviordefinition")],
         "bclass": [(BCLASS_NAME, "class")], "ccimp": [(BCLASS_NAME, "class")],
-        "pbactivate": [(BCLASS_NAME, "class")], "bactivate": [(BCLASS_NAME, "class")],
+        # bactivate/pbactivate BDEF'i de aktive eder (aktivasyon da yazmadır; PR #466 kapısı F2)
+        "pbactivate": [(BDEF_NAME, "behaviordefinition"),
+                       (_projeksiyon_bdef_adi(BDEF_NAME), "behaviordefinition"), (BCLASS_NAME, "class")],
+        "bactivate": [(BDEF_NAME, "behaviordefinition"), (BCLASS_NAME, "class")],
         "srvb": [(SRVB_NAME, "servicebinding")], "srvbactivate": [(SRVB_NAME, "servicebinding")],
         "publish": [(SRVB_NAME, "servicebinding")],
         "all": [(SRVD_NAME, "servicedefinition"), (BDEF_NAME, "behaviordefinition"),

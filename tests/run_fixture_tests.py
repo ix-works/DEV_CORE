@@ -990,7 +990,7 @@ OZEL_TESTLER = [
      "lib create_*/_validate_object_name/lock_object/set_object_source/delete_object/FM/FUGR/typegroup + "
      "SAPClient cıplak 3 metot + 6 cıplak-session betik (parti: tek kotu ad -> hicbir satir) ad kapisi TEK "
      "kaynak push_ad_alani_hatasi; red -> SIFIR session olayi / istemci kurulmaz; URL->ad kahini "
-     "get_object_url gidis-donusu; yaratma akisi kilidi gecer (L11y); taban 09f8259 26/62; 30 mutasyon"),
+     "get_object_url gidis-donusu; yaratma akisi kilidi gecer (L11y); PR #466 kapisi: msag --verify-only --delete (B4vd) + bactivate/pbactivate aktive edilen BDEF (B6c/B6d/B6p) + lock_object_with_retry red yukselir (L14); taban 09f8259 30/72; 34 mutasyon"),
 ]
 
 

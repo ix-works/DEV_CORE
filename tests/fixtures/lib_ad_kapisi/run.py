@@ -309,6 +309,13 @@ def bolum_l(L):
     ekle("L11y ⭐ KONTROL yaratma akisi: create_structure -> POST sonrasi lock_object kapidan gecer, "
          "kilit istegi SAP'ye gider", len(o.cagrilar) >= 2 and kilit and not _adr_red(exc),
          f"cagri={[(k[0], str(k[1:])[:60]) for k in o.cagrilar]} exc={exc!r}")
+    ok, d = _lib_red(L, "lock_object_with_retry", "/sap/bc/adt/oo/classes/cl_gui_alv_grid", transport="<TR>",
+                     max_retries=2, retry_delay=0)
+    ekle("L14 ⭐ lock_object_with_retry standart URL -> RED dogrudan yukselir, yeniden deneme YOK, 0 olay (PR #466 Ö2)",
+         ok, d)
+    ok, d = _lib_gecer(L, "lock_object_with_retry", "/sap/bc/adt/oo/classes/zcl_sd001_yok", transport="<TR>",
+                       max_retries=2, retry_delay=0)
+    ekle("L14k KONTROL lock_object_with_retry Z URL -> session'a varilir", ok, d)
     ok, d = _lib_red(L, "set_object_source", "/sap/bc/adt/programs/programs/rsparam/source/main", "x", "H",
                      transport="<TR>")
     ekle("L12 ⭐ set_object_source standart program -> RED + 0 olay", ok, d)
@@ -450,6 +457,16 @@ def bolum_b():
     rc, o = _betik("populate_message_class.py", ["--name", "V1", "--verify-only"])
     ekle("B4v KONTROL populate_message_class --verify-only V1 (salt okuma) -> kapi uygulanmaz",
          rc == 97 and "OLAY:" in o and "[BLOCK]" not in o, f"rc={rc} {o[-200:]}")
+    rc, o = _betik("populate_message_class.py", ["--name", "V1", "--delete", "001", "--transport", "<TR>"])
+    ekle("B4d ⭐ populate_message_class --delete kipi standart ad -> exit 2, istemci KURULMAZ", _b_red(rc, o),
+         f"rc={rc} {o[-200:]}")
+    rc, o = _betik("populate_message_class.py", ["--name", "V1", "--verify-only", "--delete", "001", "--transport", "<TR>"])
+    ekle("B4vd ⭐ populate_message_class --verify-only --delete (delete dali ONCE secilir) -> exit 2 (PR #466 F1)",
+         _b_red(rc, o), f"rc={rc} {o[-200:]}")
+    rc, o = _betik("populate_message_class.py", ["--name", "ZSD001", "--verify-only", "--delete", "001",
+                                                  "--transport", "<TR>"])
+    ekle("B4vdk KONTROL populate_message_class --verify-only --delete Z ad -> istemci kurulur",
+         rc == 97 and "OLAY:" in o, f"rc={rc} {o[-200:]}")
     rc, o = _betik("push_bo_atomic.py", ["--transport", "<TR>", "--ddls", "ZSD001_I_X=a.asddls",
                                          "--bdef", "I_PRODUCTTP=b.asbdef"])
     ekle("B5 ⭐ push_bo_atomic parti icinde standart BDEF -> exit 2, istemci KURULMAZ", _b_red(rc, o), f"rc={rc} {o[-200:]}")
@@ -463,6 +480,36 @@ def bolum_b():
          _b_red(rc, o), f"rc={rc} {o[-200:]}")
     rc, o = _betik("create_rap_service.py", ["--step", "srvd", "--srvd-name", "ZSD001_UI_X", "--transport", "<TR>"])
     ekle("B6k KONTROL create_rap_service --step srvd Z -> istemci kurulur", rc == 97 and "OLAY:" in o, f"rc={rc} {o[-200:]}")
+    rc, o = _betik("create_rap_service.py", ["--step", "bactivate", "--bdef-name", "I_PRODUCTTP",
+                                             "--bclass-name", "ZBP_SD001_X"])
+    ekle("B6c ⭐ create_rap_service --step bactivate standart BDEF (aktive edilen ad) -> exit 2 (PR #466 F2)",
+         _b_red(rc, o), f"rc={rc} {o[-200:]}")
+    rc, o = _betik("create_rap_service.py", ["--step", "bactivate", "--bdef-name", "ZSD001_I_X",
+                                             "--bclass-name", "ZBP_SD001_X"])
+    ekle("B6ck KONTROL create_rap_service --step bactivate Z BDEF -> istemci kurulur", rc == 97 and "OLAY:" in o,
+         f"rc={rc} {o[-200:]}")
+    rc, o = _betik("create_rap_service.py", ["--step", "pbactivate", "--bdef-name", "I_PRODUCTTP",
+                                             "--bclass-name", "ZBP_SD001_X"])
+    ekle("B6d ⭐ create_rap_service --step pbactivate standart BDEF -> exit 2", _b_red(rc, o), f"rc={rc} {o[-200:]}")
+    rc, o = _betik("create_rap_service.py", ["--step", "pbactivate", "--bdef-name", "ZSD001_I_X",
+                                             "--bclass-name", "ZBP_SD001_X"])
+    ekle("B6dk KONTROL create_rap_service --step pbactivate Z BDEF (projeksiyon ZSD001_C_X) -> istemci kurulur",
+         rc == 97 and "OLAY:" in o, f"rc={rc} {o[-200:]}")
+    # Projeksiyon adı `_I_`→`_C_` türetilir; önek korunduğu için bugünkü kuralda arayüz adıyla AYNI
+    # kararı alır (davranışsal vektörle ayırt EDİLEMEZ) ⇒ kablolama AST ile ölçülür: pbactivate kapı
+    # listesi aktive edilen projeksiyon adını tek tanımdan (`_projeksiyon_bdef_adi`) alıyor mu.
+    import ast as _ast
+    agac = _ast.parse((REPO / "scripts" / "create_rap_service.py").read_text(encoding="utf-8"))
+    pb_kapi = pb_adim = False
+    for d in _ast.walk(agac):
+        if isinstance(d, _ast.Dict):
+            for k, v in zip(d.keys, d.values):
+                if isinstance(k, _ast.Constant) and k.value == "pbactivate":
+                    pb_kapi = "_projeksiyon_bdef_adi(BDEF_NAME)" in _ast.unparse(v)
+        if isinstance(d, _ast.FunctionDef) and d.name == "step_pbactivate":
+            pb_adim = "_projeksiyon_bdef_adi(BDEF_NAME)" in _ast.unparse(d)
+    ekle("B6p pbactivate kapisi aktive edilen projeksiyon BDEF adini TEK tanimdan alir (AST: kapi + adim)",
+         pb_kapi and pb_adim, f"kapi={pb_kapi} adim={pb_adim}")
 
 
 def main() -> int:
@@ -486,12 +533,13 @@ def main() -> int:
 
 _LIB = "scripts/sap_adt_lib.py"
 _OT = "scripts/object_types.py"
+_PM_KOSUL = "    if args.delete is not None or not args.verify_only:\n"
 _L4 = {"L4a", "L4b", "L4c", "L4d", "L4e", "L4f", "L4g", "L4h"}
 MUTASYONLAR = {
     # URL kararı her URL'i kabul ederse: K red vektörleri + lib URL ailesi düşer
     "--mutasyon-url-karar": (_OT, "    adlar = yazma_url_adlari(object_url)\n    if adlar is None:",
                              "    adlar = []\n    if adlar is None:",
-                             {"K2", "K3", "K4", "K7", "K8", "L11", "L11b", "L12", "L13"}),
+                             {"K2", "K3", "K4", "K7", "K8", "L11", "L11b", "L12", "L13", "L14"}),
     # çözücü fonksiyon grubunu atlarsa (yalnız son parçayı alırsa): grup kontrolü kaybolur
     "--mutasyon-url-grup": (_OT, "        adlar = [(_ap.url_parcasindan_ad(parca[2]), 'functiongroup')]\n",
                             "        adlar = []\n", {"U1", "U3", "U3b", "K4"}),
@@ -516,7 +564,7 @@ MUTASYONLAR = {
                          "        fg = ", {"L9", "L9b"}),
     "--mutasyon-class-include": (_LIB, "        _ad_kapisi(class_name, 'class')\n", "", {"L10"}),
     "--mutasyon-lock": (_LIB, "        _url_ad_kapisi(object_url)\n        if self.debug_enabled:\n            self._debug(f\"[DEBUG] lock_object",
-                        "        if self.debug_enabled:\n            self._debug(f\"[DEBUG] lock_object", {"L11", "L11b"}),
+                        "        if self.debug_enabled:\n            self._debug(f\"[DEBUG] lock_object", {"L11", "L11b", "L14"}),
     "--mutasyon-set-source": (_LIB, "        _url_ad_kapisi(object_url)\n        # Ensure /source/main suffix",
                               "        # Ensure /source/main suffix", {"L12"}),
     "--mutasyon-delete": (_LIB, "        _url_ad_kapisi(object_url)\n        from urllib.parse import quote\n",
@@ -535,7 +583,7 @@ MUTASYONLAR = {
     "--mutasyon-sc-kilit-tipi": ("scripts/sap_client.py", "ad_red = push_ad_alani_hatasi(name, 'lock', root=get_explicit_working_dir())",
                                  "ad_red = push_ad_alani_hatasi(name, None, root=get_explicit_working_dir())", {"S3k"}),
     "--mutasyon-parti": (_OT, "    hatalar = toplu_ad_alani_hatalari(adlar, root=root)\n",
-                         "    hatalar = []\n", {"B1", "B2", "B3", "B4", "B5", "B6", "B6b"}),
+                         "    hatalar = []\n", {"B1", "B2", "B3", "B4", "B4d", "B4vd", "B5", "B6", "B6b", "B6c", "B6d"}),
     "--mutasyon-parti-ilk": (_OT, "        if h:\n            hatalar.append(h)\n    return hatalar\n",
                              "        if h:\n            hatalar.append(h)\n        break\n    return hatalar\n", {"B1", "B2", "B5", "B6b"}),
     "--mutasyon-pd": ("scripts/populate_domains.py", "if not parti_ad_kapisi([(r['name'], 'domain') for r in rows], root=_b119_kok()):",
@@ -544,14 +592,21 @@ MUTASYONLAR = {
                       "if not parti_ad_kapisi([], root=_b119_kok()):", {"B2"}),
     "--mutasyon-pl": ("scripts/populate_lock_objects.py", "[(r['name'], 'lock') for r in rows]", "[(r['name'], None) for r in rows]",
                       {"B3k"}),
-    "--mutasyon-pm": ("scripts/populate_message_class.py", "    if not args.verify_only:\n        from object_types import parti_ad_kapisi",
-                      "    if False:\n        from object_types import parti_ad_kapisi", {"B4"}),
-    "--mutasyon-pm-okuma": ("scripts/populate_message_class.py", "    if not args.verify_only:\n        from object_types import parti_ad_kapisi",
-                            "    if True:\n        from object_types import parti_ad_kapisi", {"B4v"}),
+    "--mutasyon-pm": ("scripts/populate_message_class.py", _PM_KOSUL, "    if False:\n", {"B4", "B4d", "B4vd"}),
+    "--mutasyon-pm-okuma": ("scripts/populate_message_class.py", _PM_KOSUL, "    if True:\n", {"B4v"}),
+    # eski B119 koşulu (PR #466 F1): `--verify-only --delete` kapıyı atlar
+    "--mutasyon-pm-sira": ("scripts/populate_message_class.py", _PM_KOSUL, "    if not args.verify_only:\n", {"B4vd"}),
     "--mutasyon-pb": ("scripts/push_bo_atomic.py", "                            for ad, _ in _parse_pairs(pairs)], root=_b119_kok()):",
                       "                            for ad, _ in _parse_pairs(pairs)][:1], root=_b119_kok()):", {"B5"}),
     "--mutasyon-rap": ("scripts/create_rap_service.py", "    if _yazilan:\n        from object_types import parti_ad_kapisi",
-                       "    if False:\n        from object_types import parti_ad_kapisi", {"B6", "B6b"}),
+                       "    if False:\n        from object_types import parti_ad_kapisi", {"B6", "B6b", "B6c", "B6d"}),
+    "--mutasyon-rap-aktive": ("scripts/create_rap_service.py",
+                              '        "bactivate": [(BDEF_NAME, "behaviordefinition"), (BCLASS_NAME, "class")],\n',
+                              '        "bactivate": [(BCLASS_NAME, "class")],\n', {"B6c"}),
+    "--mutasyon-rap-proj": ("scripts/create_rap_service.py",
+                            '                       (_projeksiyon_bdef_adi(BDEF_NAME), "behaviordefinition"), (BCLASS_NAME, "class")],\n',
+                            '                       (BCLASS_NAME, "class")],\n', {"B6p"}),
+    "--mutasyon-retry": (_LIB, "            except SAPValidationError:\n", "            except ():\n", {"L14"}),
 }
 KIPLER = list(MUTASYONLAR)
 

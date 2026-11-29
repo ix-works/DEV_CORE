@@ -34,7 +34,7 @@ KULLANIM:
     python core/scripts/push_bo_atomic.py --transport <TRANSPORT> --activate-only \
       --bdef ZSD001_I_BOOKING= --ccimp ZCL_SD001_BOOKING=
 
-ÇIKIŞ KODLARI: 0=OK · 2=PUT başarısız (aktivasyon YAPILMADI) · 5=aktivasyon FAIL
+ÇIKIŞ KODLARI: 0=OK · 2=PUT başarısız (aktivasyon YAPILMADI) ya da ad kapısı reddi (ADR 0005-A, B119: hiçbir şey yazılmadı, istemci kurulmadı) · 5=aktivasyon FAIL
 
 GEÇMİŞ (T6):
   2026-07-09'da proje `scripts/TempScripts/`'ten core'a terfi. Önceki sürüm donmuş eski

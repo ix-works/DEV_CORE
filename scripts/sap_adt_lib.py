@@ -4547,6 +4547,10 @@ class SAPADTClient:
         for attempt in range(max_retries):
             try:
                 return self.lock_object(object_url, access_mode, transport=transport, allow_no_transport=allow_no_transport)
+            except SAPValidationError:
+                # ADR 0005-A ad kapısı reddi (B119) geçici hata DEĞİL: yeniden deneme / CSRF tazeleme /
+                # kilit sorgusu ağ isteği atar ⇒ doğrudan yükselt (PR #466 kapısı Ö2).
+                raise
             except Exception as e:
                 last_error = e
                 error_text = str(e)

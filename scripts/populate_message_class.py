@@ -792,7 +792,9 @@ def main():
 
     # ADR 0005-A ad kapısı (B119): yazma kiplerinde (CSV + --delete) istemci KURULMADAN; salt
     # okuma (--verify-only) kapsam dışı. Karar: object_types.push_ad_alani_hatasi (tek kaynak).
-    if not args.verify_only:
+    # Koşul aşağıdaki dağıtım sırasının AYNISIDIR: `--delete` dalı `--verify-only`'den ÖNCE
+    # seçilir ⇒ `--verify-only --delete` yazar ve kapıdan geçmelidir (PR #466 kapısı F1).
+    if args.delete is not None or not args.verify_only:
         from object_types import parti_ad_kapisi
         from sap_adt_lib import get_explicit_working_dir as _b119_kok
         if not parti_ad_kapisi([(args.name, 'messageclass')], root=_b119_kok()):
