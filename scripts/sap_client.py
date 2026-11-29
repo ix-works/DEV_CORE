@@ -753,6 +753,14 @@ class SAPClient:
             result['error_type'] = 'ValueError'
             return result
 
+        # ADR 0005-A (#453): kilit ANA SINIF uzerinden alinir ⇒ kapi ana sinif adina, kilitten ONCE.
+        from object_types import push_ad_alani_hatasi  # lazy: tek kaynak (#453)
+        push_ad_red = push_ad_alani_hatasi(class_name, 'class', root=get_explicit_working_dir())
+        if push_ad_red:
+            result['error'], result['error_type'] = push_ad_red, 'GuardrailViolation'
+            print(f"\n[ERROR] {push_ad_red}")
+            return result
+
         class_name = class_name.upper()
         object_url = get_object_url(class_name, 'class')
 
@@ -1071,6 +1079,14 @@ class SAPClient:
             'lock_released': True,
         }
 
+        # ADR 0005-A (#453): ad kapisi URL/dosya/transport/kilit adimlarindan ONCE — SAP'ye istek gitmez.
+        from object_types import push_ad_alani_hatasi  # lazy: tek kaynak (#453)
+        push_ad_red = push_ad_alani_hatasi(object_name, object_type, root=get_explicit_working_dir())
+        if push_ad_red:
+            result['error'], result['error_type'] = push_ad_red, 'GuardrailViolation'
+            print(f"\n[ERROR] {push_ad_red}")
+            return result
+
         type_desc = get_type_description(object_type)
         # Q402: kaynak URL'i ONCE — kaynak ucu olmayan tip (ENHS) acik "kaynak ucu YOK" reddini alir.
         source_url = get_source_url(object_name, object_type)
@@ -1190,7 +1206,11 @@ class SAPClient:
                     object_name, transport, object_type
                 )
                 if reg_result.get('registered'):
-                    print(f"        [OK] R3TR entry registered via {reg_result.get('method')}")
+                    # #453②: `registered` yalniz HTTP 2xx'tir (register_object_in_transport E071 OKUMAZ);
+                    # bir tuketici projede 2xx + bu satira ragmen E071'de kayit OLUSMADI (olculdu) ⇒ [OK] basilmaz.
+                    print(f"        [INFO] R3TR on-kayit istegi kabul edildi (HTTP "
+                          f"{reg_result.get('status_code')}, {reg_result.get('method')}) — "
+                          f"E071 kaydi DOGRULANMADI (SE09/E071 ile bak)")
                 else:
                     err_text = reg_result.get('error', '')[:180]
                     status = reg_result.get('status_code', 0)

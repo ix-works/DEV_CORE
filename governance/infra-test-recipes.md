@@ -4031,3 +4031,40 @@ python tests/fixtures/b0_secim/run.py                            # P2 pin 12 bir
 - **D2 kipi yok (bilerek):** `.library` tam ad eşleşmesi (`os.listdir`) ile `Path.exists` farkı yalnız harf duyarsız dosya sisteminde gözlenir; Linux CI'da mutant tabanla aynı davranır.
 - **Gerçek giriş noktası önce/sonra (tüketici farkı, salt-okur):** `python scripts/validators/checklist_check.py --repo <tüketici> --diff <A>..<B> --kind frontend` — kütüphane dosyalarının FE maddelerinin dosya sayısına girdiği ve KAPSAM BEYANI'ndaki iki yeni satır görülür; taban için `git show <taban>:scripts/validators/checklist_check.py` gerçek `__file__` ile exec edilir.
 - **`paths:` eşleşmesi ÖLÇÜLMEDİ** (Claude Code yükleyicisi): yalnız YAML ayrıştırma ve yerel ağaçlarda FP sayımı. Ölçmek için: eşleşen bir kütüphane dosyasını okuyan taze `claude -p` oturumunda `InstructionsLoaded` / `path_glob_match` kaydı.
+
+## B115 — push yolu ADR 0005-A ad kapısı (CLI + `SAPClient.push_object` + `push_class_include`) + dürüst R3TR satırı (DEV_CORE #453, 2026-11-29)
+
+```
+python tests/fixtures/push_ad_kapisi/run.py                     # 23/23 (K karar · P istemci · R R3TR · C CLI alt süreçte)
+python tests/run_battery.py push_ad_kapisi --kardes fugr_include_yazim kilit_birakma_durustlugu class_include_push push_onkontrol_olculemedi q393_namespace_ad_politikasi --kardes-tam --precommit
+```
+
+- **Katman başına ayrı vektör + ayrı mutasyon:** karar (`--mutasyon-karar-yok`) · istemci (`--mutasyon-sc-push`, `--mutasyon-sc-include`) · CLI (`--mutasyon-cli`). İstemci kapısı CLI kapısının arkasında olduğu için CLI vektörleri istemci mutasyonunda DÜŞMEZ — bu beklenen sonuçtur, kör nokta değildir.
+- **SAP olayı sayacı:** sahte istemcide HER öznitelik erişimi olaydır; red vektörlerinde liste boş olmalıdır (kaynak yolu çözümü dahil). `lock_object` akışı durdurur. Kontrol vektörleri (P2/P4) kilidin denendiğini ölçer, kapı her adı reddediyor olsa da yeşil kalmasın diye.
+- **CLI alt süreçte:** `CLAUDE_PROJECT_DIR` = boş kum (`.conn_adt` YOK ⇒ namespace kabulü fail-closed); kontrol grubu `ZCL_X` transport'suz koşar ve `--transport is required` (exit 1) ile kapının geçildiğini gösterir. Koşudan önce ve sonra `ls -d /c/NSPC "/c/Program Files/Git/NSPC"` → ikisi de "No such file".
+- **L-grup istisnası sınırı:** K7 (`LZSD001_FGF01`) ve K11 (bildirilmiş `/NSPC/LFG1TOP`) geçer; K8 `LSVIMF01` · K9 `MV45AFZZ` · K10 aynı ad `class` tipinde RED. `--mutasyon-l-genis` (koşulu `startswith('L')`'e indirir) K8'i düşürür.
+- **Kardeş fixture uyarlamaları:** `fugr_include_yazim` C14/C15 namespace'i açıkça bildirir (bildirimsiz hâl C16: GuardrailViolation + 0 olay) · `kilit_birakma_durustlugu` B5 pinli tabanla log kıyasında YALNIZ R3TR satırını normalize eder; B5b yeni satırın basıldığını, tabanda eskisinin olduğunu ölçer.
+- **ÖLÇÜLMEDİ:** MCP `adt_push_source` yolu (sunucu tarafı guardrail `mcp_servers/sap_adt/guardrails.py`) bu fixture'da ayrıca koşulmadı; lib katmanı `create_*` / `set_object_source` ad kapısı kapsam dışıdır (lider kararı 2026-11-29).
+
+## B116 — ix_doctor 1d2: `pyright-lsp` açık + `pyright-langserver` yok → WARN + team_setup `npm_clis` pini (DEV_CORE #462, 2026-11-29)
+
+```
+python tests/fixtures/ix_doctor_pyright_lsp/run.py              # 13/13 (D karar matrisi · Z FAIL yok · W1 kablolama · T pin tek kaynak · C3 gerçek which)
+python tests/run_battery.py ix_doctor_pyright_lsp               # 5 kip: kablosuz → W1 · sessiz → D1 D8 · olculemedi → D6 · sira → D7 · fail → D1 D8 Z
+```
+
+- **Öncelik:** proje `.claude/settings.json` değeri varsa o; yoksa kullanıcı `settings.json` (`CLAUDE_CONFIG_DIR` → `~/.claude`). `--mutasyon-sira`'da D8 düşmez (iki sıra aynı sonucu verir) — bilerek.
+- **T2 tek kaynak:** ix_doctor `PYRIGHT_PIN` == team_setup `npm_clis` girdisi == `playbook/howto-cekirdek-guncelleme.md` §5d sürümü; biri değişip öbürü kalırsa T2 düşer.
+- **ÖLÇÜLMEDİ:** LSP'nin Claude Code içinde gerçekten bağlandığı (yalnız PATH varlığı) · `.claude/settings.local.json` ve managed-policy kaynakları · `npm i -g` kurulumunun kendisi (team_setup `npm_clis` döngüsü mevcut davranışla koşar; yeni girdi yalnız listeye eklendi).
+
+## B117 — inspector A3: proje kökü DIŞI okuma ayrı `bilgi` sınıfı + dosya adı kolu FP'si (DEV_CORE #451, 2026-11-29)
+
+```
+python tests/fixtures/inspector_a3_proje_disi/run.py            # 13/13 (A1–A11 · W1 · C3 gerçek claude/rules)
+python tests/run_battery.py inspector_a3_proje_disi --kardes core_fiziksel_kopya kanca_kablolama --kardes-tam
+```
+
+- **İçi/dışı kıyası yol bileşeniyle** (`os.path.commonpath` + `normcase`): önek kardeşi `<proj>2/` (A8) ve `..` (A7) dışıdır; Windows'ta harf farkı içidir, POSIX'te dışıdır (A9 platforma göre beklenti değiştirir); başka sürücü `ValueError` yerine dışı (A10, POSIX'te atlanır). Symlink/junction ÇÖZÜLMEZ (Claude Code'un hangi yolu kıyasladığı ölçülmedi).
+- **Eşleyici KAHİN'i:** `minimatch` (npm'in kendi kopyası, `dot:true`) ile 42 yol × 19 çekirdek deseni → fark 0; eski kod (dosya adı kolu) 10 yolda ayrışıyordu (`tools/build.js`, `webapp.js`, `mywebapp/a.js` → ui5 kuralı FP).
+- **Recall ölçümü (gevşetme sorusu):** `.tmp/instructions-loaded.log` (Claude Code'un InstructionsLoaded olayını `hooks/instructions_loaded_log.py` yazar) her `path_glob_match` satırında `trigger=<dosya>` taşır — Claude Code'un GERÇEKTEN tetiklediği dosyayı veren deterministik yüzeydir. Bir makinedeki 4 proje günlüğünde 336 `path_glob_match` satırı: yeni eşleyici 0 tetiği kaçırdı, 0'ı proje dışıydı. Komut: günlükleri ayrıştırıp her `trigger`'ı `_proje_goreli` + `_desen_eslesir` ile kuralın `globs=` değerine karşı sınayan kısa bir Python betiği.
+- **Geri uyum:** `proj` verilmezse (eski sürücü çağrısı, `core_fiziksel_kopya` "a3") davranış eskisidir (A6).

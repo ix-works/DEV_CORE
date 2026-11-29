@@ -5384,7 +5384,9 @@ class SAPADTClient:
 
         Returns:
             dict with keys:
-                registered (bool): True if R3TR entry was added (or already present)
+                registered (bool): True = SAP POST'u 2xx ile KABUL etti. E071 OKUNMAZ ⇒
+                    kaydin olustugunu KANITLAMAZ (DEV_CORE #453②: bir tuketici projede 2xx'e
+                    ragmen E071'de kayit yoktu). Cagiran bunu "kayitli" diye basmaz.
                 method (str|None): REST path that succeeded
                 status_code (int): HTTP status from the last attempt
                 error (str): Error text on failure

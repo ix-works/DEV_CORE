@@ -40,6 +40,7 @@ from __future__ import annotations
 
 import ast
 import contextlib
+import difflib
 import io
 import os
 import re
@@ -96,6 +97,15 @@ except Exception:
 
 S: list = []
 _TUTUCULAR: list = []
+
+# DEV_CORE #453② — B5 kontrol grubunda BILEREK degisen TEK satirin iki bicimi (tam satir, MULTILINE)
+_R3TR_ESKI = re.compile(r"^[ \t]*\[OK\] R3TR entry registered via [^\n]*$", re.M)
+_R3TR_YENI = re.compile(r"^[ \t]*\[INFO\] R3TR on-kayit istegi kabul edildi \(HTTP [^\n]*"
+                        r"E071 kaydi DOGRULANMADI[^\n]*$", re.M)
+
+
+def _r3tr_normalize(log: str) -> str:
+    return _R3TR_YENI.sub("<R3TR-ON-KAYIT>", _R3TR_ESKI.sub("<R3TR-ON-KAYIT>", log))
 
 
 def ekle(ad, kosul, detay=""):
@@ -360,9 +370,19 @@ def bolum_b(L, SC):
     TSC = _metinden_modul(g.stdout.decode("utf-8"), REPO / "scripts" / "sap_client.py",
                           "sap_client_taban")
     r3, log3, _ = _push(L, TSC, True)
-    ekle("B5 ⭐ KONTROL GRUBU mutlu yol: yeni == taban (sonuc sozlugu + log BIREBIR)",
-         r2 == r3 and log2 == log3,
-         f"sonuc_esit={r2 == r3} log_esit={log2 == log3}")
+    # DEV_CORE #453② (2026-11-29): R3TR on-kayit satiri BILEREK degisti (`[OK] … registered` →
+    # `[INFO] … kabul edildi … DOGRULANMADI`). Normalizasyon YALNIZ bu iki bicimin TAM satirina
+    # uygulanir; baska her log farki B5'i dusurur. Yeni bicimin yeni logda OLDUGU B5b'de olculur.
+    n2, n3 = _r3tr_normalize(log2), _r3tr_normalize(log3)
+    fark = list(difflib.unified_diff(n3.splitlines(), n2.splitlines(), lineterm="", n=0))[2:6]
+    ekle("B5 ⭐ KONTROL GRUBU mutlu yol: yeni == taban (sonuc sozlugu + log BIREBIR; #453② satiri haric)",
+         r2 == r3 and n2 == n3,
+         f"sonuc_esit={r2 == r3} log_esit={n2 == n3} fark={fark}")
+    ekle("B5b #453② yeni logda R3TR satiri 'kabul edildi … DOGRULANMADI', '[OK] … registered' YOK "
+         "(taban logunda VAR — kontrol)",
+         _R3TR_YENI.search(log2) is not None and _R3TR_ESKI.search(log2) is None
+         and _R3TR_ESKI.search(log3) is not None,
+         [s.strip() for s in log2.splitlines() if "R3TR" in s][:3])
     # B7: yükleme patlarsa iki unlock yolu koşar (upload-hata dalı + finally) — bu 2 çağrı
     # TABANDA da 2'dir (önceden var olan davranış). False dönünce finally'nin 2-deneme
     # döngüsü YENİDEN DENEMEMELİ ⇒ toplam yine 2 (3 olursa yeni bir retry eklenmiş demektir).

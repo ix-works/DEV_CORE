@@ -159,6 +159,7 @@
      Denetim temiz değilse `--zorla` olmadan dokunmaz; `git worktree remove` dört vakada da
      `Permission denied` verip **metadata'yı silip dizini bıraktığı** için her adım
      tekrar-denemelidir.
+  5. **WORKTREE DOSYASI `paths:` KURALINI YÜKLEMEZ:** oturumun proje kökü dışındaki bir worktree dosyasını okurken/düzenlerken eşleşen `.claude/rules/<kural>.md`'yi elle oku ya da işi o worktree'de açılan oturumla yap — `paths:` yalnız proje kökü altındaki dosyada ateşler (ölçüldü CC 2.1.332: proje dışı okumada 0 yükleme satırı; DEV_CORE #451, inspector A3 bunu `bilgi` diye yazar).
 - **ÇEKİRDEK GÜNCELLEMESİ = `/core-guncelle`:** kullanıcı *"core / DEV_CORE güncelle"* derse ya da
   `session_start` *"origin'in gerisinde"* derse → `/core-guncelle` (kanonik:
   [`playbook/howto-cekirdek-guncelleme.md`](playbook/howto-cekirdek-guncelleme.md)). Yalnız `git pull`

@@ -22,6 +22,9 @@
 > `claude-md-management` · `skill-creator` · `plugin-dev` — hepsi `claude-plugins-official`.
 > Manuel: `claude plugin install <ad>@claude-plugins-official`. Plugin'ler **yeni oturumda** aktif.
 > (Liste değişirse hem bu satırı hem `scripts/setup_plugins.py::REQUIRED`'ı güncelle.)
+> ⚠ Eklenti kurmak harici PROGRAMINI kurmaz: `pyright-lsp` → `pyright-langserver` programını
+> `team_setup` (`npm_clis`) kurar (DEV_CORE #462). Diğer 7 eklentinin harici program ön koşulu
+> taranmadı (ÖLÇÜLMEDİ).
 
 ---
 
@@ -75,7 +78,7 @@ Plugin çıktısı yasakla çelişirse: DUR → kullanıcıya sun (bkz. `sap-aba
 ### `pyright-lsp` — Python kod zekası
 | | |
 |---|---|
-| **Sağladığı** | Pyright LSP (diagnostics/type-check). **Önkoşul:** `pip install pyright` veya `npm i -g pyright` |
+| **Sağladığı** | Pyright LSP (diagnostics/type-check). **Önkoşul:** `pyright-langserver` PATH'te — `team_setup` (`npm_clis`) yoksa `npm i -g pyright@1.1.414` kurar (pip kurulumu varsa dokunmaz); kurulu sürümü YÜKSELTMEZ → `playbook/howto-cekirdek-guncelleme.md` §5d. Eklenti açıkken program yoksa `ix_doctor` 1d2 WARN verir (DEV_CORE #462) |
 | **Bizde hangi iş** | `scripts/validators/`, `mcp_servers/sap_adt/`, `populate_*.py`, `bootstrap_*.py` düzenlerken tip/hata erken yakalama |
 | **Ne zaman tetiklenir** | `.py` dosyası düzenlenince otomatik diagnostics |
 | **Dikkat** | Windows: konsol çıktısı ASCII-only kuralı hâlâ geçerli (bkz. `sap-abap-dev` operational-lessons) |
