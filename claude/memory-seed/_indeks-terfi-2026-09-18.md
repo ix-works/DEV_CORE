@@ -42,7 +42,7 @@ metadata:
 - ⭐ [Kapsam disi bulgu protokolu](feedback_kapsam-disi-bulgu-protokolu.md) — Kapsam dışı bug bulunca düzeltmeye girişme — karar ağacı (bizden doğdu / işi etkiliyor / mutlaka çözülmeli / ilgisiz) ve her dalda kanıt zorunlu
 - ⭐ [Onay isteme formati](feedback_onay-isteme-formati.md) — Kullanıcıdan onay isterken 5 şeyi VER: hangi kural/mekanizma tetikledi · tam olarak ne yapılacak (obje/kapsam) · neden şimdi gerekiyor · onaylamazsa ne olur · senin önerin. 'Araç çalışmadı, onay ver' bir talep değil şikâyettir — kullanıcı neyi onayladığını bilemez.
 - ⭐ [Once yuzey taramasi sonra is listesi](feedback_once-yuzey-taramasi-sonra-is-listesi.md) — Çok katmanlı işte (BE+FE+veri) önce TÜM yüzeyi tara, matris/iş listesi çıkar; katmanları sırayla keşfetme
-- ⭐ [Sorulari tek tek sor oneriyle](feedback_sorulari-tek-tek-sor-oneriyle.md) — Birden fazla soru gerektiğinde hepsini bir arada değil TEK TEK sor — detaylı bağlam + öneri ile
+- ⭐ [Sorulari tek tek sor oneriyle](feedback_sorulari-tek-tek-sor-oneriyle.md) — soru biçiminin tek evi: her soru ayrı karar + öneri; bağımlılar TEK TEK, bağımsızlar en çok 4'lü; düz soru listesi YOK
 
 ## İnfra · gate · dosya yetkisi
 

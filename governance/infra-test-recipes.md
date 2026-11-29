@@ -4031,3 +4031,18 @@ python tests/fixtures/b0_secim/run.py                            # P2 pin 12 bir
 - **D2 kipi yok (bilerek):** `.library` tam ad eşleşmesi (`os.listdir`) ile `Path.exists` farkı yalnız harf duyarsız dosya sisteminde gözlenir; Linux CI'da mutant tabanla aynı davranır.
 - **Gerçek giriş noktası önce/sonra (tüketici farkı, salt-okur):** `python scripts/validators/checklist_check.py --repo <tüketici> --diff <A>..<B> --kind frontend` — kütüphane dosyalarının FE maddelerinin dosya sayısına girdiği ve KAPSAM BEYANI'ndaki iki yeni satır görülür; taban için `git show <taban>:scripts/validators/checklist_check.py` gerçek `__file__` ile exec edilir.
 - **`paths:` eşleşmesi ÖLÇÜLMEDİ** (Claude Code yükleyicisi): yalnız YAML ayrıştırma ve yerel ağaçlarda FP sayımı. Ölçmek için: eşleşen bir kütüphane dosyasını okuyan taze `claude -p` oturumunda `InstructionsLoaded` / `path_glob_match` kaydı.
+
+## B118 — Yayın sonrası Gateway hub kaydı ölçümü: `create_rap_service.hub_kaydi_olc` (TEK KAYNAK) · `step_publish` · MCP `adt_publish_service` (DEV_CORE #455 1. faz, 2026-11-29)
+
+```
+python tests/fixtures/publish_hub_kaydi/run.py      # 20/20, exit 0
+python tests/run_battery.py publish_hub_kaydi --kardes yazma_hukmu_durustlugu dogrulama_kosamadi aktivasyon_sahte_ok aktivasyon_govde_hukmu namespace_tesisat q393_namespace_ad_politikasi mcp_sahte_sonuc_uclusu mcp_profil_aktivasyon_offline mcp_arac_sinifi mcp_salt_okur_araclar --kardes-tam --precommit
+```
+
+- **Değişmezler:** ölçüm yalnız `published is True` iken koşar (A3 · C3: başarısız yayında 0 sorgu) · hüküm IWSG + IWOM'dan kurulur, OA2S yalnız `bilgi` (H2/A2/C2 KONTROL) · uyarı `ok`'u ve exit kodunu DEĞİŞTİRMEZ (A1 · C1) · bulunamayan tür `olculemedi`'dir, `tasinabilir` DEĞİL (H5 · H7) · ölçüm istisna fırlatmaz (H6 · A4: sorgu ucu olmayan istemcide yayın hükmü aynen).
+- **Kontrol satırları SİLİNMEZ:** H2 · H8b · A2 · A4 · C2. A4, publish'i sahte 200 ile koşan eski fixture'ların (`yazma_hukmu_durustlugu` P2/K2) kırılmadığının çapasıdır: sahte istemcide `run_query` yok ⇒ `olculemedi`, `publish_notice` yine YOK.
+- **Mutasyonlar (10; kaynağa METİN olarak enjekte, çapa tam 1 kez yoksa [KURULAMADI] exit 3):** `--mutasyon-oa2s` H2/H8b/A2/C2 · `-istek` H1/H3 · `-yerel` H1/H4/A1 · `-yok-basari` H5/H7 · `-ns` H8 · `-ayristirma` H10 · `-ad` H12 · `-cli` C1/C2 · `-basarisiz` C3 · `-atom` A1/A2/A4. Mutant aynı modül adıyla `sys.modules`'a konur ⇒ atom'un fonksiyon içi `import create_rap_service`'i de mutantı alır.
+- **Sahte veritabanı:** sorgunun `OBJECT IN (...)` + `OBJ_NAME IN (...)` literallerine göre tablo satırlarını süzer (SQL'in yaptığını yapar, hüküm taşımaz). Sahte istek numarası XML-güvenli olmalı (`<TR>` gibi açılı ayraç yanıtı bozar — ilk kurulumda 6 sahte FAIL bu yüzdendi).
+- **KAHİN:** `_datapreview_satirlari` ↔ `sap_client.SAPClient.run_sql_query` ayrıştırıcısı (aynı XML). Bilinçli tek fark: kolonsuz + `totalRows`'suz gövde kahinde `[]`, bizde ValueError → ÖLÇÜLEMEDİ (`sap_adt_lib` E070 okuyucusunun kararı).
+- **Canlı (salt okur) kontrol grubu reçetesi:** taze süreçte `sap_adt_lib.set_explicit_working_dir(<proje>)` → `create_rap_service.hub_kaydi_olc(SAPADTClient(), "<SRVB>", "0001")`. `$TMP`'de kalmış bilinen bir servis `uyari`, paketli bir servis `tasinabilir` vermeli. Yalnız TADIR/E071 SELECT; publish çağrısı YOK.
+- **ÖLÇÜLMEDİ:** gerçek yayının hemen ardından ölçüm (kaydın gecikmeli yazılıp yazılmadığı) · namespace'li binding'de gerçek hub adı (aday adlar tek tüketici gözlemidir) · OData V4 (`odatav4/publishjobs` araçlarda yok) · MCP süreci (atom değişikliği restart ister).

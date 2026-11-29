@@ -12,7 +12,7 @@
 
 - [ADT-infra değişikliği → önce uyar + onay](feedback_adt-infra-degisikligi-once-uyar-onay.md) — script/kural/MCP/hook/validator dokunuşu HIGH; iş listesine gömülü onay YETMEZ; tek-tek öne çıkar
 - [Lider build yapmaz, expert'e dağıtır](feedback_lider-build-yapmaz-experte-dagit.md) — substantive FE/BE build = expert; "context bende" rasyonalizasyonu meşru değil (ADR 0018)
-- [Karar sorma disiplini (aşırı kapı yok)](feedback_karar-verimliligi-asiri-kapi-yok.md) — makul-default varken sorma/ilerle; gerçek kararda tek-tek+düz-dil+trade-off; AskUserQuestion BLOKLAR
+- [Karar sorma disiplini (aşırı kapı yok)](feedback_karar-verimliligi-asiri-kapi-yok.md) — makul-default varken sorma/ilerle; gerçek kararda düz-dil+trade-off; AskUserQuestion BLOKLAR
 - [Soru → önce tartış, hemen act etme](feedback_soru-once-tartis-act-etme.md) — SORU'da hemen edit/commit/kural yapma; cevapla+tartış, onayda uygula
 - [Doğrula-önce-flag (spekülatif blocker yasak)](feedback_dogrula-once-flag-spekulatif-blocker-yasak.md) — doğrudan-okunabilir iddiayı doğrulamadan BLOCKER yapma; büyük-dump→dosya→grep
 - [Fix öncesi where-used + blast-radius](feedback_fix-oncesi-where-used-blast-radius.md) — değişen obje başka yerde mi (where_used/grep)+etki; paylaşılan breaking→DUR; aynı kök diğer tüketicilerde de
@@ -165,6 +165,7 @@
 - **20 ders (11-15):** [tam indeks](_indeks-terfi-2026-11-15.md) — UI 7 · Kanıt 4 · Ajan 3 · Süreç 3 · SAP 3
 - **3 ders (11-15b):** [tam indeks](_indeks-terfi-2026-11-15b.md) — Ajan 2 · UI 1
 - **10 ders (11-29):** [tam indeks](_indeks-terfi-2026-11-29.md) — SAP/UI5 4 · Süreç 3 · Git 2 · Karar 1
+- **1 ders (11-29b):** [tam indeks](_indeks-terfi-2026-11-29b.md) — SAP/RAP 1
 
 ### Araç kök-fix tarihçesi (regresyon sözlüğü)
 - **10 kayıt:** [tam indeks](_indeks-arac-kok-fixleri.md) — *"bu bug daha önce oldu mu"* sorusunun yeri; güncel kural DEĞİL

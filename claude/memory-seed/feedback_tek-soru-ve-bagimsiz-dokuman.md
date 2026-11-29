@@ -13,4 +13,4 @@ Kullanıcı düzeltmesi (2026-06-14): **Tip/uygulama dökümanı = bağımsız v
 
 **How to apply:** Spawn edilen ajanlara "delta/fark raporu" değil "tam bağımsız fonksiyonel döküman" görevi ver. İlgili: [[feedback_done-tam-kapsam-dogrula]] · [[project_sprint-plan-rap-revize]].
 
-> NOT: "tek seferde tek soru" + soru-sorma disiplini bu dosyadan çıkarıldı → kanonik ev [[feedback_karar-verimliligi-asiri-kapi-yok]] (karar sorma disiplini).
+> NOT: soru sorma disiplini bu dosyadan çıkarıldı → kanonik ev [[feedback_sorulari-tek-tek-sor-oneriyle]] (soru biçimi); makul varsayılan varken hiç sormama [[feedback_karar-verimliligi-asiri-kapi-yok]].

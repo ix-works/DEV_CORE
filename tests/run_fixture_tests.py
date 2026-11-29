@@ -155,6 +155,11 @@ OZEL_TESTLER = [
      "HTTP kodundan degil govdedeki SEVERITY'den (ERROR->ok:false, hukumsuz->ok:false+None); "
      "post_check WARNING/olculemeyen kapi push `ok`unu DUSURMEZ ama gorunur kalir. KONTROL "
      "omurga: SEVERITY=OK hala ok:true (P2) · BLOCKER/taninmayan verdict hala ok:false (R3/R4)"),
+    ("publish_hub_kaydi",
+     "#455 1. faz: yayin sonrasi Gateway hub kaydi (TADIR IWSG/IWOM + E071) salt okur olculur — "
+     "`$TMP`/istekte degil -> uyari (`hub_kaydi_notice`, CLI [UYARI]; `ok` DUSMEZ), bulunamadi -> "
+     "olculemedi (tasinabilir SAYILMAZ). TEK KAYNAK `create_rap_service.hub_kaydi_olc`, atom sarmalar. "
+     "KONTROL omurga: saglikli servis + OA2S `$TMP` -> uyari YOK (H2/A2/C2) · sorgu ucu yoksa yayin ok degismez (A4)"),
     ("d7_drift_imzasi",
      "Q212: AYNI olguyu (settings.json/hook_shim template-drift'i) olcen IKI kapi IKI "
      "AYRI tanim kullaniyordu -- `session_start` DAVRANISSAL imza, `ix_doctor` HAM sha "
@@ -1550,8 +1555,9 @@ HARITA: list[tuple[str, tuple[str, ...], str]] = [
      "Alt katman (`get_object_metadata`) istisnayı YUTAR ⇒ 'kanıt üretemedim' ile "
      "'kanıt olumlu' burada ayrılır"),
     ("scripts/create_rap_service.py", ("O:aktivasyon_sahte_ok", "O:yazma_hukmu_durustlugu",
-                                    "O:aktivasyon_govde_hukmu"),
-     "activate_and_verify + (Q292) publish hükmü TEK KAYNAĞI `publish_hukmu` · `step_publish` üç değerli"),
+                                    "O:aktivasyon_govde_hukmu", "O:publish_hub_kaydi"),
+     "activate_and_verify + (Q292) publish hükmü TEK KAYNAĞI `publish_hukmu` · `step_publish` üç değerli"
+     " + (#455) yayın sonrası hub kaydı ölçümü `hub_kaydi_olc`"),
     # 2026-09-13 (Q188): iki dosya HARİTA'da HİÇ YOKTU — aktivasyon gövdesinden hüküm çıkaran
     # iki bağımsız kopya sözleşme taşıyorlardı (boş gövde → OK · dizi eşleşmesi); artık kanonik yardımcıya bağlı.
     ("scripts/push_bo_atomic.py", ("O:aktivasyon_govde_hukmu",),
@@ -1682,7 +1688,7 @@ HARITA: list[tuple[str, tuple[str, ...], str]] = [
       "O:unit_run_guard_riski", "O:grep_kapsam_gorunurlugu",
       "O:doctor_baglanti_kaniti", "O:aktivasyon_baseline_tazeligi",
       "O:yazma_hukmu_durustlugu", "O:fm_okuma_where_used", "O:aktivasyon_govde_hukmu",
-      "O:push_onkontrol_olculemedi"),
+      "O:push_onkontrol_olculemedi", "O:publish_hub_kaydi"),
      "adt_get/adt_push/adt_delete uçları + _activation_uri sözleşmesi (offline) + "
      "`adt_classrun`/`adt_post_shell` guard SINIF çapası (AST) + `adt_get` dönüş ŞEKLİ "
      "grep kapsam-muhasebesinin GİRDİSİdir (ok/exists/source → skipped sebebi) + "

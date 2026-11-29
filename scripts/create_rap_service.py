@@ -9,6 +9,7 @@ Adımlar (--step ile tek tek çalıştırılabilir, gözlemlenebilir):
   srvd     : Service Definition source yarat + aktive   (/ddic/srvd/sources, DDLS-twin)
   srvb     : Service Binding yarat                       (/businessservices/bindings)
   publish  : Binding'i publish et                        (/businessservices/odatav2/publishjobs)
+             + yayın sonrası hub kaydı (IWSG/IWOM) paket/istek ölçümü — salt okur, uyarı (#455)
   verify   : Canlı $metadata GET 200 doğrula
   all      : srvd→srvb→publish→verify
 
@@ -811,7 +812,162 @@ def step_publish(client, tok):
     if hukum.get("publish_notice"):
         etiket = "FAIL" if hukum["published"] is False else "OLCULEMEDI"
         print(f"[{etiket}] {hukum['publish_notice']}")
+    if hukum["published"] is True:
+        # #455: SEVERITY=OK + $metadata 200 hub kaydının TAŞINABİLİR olduğunu söylemez.
+        # Uyarıdır, dönüşü değiştirmez (zincir ve exit kodu aynı kalır).
+        for satir in hub_kaydi_satirlari(hub_kaydi_olc(client, SRVB_NAME, "0001")):
+            print(satir)
     return hukum["published"]
+
+
+# ── #455 (2026-11-29) — YAYIN SONRASI GATEWAY HUB KAYDI: PAKET + İSTEK ÖLÇÜMÜ (salt okur) ──────
+# ÖLÇÜLEN KUSUR: ADT publish (`publishjobs`) SEVERITY=OK döner, `$metadata` 200 verir, ama hub
+# kaydını (R3TR IWSG `<SRVB>_<VER>` + R3TR IWOM `<SRVB>_<VER>_BE`) `$TMP`'de ve hiçbir isteğe
+# girmemiş bırakabilir ⇒ paketten kurulan taşıma servisi hedefe GÖTÜRMEZ; kusur yalnız taşımada
+# görünür. Ölçüm (2026-11-29, tek tüketici sistem, DEV, salt okur): Z IWSG 2/767 ve Z IWOM 2/765
+# `$TMP`'de; paketli olup E071'de olmayan IWSG/IWOM 0. Aynı servisin SRVB/IWSV/IWMO'su paketteydi.
+# Bir yayının neden `$TMP`'ye düştüğü ÖLÇÜLMEDİ.
+# KARAR: OA2S HÜKME GİRMEZ, yalnız bilgi olarak raporlanır — aynı sistemde Z OA2S 30/30 `$TMP`'de,
+# hub kaydı paketli 28 serviste de (sağlıklı serviste uyarı = her yayında gürültü).
+# KARAR: uyarıdır, `ok`/dönüş DÜŞMEZ (`$TMP` deneme servisi meşrudur). Bulunamayan kayıt
+# "taşınabilir" SAYILMAZ ⇒ ÖLÇÜLEMEDİ (bulunamadı ≠ yok; kaydın yayından gecikmeli yazılıp
+# yazılmadığı ÖLÇÜLMEDİ).
+# Namespace'li binding (`/<NS>/X`): aday adlar `/<NS>/X_<VER>` + namespace'siz `X_<VER>`
+# (Issue #455'te TEK vakada gözlenen Z adlı kayıt). Namespace'li kaydın doğru adı/yolu ÖLÇÜLMEDİ
+# (açık araştırma kalemi) — bu ölçüm yalnız paket + istek sorusunu cevaplar.
+# Bu ölçüm `$metadata` HTTP probunun yerini TUTMAZ (tablo kaydı ≠ servis çalışıyor).
+HUB_HUKUM_TURLERI = ("IWSG", "IWOM")
+HUB_BILGI_TURLERI = ("OA2S",)
+_HUB_AD_RE = re.compile(r"^[A-Z0-9_/]{1,40}$")
+_DP_NS = "{http://www.sap.com/adt/dataPreview}"
+
+
+def _datapreview_satirlari(xml_metni):
+    """`datapreview/freestyle` yanıtı → satır sözlükleri. Kardeş ayrıştırıcıyla aynı kararlar
+    (sap_adt_lib E070 hayalet okuyucusu): değer `<dataSet><data>` ELEMAN METNİNDEDİR; kolonsuz
+    gövde yalnız `totalRows`=0 diyorsa meşru boştur, aksi hâlde tanınmayan yanıttır (ValueError)."""
+    import xml.etree.ElementTree as ET
+    root = ET.fromstring(xml_metni)
+    kolonlar = {}
+    for col in root.iter(_DP_NS + "columns"):
+        meta = col.find(_DP_NS + "metadata")
+        ad = (meta.get(_DP_NS + "name") if meta is not None else "") or ""
+        kolonlar[ad.upper()] = [(d.text or "").strip() for d in col.iter(_DP_NS + "data")]
+    if not kolonlar:
+        toplam = root.find(".//" + _DP_NS + "totalRows")
+        if toplam is not None and (toplam.text or "").strip() == "0":
+            return []
+        raise ValueError("datapreview yanıtında kolon yok")
+    n = max(len(v) for v in kolonlar.values())
+    return [{k: (v[i] if i < len(v) else "") for k, v in kolonlar.items()} for i in range(n)]
+
+
+def hub_kaydi_adlari(srvb, version="0001"):
+    """{tür: [aday OBJ_NAME…]}. Ad biçimi ölçüldü (Z binding): IWSG/OA2S `<SRVB>_<VER>`,
+    IWOM `<SRVB>_<VER>_BE`. Geçersiz ad/sürüm → ValueError (SQL'e literal girmez)."""
+    from utils.ad_politikasi import ad_namespace
+    ad = str(srvb or "").strip().upper()
+    ver = str(version or "").strip()
+    if not _HUB_AD_RE.match(ad) or not re.fullmatch(r"\d{1,4}", ver):
+        raise ValueError("binding adı/sürümü ölçüme uygun değil: %r / %r" % (srvb, version))
+    ver = ver.zfill(4)
+    kokler = [ad]
+    ns = ad_namespace(ad)
+    if ns:
+        kokler.append(ad[len(ns):])         # Issue #455 gözlemi (tek vaka)
+    iwsg = ["%s_%s" % (k, ver) for k in kokler]
+    return {"IWSG": iwsg, "IWOM": [a + "_BE" for a in iwsg], "OA2S": list(iwsg)}
+
+
+def _sql_liste(degerler):
+    return ", ".join("'%s'" % d for d in degerler)
+
+
+def hub_kaydi_hukmu(tadir, e071, adlar, srvb):
+    """Saf hüküm: TADIR + E071 satırları → {hukum, nesneler, bilgi, aranan[, notice]}.
+
+    hukum: `tasinabilir` (IWSG ve IWOM bulundu, ikisi de `$` ile başlamayan pakette ve en az bir
+           istekte) · `uyari` (bulunan bir hub nesnesi yerel pakette ya da hiçbir istekte değil)
+           · `olculemedi` (hükme giren türlerden biri aranan adla bulunamadı)."""
+    istekler = {}
+    for s in e071:
+        istekler.setdefault((s.get("OBJECT", ""), s.get("OBJ_NAME", "")), set()).add(s.get("TRKORR", ""))
+    nesneler, bilgi, sorunlar, eksik = [], [], [], []
+    for tur in HUB_HUKUM_TURLERI + HUB_BILGI_TURLERI:
+        bulunan = [s for s in tadir if s.get("OBJECT") == tur and s.get("OBJ_NAME") in adlar.get(tur, [])]
+        for s in bulunan:
+            paket = s.get("DEVCLASS", "")
+            ist = sorted(i for i in istekler.get((tur, s.get("OBJ_NAME")), set()) if i)
+            kayit = {"object": tur, "obj_name": s.get("OBJ_NAME"), "devclass": paket,
+                     "yerel_paket": paket.startswith("$"), "istekler": ist}
+            if tur not in HUB_HUKUM_TURLERI:
+                bilgi.append(kayit)
+                continue
+            nesneler.append(kayit)
+            if kayit["yerel_paket"]:
+                sorunlar.append("%s %s yerel pakette (%s)" % (tur, kayit["obj_name"], paket))
+            if not ist:
+                sorunlar.append("%s %s hiçbir istekte değil (E071)" % (tur, kayit["obj_name"]))
+        if tur in HUB_HUKUM_TURLERI and not bulunan:
+            eksik.append(tur)
+    out = {"nesneler": nesneler, "bilgi": bilgi, "aranan": adlar}
+    if sorunlar:
+        out["hukum"] = "uyari"
+        out["notice"] = (
+            "HUB KAYDI TAŞINAMAZ OLABİLİR (%s): %s. Yayın başarılı ve `$metadata` 200 olsa da paketten "
+            "kurulan taşıma bu kaydı hedefe götürmez. Hub nesnelerini ürün paketine ve bir isteğe al; "
+            "paket değişikliği reddedilirse kaydı yeniden yap (/IWFND/MAINT_SERVICE)."
+            % (srvb, "; ".join(sorunlar)))
+        if eksik:
+            out["notice"] += " Ayrıca bulunamadı: %s." % ", ".join(eksik)
+    elif eksik:
+        out["hukum"] = "olculemedi"
+        out["notice"] = (
+            "HUB KAYDI ÖLÇÜLEMEDİ (%s): %s TADIR'da aranan adla bulunamadı (%s). Bu 'taşınabilir' "
+            "DEĞİLDİR: kayıt başka adla mı, yayından sonra mı yazıldı ÖLÇÜLMEDİ — TADIR IWSG/IWOM'u "
+            "elle kontrol et." % (srvb, ", ".join(eksik),
+                                  "; ".join("%s=%s" % (t, "|".join(adlar.get(t, []))) for t in eksik)))
+    else:
+        out["hukum"] = "tasinabilir"
+    return out
+
+
+def hub_kaydi_olc(adt, srvb, version="0001"):
+    """Yayın sonrası hub kaydını ölç (iki salt okur SELECT, `adt.run_query`). ASLA istisna fırlatmaz:
+    ölçüm düşerse `hukum: olculemedi` + notice döner (yayının kendi hükmüne dokunmaz)."""
+    try:
+        adlar = hub_kaydi_adlari(srvb, version)
+    except ValueError as exc:
+        return {"hukum": "olculemedi", "nesneler": [], "bilgi": [],
+                "notice": "HUB KAYDI ÖLÇÜLEMEDİ: %s" % exc}
+    tumu = sorted({a for v in adlar.values() for a in v})
+    turler = _sql_liste(HUB_HUKUM_TURLERI + HUB_BILGI_TURLERI)
+    try:
+        tadir = _datapreview_satirlari(adt.run_query(
+            "SELECT OBJECT, OBJ_NAME, DEVCLASS FROM TADIR WHERE PGMID = 'R3TR' AND OBJECT IN ( %s ) "
+            "AND OBJ_NAME IN ( %s )" % (turler, _sql_liste(tumu)), row_number=50))
+        e071 = _datapreview_satirlari(adt.run_query(
+            "SELECT TRKORR, OBJECT, OBJ_NAME FROM E071 WHERE PGMID = 'R3TR' AND OBJECT IN ( %s ) "
+            "AND OBJ_NAME IN ( %s )" % (turler, _sql_liste(tumu)), row_number=500))
+        return hub_kaydi_hukmu(tadir, e071, adlar, srvb)
+    except Exception as exc:                                     # noqa: BLE001 — ölçüm yan kanaldır
+        return {"hukum": "olculemedi", "nesneler": [], "bilgi": [], "aranan": adlar,
+                "notice": "HUB KAYDI ÖLÇÜLEMEDİ (%s): TADIR/E071 ölçümü düştü — %s: %s"
+                          % (srvb, type(exc).__name__, str(exc)[:200])}
+
+
+def hub_kaydi_satirlari(olcum):
+    """CLI çıktısı: hüküm etiketli satırlar (`[UYARI]` · `[OLCULEMEDI]` · `[OK]`)."""
+    h = olcum.get("hukum")
+    if h == "tasinabilir":
+        satirlar = ["[OK] hub kaydı paketli ve istekte: " + ", ".join(
+            "%s %s → %s (%d istek)" % (n["object"], n["obj_name"], n["devclass"], len(n["istekler"]))
+            for n in olcum.get("nesneler", []))]
+    else:
+        satirlar = ["[%s] %s" % ("UYARI" if h == "uyari" else "OLCULEMEDI", olcum.get("notice", ""))]
+    for b in olcum.get("bilgi", []):
+        satirlar.append("   bilgi (hükme girmez): %s %s → %s" % (b["object"], b["obj_name"], b["devclass"]))
+    return satirlar
 
 
 def step_e2e(client):
