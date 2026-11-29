@@ -159,7 +159,9 @@ OZEL_TESTLER = [
      "#455 1. faz: yayin sonrasi Gateway hub kaydi (TADIR IWSG/IWOM + E071) salt okur olculur — "
      "`$TMP`/istekte degil -> uyari (`hub_kaydi_notice`, CLI [UYARI]; `ok` DUSMEZ), bulunamadi -> "
      "olculemedi (tasinabilir SAYILMAZ). TEK KAYNAK `create_rap_service.hub_kaydi_olc`, atom sarmalar. "
-     "KONTROL omurga: saglikli servis + OA2S `$TMP` -> uyari YOK (H2/A2/C2) · sorgu ucu yoksa yayin ok degismez (A4)"),
+     "KONTROL omurga: saglikli servis + OA2S `$TMP` -> uyari YOK (H2/A2/C2) · sorgu ucu yoksa yayin ok degismez (A4) · "
+     "namespace'li dogru kayit + Z artigi -> uyari DEGIL, IWOM adi turetilemez -> olculemedi (H8b; PR #464 bug kapisi) "
+     "(22 vektor + 14 mutasyon, CORE-07 beklenen kume)"),
     ("d7_drift_imzasi",
      "Q212: AYNI olguyu (settings.json/hook_shim template-drift'i) olcen IKI kapi IKI "
      "AYRI tanim kullaniyordu -- `session_start` DAVRANISSAL imza, `ix_doctor` HAM sha "

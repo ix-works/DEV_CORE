@@ -832,9 +832,16 @@ def step_publish(client, tok):
 # KARAR: uyarıdır, `ok`/dönüş DÜŞMEZ (`$TMP` deneme servisi meşrudur). Bulunamayan kayıt
 # "taşınabilir" SAYILMAZ ⇒ ÖLÇÜLEMEDİ (bulunamadı ≠ yok; kaydın yayından gecikmeli yazılıp
 # yazılmadığı ÖLÇÜLMEDİ).
-# Namespace'li binding (`/<NS>/X`): aday adlar `/<NS>/X_<VER>` + namespace'siz `X_<VER>`
-# (Issue #455'te TEK vakada gözlenen Z adlı kayıt). Namespace'li kaydın doğru adı/yolu ÖLÇÜLMEDİ
-# (açık araştırma kalemi) — bu ölçüm yalnız paket + istek sorusunu cevaplar.
+# Namespace'li binding (`/<NS>/X`) — PR #464 bug kapısı düzeltmesi:
+#   IWSG/OA2S adayları `/<NS>/X_<VER>` (BİRİNCİL) + namespace'siz `X_<VER>` (Z adlı ARTIK; tek
+#   tüketici gözlemi, Issue #455: ADT publish namespace'li binding'de Z adlı, `$TMP`'de kayıt açtı).
+#   Birincil bulunursa hüküm YALNIZ ondan kurulur, artık `bilgi`ye düşer (`artik: True`) ⇒ doğru
+#   kayıt, yanında duran Z artığı yüzünden uyarı ALMAZ. Birincil yoksa bulunan artık hükme girer
+#   (Issue'nun ölçtüğü kusurlu durum: tek kayıt Z adlı ve `$TMP`'de).
+#   IWOM adı namespace'li binding'de servis adından TÜRETİLEMEZ: emsallerde model adı
+#   `…_MDL_<VER>_BE` (canlı salt okur: standart namespace'li servis emsali + Issue #455'in ölçtüğü
+#   `/<NS>/…_O2_MDL_0001_BE`) ⇒ IWOM ekseni ÖLÇÜLEMEDİ, ad TAHMİN EDİLMEZ (`IWSG+_BE` yalnız Z
+#   adında doğrudur). Otomatik kayıt yolu bilinmiyor; elle yol notice'te (`_NS_ELLE_YOL`).
 # Bu ölçüm `$metadata` HTTP probunun yerini TUTMAZ (tablo kaydı ≠ servis çalışıyor).
 HUB_HUKUM_TURLERI = ("IWSG", "IWOM")
 HUB_BILGI_TURLERI = ("OA2S",)
@@ -863,8 +870,11 @@ def _datapreview_satirlari(xml_metni):
 
 
 def hub_kaydi_adlari(srvb, version="0001"):
-    """{tür: [aday OBJ_NAME…]}. Ad biçimi ölçüldü (Z binding): IWSG/OA2S `<SRVB>_<VER>`,
-    IWOM `<SRVB>_<VER>_BE`. Geçersiz ad/sürüm → ValueError (SQL'e literal girmez)."""
+    """{tür: [aday OBJ_NAME…]} — listenin İLK elemanı BİRİNCİL addır, kalanı artık adayıdır.
+    Z binding (ölçüldü): IWSG/OA2S `<SRVB>_<VER>`, IWOM `<SRVB>_<VER>_BE`.
+    Namespace'li binding: IWSG/OA2S `[/<NS>/X_<VER>, X_<VER>]`; IWOM `[]` = ad TÜRETİLEMEZ
+    (model adı servis adından çıkmaz, emsal `…_MDL_<VER>_BE`) ⇒ hükümde ÖLÇÜLEMEDİ.
+    Geçersiz ad/sürüm → ValueError (SQL'e literal girmez)."""
     from utils.ad_politikasi import ad_namespace
     ad = str(srvb or "").strip().upper()
     ver = str(version or "").strip()
@@ -874,33 +884,56 @@ def hub_kaydi_adlari(srvb, version="0001"):
     kokler = [ad]
     ns = ad_namespace(ad)
     if ns:
-        kokler.append(ad[len(ns):])         # Issue #455 gözlemi (tek vaka)
+        kokler.append(ad[len(ns):])         # Z adlı artık (Issue #455, tek tüketici gözlemi)
     iwsg = ["%s_%s" % (k, ver) for k in kokler]
-    return {"IWSG": iwsg, "IWOM": [a + "_BE" for a in iwsg], "OA2S": list(iwsg)}
+    iwom = [] if ns else [iwsg[0] + "_BE"]  # namespace'li model adı türetilemez — tahmin YOK
+    return {"IWSG": iwsg, "IWOM": iwom, "OA2S": list(iwsg)}
 
 
 def _sql_liste(degerler):
     return ", ".join("'%s'" % d for d in degerler)
 
 
+_NS_ELLE_YOL = (
+    "Namespace'li binding: Z adlı kaydı `%s` paketine almak (Z→NS paket değişikliği) reddedilir. "
+    "Otomatik yol bilinmiyor; elle yol (Issue #455'te ölçüldü): unpublish → /IWFND/MAINT_SERVICE'te "
+    "`%s` teknik ad + model + paket + istek → TADIR/E071/`$metadata` ile doğrula.")
+_IWOM_TURETILEMEZ = (
+    "IWOM ÖLÇÜLEMEDİ: namespace'li binding'de model adı servis adından türetilemez (emsal "
+    "`…_MDL_<VER>_BE`) — TADIR IWOM'u elle kontrol et.")
+
+
 def hub_kaydi_hukmu(tadir, e071, adlar, srvb):
     """Saf hüküm: TADIR + E071 satırları → {hukum, nesneler, bilgi, aranan[, notice]}.
 
+    Tür başına aday listesinin ilk elemanı BİRİNCİL addır: birincil bulunursa hüküm yalnız ondan
+    kurulur, bulunan diğer adaylar `bilgi`ye `artik: True` ile düşer. Aday listesi BOŞ olan hüküm
+    türü (namespace'li IWOM) ad türetilemediği için ölçülmez.
     hukum: `tasinabilir` (IWSG ve IWOM bulundu, ikisi de `$` ile başlamayan pakette ve en az bir
-           istekte) · `uyari` (bulunan bir hub nesnesi yerel pakette ya da hiçbir istekte değil)
-           · `olculemedi` (hükme giren türlerden biri aranan adla bulunamadı)."""
+           istekte) · `uyari` (hükme giren bir hub nesnesi yerel pakette ya da hiçbir istekte değil)
+           · `olculemedi` (hükme giren türlerden biri bulunamadı ya da adı türetilemedi)."""
+    from utils.ad_politikasi import ad_namespace
+    ns = ad_namespace(str(srvb or "").strip().upper())
     istekler = {}
     for s in e071:
         istekler.setdefault((s.get("OBJECT", ""), s.get("OBJ_NAME", "")), set()).add(s.get("TRKORR", ""))
-    nesneler, bilgi, sorunlar, eksik = [], [], [], []
+    nesneler, bilgi, sorunlar, eksik, turetilemez = [], [], [], [], []
     for tur in HUB_HUKUM_TURLERI + HUB_BILGI_TURLERI:
-        bulunan = [s for s in tadir if s.get("OBJECT") == tur and s.get("OBJ_NAME") in adlar.get(tur, [])]
+        adaylar = adlar.get(tur, [])
+        if tur in HUB_HUKUM_TURLERI and not adaylar:
+            turetilemez.append(tur)
+            continue
+        bulunan = [s for s in tadir if s.get("OBJECT") == tur and s.get("OBJ_NAME") in adaylar]
+        birincil = [s for s in bulunan if s.get("OBJ_NAME") == adaylar[0]]
+        hukme = birincil or bulunan                 # birincil varsa artık hükme GİRMEZ
         for s in bulunan:
             paket = s.get("DEVCLASS", "")
             ist = sorted(i for i in istekler.get((tur, s.get("OBJ_NAME")), set()) if i)
             kayit = {"object": tur, "obj_name": s.get("OBJ_NAME"), "devclass": paket,
                      "yerel_paket": paket.startswith("$"), "istekler": ist}
-            if tur not in HUB_HUKUM_TURLERI:
+            if s not in hukme:
+                kayit["artik"] = True
+            if tur not in HUB_HUKUM_TURLERI or s not in hukme:
                 bilgi.append(kayit)
                 continue
             nesneler.append(kayit)
@@ -916,17 +949,29 @@ def hub_kaydi_hukmu(tadir, e071, adlar, srvb):
         out["notice"] = (
             "HUB KAYDI TAŞINAMAZ OLABİLİR (%s): %s. Yayın başarılı ve `$metadata` 200 olsa da paketten "
             "kurulan taşıma bu kaydı hedefe götürmez. Hub nesnelerini ürün paketine ve bir isteğe al; "
-            "paket değişikliği reddedilirse kaydı yeniden yap (/IWFND/MAINT_SERVICE)."
             % (srvb, "; ".join(sorunlar)))
+        out["notice"] += (_NS_ELLE_YOL % (ns, ns) if ns else
+                          "paket değişikliği reddedilirse kaydı yeniden yap (/IWFND/MAINT_SERVICE).")
         if eksik:
             out["notice"] += " Ayrıca bulunamadı: %s." % ", ".join(eksik)
-    elif eksik:
+        if turetilemez:
+            out["notice"] += " " + _IWOM_TURETILEMEZ
+    elif eksik or turetilemez:
         out["hukum"] = "olculemedi"
-        out["notice"] = (
-            "HUB KAYDI ÖLÇÜLEMEDİ (%s): %s TADIR'da aranan adla bulunamadı (%s). Bu 'taşınabilir' "
-            "DEĞİLDİR: kayıt başka adla mı, yayından sonra mı yazıldı ÖLÇÜLMEDİ — TADIR IWSG/IWOM'u "
-            "elle kontrol et." % (srvb, ", ".join(eksik),
-                                  "; ".join("%s=%s" % (t, "|".join(adlar.get(t, []))) for t in eksik)))
+        parcalar = []
+        if eksik:
+            parcalar.append(
+                "%s TADIR'da aranan adla bulunamadı (%s) — kayıt başka adla mı, yayından sonra mı "
+                "yazıldı ÖLÇÜLMEDİ, TADIR IWSG/IWOM'u elle kontrol et." % (
+                    ", ".join(eksik),
+                    "; ".join("%s=%s" % (t, "|".join(adlar.get(t, []))) for t in eksik)))
+        if turetilemez:
+            parcalar.append(_IWOM_TURETILEMEZ)
+        if nesneler:
+            parcalar.append("Ölçülen: " + ", ".join(
+                "%s %s → %s (%d istek)" % (n["object"], n["obj_name"], n["devclass"], len(n["istekler"]))
+                for n in nesneler) + ".")
+        out["notice"] = "HUB KAYDI ÖLÇÜLEMEDİ (%s): Bu 'taşınabilir' DEĞİLDİR. %s" % (srvb, " ".join(parcalar))
     else:
         out["hukum"] = "tasinabilir"
     return out
@@ -966,7 +1011,8 @@ def hub_kaydi_satirlari(olcum):
     else:
         satirlar = ["[%s] %s" % ("UYARI" if h == "uyari" else "OLCULEMEDI", olcum.get("notice", ""))]
     for b in olcum.get("bilgi", []):
-        satirlar.append("   bilgi (hükme girmez): %s %s → %s" % (b["object"], b["obj_name"], b["devclass"]))
+        satirlar.append("   bilgi (hükme girmez): %s %s → %s%s" % (
+            b["object"], b["obj_name"], b["devclass"], " (artık aday; birincil kayıt bulundu)" if b.get("artik") else ""))
     return satirlar
 
 

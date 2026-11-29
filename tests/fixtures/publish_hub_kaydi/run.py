@@ -10,25 +10,35 @@ FIX: `create_rap_service.hub_kaydi_olc` (TEK KAYNAK; atom `_hub_kaydi_olc` ince 
 başarılıysa TADIR + E071'i salt okur SELECT ile ölçer → `tasinabilir | uyari | olculemedi`.
 Uyarı `ok`'u DÜŞÜRMEZ (`hub_kaydi_notice` / CLI `[UYARI]`).
 
+Namespace'li binding (PR #464 bug kapısı): birincil `/<NS>/X_<VER>` bulunursa hüküm yalnız ondan;
+Z adlı artık (`X_<VER>`, Issue #455 tek tüketici gözlemi) `bilgi`ye düşer. IWOM adı türetilemez
+(emsal `…_MDL_<VER>_BE`, IWSG+_BE DEĞİL) ⇒ o eksen ÖLÇÜLEMEDİ, tahmin YOK (H8/H8b/H8c).
+
 ⛔ KONTROL satırları SİLİNMEZ: H2 (sağlıklı servis + OA2S `$TMP` → uyarı YOK — korpusta OA2S 30/30
-`$TMP`) · H8b · A2 · A4 (hub ölçümü düşse de yayın `ok`'u değişmez) · C2.
+`$TMP`) · H8b (Issue'nun ölçtüğü biçim: doğru kayıt paketli + Z artığı `$TMP` → uyari DEĞİL,
+bilinçli `olculemedi`) · A2 · A4 (hub ölçümü düşse de yayın `ok`'u değişmez) · C2.
 
 Sahte istemci veritabanını taklit eder: sorgunun `OBJECT IN (...)` + `OBJ_NAME IN (...)` literallerini
 okuyup tablo satırlarını SÜZER (SQL'in kendisi gibi); hükmü TAŞIMAZ. Dosya yazmaz, yol üretmez.
 
-KOŞUM:   python tests/fixtures/publish_hub_kaydi/run.py                 (exit 0)
-MUTASYON (reddedilen tasarım kaynağa METİN olarak enjekte edilir; gerçek dosya DEĞİŞMEZ; çapa
-tam 1 kez bulunmazsa [KURULAMADI] exit 3):
-  --mutasyon-oa2s        OA2S hükme girer                    -> H2/H8b/A2/C2 düşer
-  --mutasyon-istek       E071 bakılmaz                       -> H1/H3 düşer
-  --mutasyon-yerel       `$` paket bakılmaz                  -> H1/H4/A1 düşer
-  --mutasyon-yok-basari  bulunamayan = taşınabilir           -> H5/H7 düşer
-  --mutasyon-ns          namespace'siz aday ad yok           -> H8 düşer
-  --mutasyon-ayristirma  kolonsuz+sayısız gövde = boş sonuç  -> H10 düşer
-  --mutasyon-ad          ad süzgeci yok (tırnak SQL'e girer) -> H12 düşer
-  --mutasyon-cli         CLI ölçmez                          -> C1/C2 düşer
-  --mutasyon-basarisiz   yayın başarısızken de ölçer         -> C3 düşer
-  --mutasyon-atom        atom ölçmez                         -> A1/A2/A4 düşer
+KOŞUM:   python tests/fixtures/publish_hub_kaydi/run.py                 (22/22, exit 0)
+MUTASYON (reddedilen tasarım kaynağa METİN olarak enjekte edilir; gerçek dosya DEĞİŞMEZ).
+CORE-07: düşen küme `_BEKLENEN_DUSEN` ile EŞİTLİKLE kıyaslanır — exit 1 beklenen kümeyle düştü ·
+2 SAPMA · 3 KURULAMADI (çapa tam 1 kez değil / mutant derlenmedi):
+  --mutasyon-oa2s        OA2S hükme girer                          -> H2/A2/C2
+  --mutasyon-istek       E071 bakılmaz                             -> H1/H3
+  --mutasyon-yerel       `$` paket bakılmaz                        -> H1/H4/A1
+  --mutasyon-yok-basari  bulunamayan/türetilemeyen = taşınabilir   -> H5/H7/H8b/H8c
+  --mutasyon-ns          namespace'siz aday ad yok                 -> H8/H8b
+  --mutasyon-ns-iwom     namespace'li IWOM = IWSG+_BE tahmini      -> H8/H8b/H8c
+  --mutasyon-artik       birincil bulunsa da artık hükme girer     -> H8b
+  --mutasyon-ns-yol      namespace uyarısında elle yol yok         -> H8
+  --mutasyon-ayristirma  kolonsuz+sayısız gövde = boş sonuç        -> H10
+  --mutasyon-ad          ad süzgeci yok (tırnak SQL'e girer)       -> H12
+  --mutasyon-cli         CLI ölçmez                                -> C1/C2
+  --mutasyon-basarisiz   yayın başarısızken de ölçer               -> C3
+  --mutasyon-atom        atom ölçmez                               -> A1/A2/A4/A6
+  --mutasyon-atom-stdout atom ölçümü stdout'u yakalamaz            -> A6
 Koşucu: tests/run_fixture_tests.py (OZEL_TESTLER)
 """
 from __future__ import annotations
@@ -67,9 +77,14 @@ MUTASYONLAR = {
                                     "            if False:\n                sorunlar.append(")]),
     "--mutasyon-yerel": (CRS_YOL, [('            if kayit["yerel_paket"]:\n',
                                     "            if False:\n")]),
-    "--mutasyon-yok-basari": (CRS_YOL, [('    elif eksik:\n        out["hukum"] = "olculemedi"',
+    "--mutasyon-yok-basari": (CRS_YOL, [('    elif eksik or turetilemez:\n        out["hukum"] = "olculemedi"',
                                          '    elif False:\n        out["hukum"] = "olculemedi"')]),
     "--mutasyon-ns": (CRS_YOL, [("    if ns:\n        kokler.append(", "    if False:\n        kokler.append(")]),
+    "--mutasyon-ns-iwom": (CRS_YOL, [('    iwom = [] if ns else [iwsg[0] + "_BE"]',
+                                      '    iwom = [a + "_BE" for a in iwsg]')]),
+    "--mutasyon-artik": (CRS_YOL, [("        hukme = birincil or bulunan ", "        hukme = bulunan ")]),
+    "--mutasyon-ns-yol": (CRS_YOL, [('        out["notice"] += (_NS_ELLE_YOL % (ns, ns) if ns else',
+                                     '        out["notice"] += ("" if ns else')]),
     "--mutasyon-ayristirma": (CRS_YOL, [('        if toplam is not None and (toplam.text or "").strip() == "0":\n'
                                          '            return []\n',
                                          "        return []\n")]),
@@ -79,8 +94,30 @@ MUTASYONLAR = {
                                   '    if False:\n        # #455')]),
     "--mutasyon-basarisiz": (CRS_YOL, [('    if hukum["published"] is True:\n        # #455',
                                         '    if True:\n        # #455')]),
-    "--mutasyon-atom": (ATOM_YOL, [('        if hukum["published"] is True:\n            olcum = _hub_kaydi_olc(',
-                                    '        if False:\n            olcum = _hub_kaydi_olc(')]),
+    "--mutasyon-atom": (ATOM_YOL, [('        if hukum["published"] is True:\n            with _capture_stdout() as out_hub:',
+                                    '        if False:\n            with _capture_stdout() as out_hub:')]),
+    "--mutasyon-atom-stdout": (ATOM_YOL, [("            with _capture_stdout() as out_hub:",
+                                           "            with contextlib.nullcontext(io.StringIO()) as out_hub:")]),
+}
+
+# CORE-07: her kipin DÜŞMESİ BEKLENEN vektör kümesi PİNLİDİR ve EŞİTLİKLE kıyaslanır.
+# Çıkış: 0 taban yeşil · 1 mutasyon BEKLENEN kümeyle düştü · 2 SAPMA (fazlası da eksiği de) ·
+# 3 KURULAMADI (çapa tam 1 kez değil / mutant derlenmedi) — run_battery `mutasyon_karari` tablosu.
+_BEKLENEN_DUSEN = {
+    "--mutasyon-oa2s": {"H2", "A2", "C2"},
+    "--mutasyon-istek": {"H1", "H3"},
+    "--mutasyon-yerel": {"H1", "H4", "A1"},
+    "--mutasyon-yok-basari": {"H5", "H7", "H8b", "H8c"},
+    "--mutasyon-ns": {"H8", "H8b"},
+    "--mutasyon-ns-iwom": {"H8", "H8b", "H8c"},
+    "--mutasyon-artik": {"H8b"},
+    "--mutasyon-ns-yol": {"H8"},
+    "--mutasyon-ayristirma": {"H10"},
+    "--mutasyon-ad": {"H12"},
+    "--mutasyon-cli": {"C1", "C2"},
+    "--mutasyon-basarisiz": {"C3"},
+    "--mutasyon-atom": {"A1", "A2", "A4", "A6"},
+    "--mutasyon-atom-stdout": {"A6"},
 }
 KIP = None
 for _a in sys.argv[1:]:
@@ -127,10 +164,15 @@ def _metin_mutanti(yol: Path, modul_adi: str, degisimler) -> types.ModuleType:
             print(f"[KURULAMADI] {KIP}: capa {n} kez bulundu (1 olmali): {eski[:60]!r}")
             raise SystemExit(3)
         kaynak = kaynak.replace(eski, yeni)
+    try:
+        kod = compile(kaynak, str(yol), "exec")
+    except SyntaxError as exc:
+        print(f"[KURULAMADI] {KIP}: mutant derlenmedi: {exc}")
+        raise SystemExit(3)
     m = types.ModuleType(modul_adi)
     m.__file__ = str(yol)
     sys.modules[modul_adi] = m
-    exec(compile(kaynak, str(yol), "exec"), m.__dict__)     # noqa: S102 — test mutantı
+    exec(kod, m.__dict__)                                    # noqa: S102 — test mutantı
     return m
 
 
@@ -275,18 +317,47 @@ def h7_iwom_eksik():
             o.get("hukum") == "olculemedi" and "IWOM" in o.get("notice", ""), _oz(o))
 
 
+NSB = "/NSPC/" + B                       # namespace'li binding
+NSG = "/NSPC/" + G                       # birincil IWSG adı
+NSM = "/NSPC/" + B + "_MDL_0001_BE"      # Issue #455'in ölçtüğü model biçimi (IWSG+_BE DEĞİL)
+NSPK = "/NSPC/SD001_CLC"
+
+
 def h8_namespace():
-    nsb = "/NSPC/" + B
     db = SahteDb(tadir=[_t("IWSG", G, "$TMP"), _t("IWOM", M, "$TMP")])
-    o = CRS.hub_kaydi_olc(db, nsb, "0001")
+    o = CRS.hub_kaydi_olc(db, NSB, "0001")
     sorgu = db.sorgular[0] if db.sorgular else ""
-    kontrol("H8 ⭐ namespace'li binding + Z adli hub $TMP (Issue #455 gozlemi) -> uyari; sorguda iki aday",
-            o.get("hukum") == "uyari" and f"'/NSPC/{G}'" in sorgu and f"'{G}'" in sorgu, _oz(o))
-    db2 = SahteDb(tadir=[_t("IWSG", "/NSPC/" + G, "/NSPC/SD001_CLC"), _t("IWOM", "/NSPC/" + M, "/NSPC/SD001_CLC")],
-                  e071=[_e("IWSG", "/NSPC/" + G), _e("IWOM", "/NSPC/" + M)])
-    o2 = CRS.hub_kaydi_olc(db2, nsb, "0001")
-    kontrol("H8b ⛔ KONTROL namespace'li hub namespace paketinde + istekte -> tasinabilir",
-            o2.get("hukum") == "tasinabilir", _oz(o2))
+    n = o.get("notice", "")
+    kontrol("H8 ⭐ namespace'li binding + YALNIZ Z adli artik $TMP (Issue #455 kusurlu durum) -> uyari; "
+            "sorguda iki IWSG adayi; notice Z→NS reddi + elle yol + IWOM turetilemez",
+            o.get("hukum") == "uyari" and f"'{NSG}'" in sorgu and f"'{G}'" in sorgu
+            and "Z→NS" in n and "MAINT_SERVICE" in n and "/NSPC/" in n and "türetilemez" in n, _oz(o))
+
+
+def h8b_namespace_kontrol():
+    # Issue #455'in ölçtüğü biçim: doğru kayıt namespace'li + paketli + istekli; Z artığı $TMP'de.
+    # BİLİNÇLİ HÜKÜM = olculemedi: IWSG doğrulandı ama IWOM adı türetilemediği için ÖLÇÜLMEDİ
+    # (tasinabilir demek ölçülmeyeni onaylamaktır; uyari demek doğru kayda sahte uyarıdır).
+    db = SahteDb(tadir=[_t("IWSG", NSG, NSPK), _t("IWOM", NSM, NSPK),
+                        _t("IWSG", G, "$TMP"), _t("IWOM", M, "$TMP")],
+                 e071=[_e("IWSG", NSG), _e("IWOM", NSM)])
+    o = CRS.hub_kaydi_olc(db, NSB, "0001")
+    n = o.get("notice", "")
+    artik = [b["obj_name"] for b in o.get("bilgi", []) if b.get("artik")]
+    kontrol("H8b ⛔ KONTROL namespace'li dogru kayit paketli+istekli + Z artigi $TMP -> olculemedi "
+            "(uyari DEGIL), hukum yalniz birincil IWSG, artik bilgide, IWOM turetilemez",
+            o.get("hukum") == "olculemedi" and "TAŞINAMAZ" not in n and "türetilemez" in n
+            and [x["obj_name"] for x in o.get("nesneler", [])] == [NSG] and artik == [G], _oz(o))
+
+
+def h8c_namespace_artik_paketli():
+    # Z artığı da paketli + istekli: `IWSG+_BE` tahmini artığın IWOM'unu bulup "tasinabilir" derdi —
+    # oysa gerçek model (`…_MDL_0001_BE`) hiç ölçülmedi.
+    db = SahteDb(tadir=[_t("IWSG", NSG, NSPK), _t("IWSG", G, "ZSD001_CLC"), _t("IWOM", M, "ZSD001_CLC")],
+                 e071=[_e("IWSG", NSG), _e("IWSG", G), _e("IWOM", M)])
+    o = CRS.hub_kaydi_olc(db, NSB, "0001")
+    kontrol("H8c namespace'li + Z artigi IWSG/IWOM paketli -> olculemedi (IWOM tahminle 'tasinabilir' YOK)",
+            o.get("hukum") == "olculemedi" and "türetilemez" in o.get("notice", ""), _oz(o))
 
 
 def h10_kolonsuz_govde():
@@ -386,6 +457,23 @@ def a4_arac_sorgusuz_istemci_kontrol():
             r.get("ok") is True and (r.get("hub_kaydi") or {}).get("hukum") == "olculemedi", _aoz(r))
 
 
+class _SohbetliDb(SahteDb):
+    """Gerçek SAPClient gibi stdout'a yazan sorgu ucu (MCP stdio'da protokol kanalı)."""
+    def run_query(self, sql_query, row_number=100, decode=False):
+        print("SAHTE_SOHBET sorgu kosuyor")
+        return super().run_query(sql_query, row_number, decode)
+
+
+def a6_arac_stdout_kirletmez():
+    db = _SohbetliDb(tadir=kusurlu_db().tadir)
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        r = _arac(db)
+    kontrol("A6 hub olcumunun stdout sohbeti MCP stdout'una SIZMAZ (client_log'a gider)",
+            "SAHTE_SOHBET" not in buf.getvalue() and "SAHTE_SOHBET" in r.get("client_log", "")
+            and (r.get("hub_kaydi") or {}).get("hukum") == "uyari", f"{_aoz(r)} stdout={buf.getvalue()[:80]!r}")
+
+
 def a5_tek_kaynak():
     asil = CRS.hub_kaydi_olc
     isaret = {"hukum": "isaret"}
@@ -444,10 +532,11 @@ def main() -> int:
     atom._get_client = lambda: ARAC["client"]                # type: ignore[assignment]
     CRS.csrf = lambda a: "TOK"                               # type: ignore[assignment]
     for bolum in (h1_kusur, h2_saglikli_kontrol, h3_istekte_degil, h4_yerel_ama_istekte,
-                  h5_bulunamadi, h6_sql_hatasi, h7_iwom_eksik, h8_namespace, h10_kolonsuz_govde,
+                  h5_bulunamadi, h6_sql_hatasi, h7_iwom_eksik, h8_namespace, h8b_namespace_kontrol,
+                  h8c_namespace_artik_paketli, h10_kolonsuz_govde,
                   h12_ad_suzgeci, h13_surum_ve_salt_okur,
                   a1_arac_kusur, a2_arac_saglikli_kontrol, a3_arac_yayin_basarisiz,
-                  a4_arac_sorgusuz_istemci_kontrol, a5_tek_kaynak,
+                  a4_arac_sorgusuz_istemci_kontrol, a5_tek_kaynak, a6_arac_stdout_kirletmez,
                   c1_cli_kusur, c2_cli_saglikli_kontrol, c3_cli_yayin_basarisiz):
         try:
             bolum()
@@ -460,8 +549,14 @@ def main() -> int:
             print(f"         -> {detay}")
     print(f"\n{gecen}/{len(SONUC)} OK")
     if KIP:
-        print("[MUTASYON] beklenti: skor taban kosumundan DUSUK olmali")
-        return 0 if gecen < len(SONUC) else 1
+        dusen = {ad.split()[0] for ad, ok, _ in SONUC if not ok}
+        beklenen = _BEKLENEN_DUSEN[KIP]
+        if dusen != beklenen:
+            print(f"[SAPMA] {KIP}: beklenen={sorted(beklenen)} dusen={sorted(dusen)} "
+                  f"fazla={sorted(dusen - beklenen)} eksik={sorted(beklenen - dusen)} -> exit 2")
+            return 2
+        print(f"[BEKLENEN] {KIP}: dusen kume = beklenen {sorted(beklenen)}")
+        return 1
     return 0 if gecen == len(SONUC) else 1
 
 

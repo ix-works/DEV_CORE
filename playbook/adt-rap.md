@@ -604,10 +604,15 @@ namespace'li ad) sonuç "kapsam dışı" DEĞİL **ÖLÇÜLEMEDİ**dir
 >   yeniden kaydet (`standards/02-coding-backend.md` MAINT_SERVICE sınır notu).
 > - Kayıt bulunamazsa sonuç ÖLÇÜLEMEDİ'dir, "taşınabilir" değildir.
 > - OA2S hükme girmez: bir tüketici sistemde 30/30 `$TMP`'deydi, sağlıklı servislerde de.
-> - **ÖLÇÜLMEDİ (açık araştırma, #455 2. faz):** namespace'li (`/<NS>/`) binding'in hub kaydını doğru
->   adla ve namespace paketinde yaratma yolu · unpublish sonrası kalan TADIR girdileri · OData V4.
->   Namespace'li binding için ölçüm aday adı olarak Issue'daki tek gözlemi (namespace'siz Z adı) de arar.
->   Bir yayının neden `$TMP`'ye düştüğü de ÖLÇÜLMEDİ.
+> - **Namespace'li (`/<NS>/`) binding:** Z adlı kaydı namespace paketine almak (Z→NS paket
+>   değişikliği) reddedilir. Otomatik yol bilinmiyor (açık araştırma, #455 2. faz). Elle yol
+>   (Issue #455'te ölçüldü): unpublish → `/IWFND/MAINT_SERVICE`'te `/<NS>/` teknik ad + model + paket +
+>   istek → TADIR/E071/`$metadata` ile doğrula. Ölçüm IWSG'yi `/<NS>/X_<VER>` adıyla arar.
+>   Namespace'siz Z adı (Issue'daki tek gözlem) yalnız doğru kayıt yoksa hükme girer; varsa
+>   `bilgi`ye "artık" olarak düşer. IWOM adı türetilemez (emsal `…_MDL_<VER>_BE`), bu yüzden o eksen
+>   ÖLÇÜLEMEDİ döner.
+> - **ÖLÇÜLMEDİ:** unpublish sonrası kalan TADIR girdileri · OData V4 · bir yayının neden `$TMP`'ye
+>   düştüğü.
 
 **❌ DENENEN VE BAŞARISIZ:** srvb create sonrası direkt publish →
 "Service Binding does not exist" (version 0001). Düzeltme = araya

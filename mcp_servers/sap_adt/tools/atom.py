@@ -1965,7 +1965,10 @@ def adt_publish_service(name: str, version: str = "0001") -> dict:
         if hukum.get("publish_notice"):
             resp["publish_notice"] = hukum["publish_notice"]
         if hukum["published"] is True:
-            olcum = _hub_kaydi_olc(adt, name, version)
+            with _capture_stdout() as out_hub:   # sorgu ucunun stdout sohbeti MCP stdio'yu kirletmesin
+                olcum = _hub_kaydi_olc(adt, name, version)
+            if out_hub.getvalue().strip():
+                resp["client_log"] = (resp["client_log"] + "\n" + out_hub.getvalue().strip()).strip()
             resp["hub_kaydi"] = olcum
             if olcum.get("notice"):
                 resp["hub_kaydi_notice"] = olcum["notice"]

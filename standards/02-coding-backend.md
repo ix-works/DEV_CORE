@@ -1003,9 +1003,13 @@ Test senaryo planlama — her geliştirme için:
 > burada (MAINT_SERVICE) yeniden yapılır.
 > - Bir tüketici sistemde ölçüldü: Z hub kayıtlarının 2/767'si `$TMP`'deydi; neden ÖLÇÜLMEDİ.
 > - OA2S aynı sistemde 30/30 `$TMP`'deydi, sağlıklı servislerde de. Bu yüzden hükme girmez.
-> - **Namespace'li servis (`/<NS>/`) ÖLÇÜLMEDİ — açık araştırma kalemi:** hub kaydının doğru teknik adı,
->   paketi ve kayıt yolu bilinmiyor. Tek tüketici gözlemi (#455): ADT publish namespace'li binding'de
->   de Z adlı ve `$TMP`'de kayıt açtı, bu kayıt sonradan namespace paketine atanamadı.
+> - **Namespace'li servis (`/<NS>/`):** tek tüketici gözlemi (#455): ADT publish namespace'li binding'de
+>   de Z adlı ve `$TMP`'de kayıt açtı; Z→NS paket değişikliği reddedildi. **Otomatik yol bilinmiyor
+>   (açık araştırma kalemi).** Elle yol (Issue #455'te ölçüldü): unpublish → MAINT_SERVICE'te `/<NS>/`
+>   teknik ad + model + paket + istek → TADIR/E071/`$metadata` ile doğrula.
+>   Model (IWOM) adı servis adından türetilemez: emsallerde `/<NS>/…_MDL_<VER>_BE`. Bu yüzden ölçüm
+>   namespace'li binding'de IWOM'u ÖLÇÜLEMEDİ der; IWSG'yi `/<NS>/` adıyla ölçer. Z adlı artık yalnız
+>   doğru kayıt yoksa hükme girer.
 
 ### Fiori Launchpad — Target Mapping & Tile Configuration
 
