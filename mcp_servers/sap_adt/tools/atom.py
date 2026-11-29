@@ -1895,6 +1895,13 @@ def _publish_hukmu(status_code, body: str) -> dict:
     return _crs.publish_hukmu(status_code, body)
 
 
+# #455 (2026-11-29): yayın sonrası hub kaydı (IWSG/IWOM) paket + istek ölçümü. TEK KAYNAK
+# `create_rap_service.hub_kaydi_olc` (gerekçe + korpus ölçümü orada); burası ince sarmalayıcı.
+def _hub_kaydi_olc(adt, name: str, version: str) -> dict:
+    import create_rap_service as _crs  # type: ignore
+    return _crs.hub_kaydi_olc(adt, name, version)
+
+
 @profil_tool()
 def adt_publish_service(name: str, version: str = "0001") -> dict:
     """(Re)publish an OData V2 service binding (SRVB) — refreshes the OData $metadata.
@@ -1912,9 +1919,14 @@ def adt_publish_service(name: str, version: str = "0001") -> dict:
     `published` ÜÇ DEĞERLİDİR: True (SEVERITY=OK) · False (HTTP hata ya da SEVERITY=ERROR) ·
     None (gövde hüküm taşımıyor / tanınmayan değer ⇒ ÖLÇÜLEMEDİ, `ok` yine False).
 
+    #455: `published` True ise hub kaydı (TADIR IWSG/IWOM + E071) salt okur ölçülür →
+    `hub_kaydi.hukum` tasinabilir | uyari (yerel paket ya da istekte değil ⇒ paketten kurulan
+    taşıma servisi götürmez) | olculemedi. Uyarı `ok`'u DÜŞÜRMEZ; `hub_kaydi_notice` ile görünür.
+    OA2S yalnız bilgi (`hub_kaydi.bilgi`), hükme girmez.
+
     Returns:
         {ok, name, status_code, published, severity, sap_message, publish_probe,
-         [publish_notice], body, client_log}
+         [publish_notice], [hub_kaydi, hub_kaydi_notice], body, client_log}
     """
     try:
         require_writable_tier(get_active_tier(), what="service publish")
@@ -1952,6 +1964,14 @@ def adt_publish_service(name: str, version: str = "0001") -> dict:
         }
         if hukum.get("publish_notice"):
             resp["publish_notice"] = hukum["publish_notice"]
+        if hukum["published"] is True:
+            with _capture_stdout() as out_hub:   # sorgu ucunun stdout sohbeti MCP stdio'yu kirletmesin
+                olcum = _hub_kaydi_olc(adt, name, version)
+            if out_hub.getvalue().strip():
+                resp["client_log"] = (resp["client_log"] + "\n" + out_hub.getvalue().strip()).strip()
+            resp["hub_kaydi"] = olcum
+            if olcum.get("notice"):
+                resp["hub_kaydi_notice"] = olcum["notice"]
         return resp
     except Exception as exc:
         return _err_from_exc(exc)

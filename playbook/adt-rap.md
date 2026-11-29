@@ -405,7 +405,7 @@ _Voyage`, `authorization dependent by _Voyage`, `association _Voyage`, kendi
 | Behavior class skeleton + (numbering/validation local handler) | ✅ source; CCIMP local handler = 9b | — |
 | **NR objesi `ZSD001_VN`** (number range) | ❌ dokunmaz — sadece FM ile **tüketir** | ✅ NR objesini **kullanıcı yaratır/yönetir** (domaini) |
 | Service Definition (SRVD) | ✅ tam otonom (ADT REST) | — |
-| **Service Binding (SRVB) + publish** | ✅ **TAM OTONOM** (2026-05-19 R2'de gap kapandı, §32.6l): `create_rap_service.py --step srvb → srvbactivate → publish` | — (Eclipse el adımı ARTIK GEREKMİYOR) |
+| **Service Binding (SRVB) + publish** | ✅ **TAM OTONOM** (2026-05-19 R2'de gap kapandı, §32.6l): `create_rap_service.py --step srvb → srvbactivate → publish` · ⚠ hub kaydının paket/istek durumu yayından sonra ölçülür, `$TMP` kalabilir (§32.6l SINIR, #455) | — (Eclipse el adımı ARTIK GEREKMİYOR) |
 | ADT logon dili / original language | ✅ raw REST shell `masterLanguage=TR` | ✅ Eclipse'te yarattığında **logon dili TR** olmalı; EN kaçarsa **SE03**'te düzelt (C-RAP-LANG-01) |
 | Freestyle UI5 (kod) | ✅ tüm webapp | — |
 | UI lokal koşum / görsel doğrulama | ❌ npm/browser koşamaz | ✅ `npm install`+`npm start`, tarayıcı basic-auth, ekran teyit |
@@ -592,6 +592,27 @@ namespace'li ad) sonuç "kapsam dışı" DEĞİL **ÖLÇÜLEMEDİ**dir
    locally". (srvbactivate atlanırsa publish: "Service Binding ...
    does not exist" — yanıltıcı; gerçek sebep inactive binding.)
 4. `--step verify` → `/sap/opu/odata/sap/<SRVB>/$metadata` = 200.
+
+> **SINIR (DEV_CORE #455, 2026-11-29) — "TAM OTONOM" hub kaydının TAŞINABİLİR olduğunu söylemez:**
+> publish SEVERITY=OK + `$metadata` 200 iken hub kaydı (TADIR R3TR `IWSG <SRVB>_<VER>` +
+> `IWOM <SRVB>_<VER>_BE`) `$TMP`'de ve hiçbir istekte olmadan kalabilir. O zaman paketten kurulan
+> taşıma servisi götürmez.
+> - Adım 3 artık yayından sonra TADIR + E071'i salt okur ölçer (`create_rap_service.hub_kaydi_olc`,
+>   MCP `adt_publish_service` aynı fonksiyonu sarmalar). Sonuç `[OK]` / `[UYARI]` / `[OLCULEMEDI]`
+>   (MCP: `hub_kaydi` + `hub_kaydi_notice`). Uyarı `ok`'u ve exit kodunu değiştirmez.
+> - Uyarıda: hub nesnelerini ürün paketine ve bir isteğe al; reddedilirse `/IWFND/MAINT_SERVICE` ile
+>   yeniden kaydet (`standards/02-coding-backend.md` MAINT_SERVICE sınır notu).
+> - Kayıt bulunamazsa sonuç ÖLÇÜLEMEDİ'dir, "taşınabilir" değildir.
+> - OA2S hükme girmez: bir tüketici sistemde 30/30 `$TMP`'deydi, sağlıklı servislerde de.
+> - **Namespace'li (`/<NS>/`) binding:** Z adlı kaydı namespace paketine almak (Z→NS paket
+>   değişikliği) reddedilir. Otomatik yol bilinmiyor (açık araştırma, #455 2. faz). Elle yol
+>   (Issue #455'te ölçüldü): unpublish → `/IWFND/MAINT_SERVICE`'te `/<NS>/` teknik ad + model + paket +
+>   istek → TADIR/E071/`$metadata` ile doğrula. Ölçüm IWSG'yi `/<NS>/X_<VER>` adıyla arar.
+>   Namespace'siz Z adı (Issue'daki tek gözlem) yalnız doğru kayıt yoksa hükme girer; varsa
+>   `bilgi`ye "artık" olarak düşer. IWOM adı türetilemez (emsal `…_MDL_<VER>_BE`), bu yüzden o eksen
+>   ÖLÇÜLEMEDİ döner.
+> - **ÖLÇÜLMEDİ:** unpublish sonrası kalan TADIR girdileri · OData V4 · bir yayının neden `$TMP`'ye
+>   düştüğü.
 
 **❌ DENENEN VE BAŞARISIZ:** srvb create sonrası direkt publish →
 "Service Binding does not exist" (version 0001). Düzeltme = araya

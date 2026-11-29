@@ -597,8 +597,8 @@ maddeler:
     uygulanir: ["*.abap"]
     kontrol: null
     seviye: uyari
-    yazan_kanali: null
-    not: "custom entity query provider + get_as_ranges; bizde ölçülmedi (DEV_CORE #425)"
+    yazan_kanali: standards/05-coding-rap.md
+    not: "custom entity query provider + get_as_ranges; bizde ölçülmedi (DEV_CORE #425); kardeş eksen E NB (DEV_CORE #454); yazan kanalı std 05 §7 (backend-expert tanımı RAP işinde std 05'i okutur)"
   - id: FE-01
     sinif: A
     uygulanir: ["**/webapp/**/*.js"]

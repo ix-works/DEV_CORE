@@ -129,6 +129,7 @@ SAP, Behavior Definition'ın adının **root view entity ile aynı** olmasını 
 | Service Binding | Tip: **OData V2 - UI** birincil (`_O2`). **Hedge:** aynı SD'ye **OData V4 - UI** binding (`_O4`) — yarat+publish, kullanma; backend-rewrite'sız gelecek kapısı (≈sıfır maliyet). |
 | **Publish** | **AI-otonom (operatör = 0).** Bu, RAP'ı SEGW yerine seçmenin TÜM gerekçesidir. Yöntem L3 playbook'ta; **ORDER pilotunda KANITLANDI (2026-06, otonom publish CANLI).** |
 | Doğrulama | Publish sonrası servis URI **canlı** GET 200 ile doğrulanır; `$metadata` çekilir. |
+| **Custom entity query provider — `get_as_ranges` (BE-89)** | Sağlayıcı `io_request->get_filter( )->get_as_ranges( )` aralıklarını kendi CASE'iyle SQL'e çeviriyorsa CASE **10 seçeneğin hepsini** işler (EQ NE GT GE LT LE BT NB CP NP; `WHEN OTHERS` hata dalına seçenek bırakılmaz). Neden: çerçeve aynı alanda tek dahil BT + hariç koşulu `E NB`'ye çevirebilir, UI "hariç arasında" sunmasa da. NB'yi tanımayan sağlayıcı 500 verir (DEV_CORE #454). Ne zaman: `get_as_ranges` kullanan sağlayıcı yazılırken ya da değiştirilirken. Alanlar arası `or` ekseni, ölçüt ve sınır checklist'tedir (tek ev: `playbook/checklists/bug-checklist-backend.md` BE-89). Mekanizma ve ölçüm matrisi tohum dersindedir: `claude/memory-seed/feedback_get-as-ranges-tek-dahil-bt-haricle-e-nb-olur.md`. |
 
 ---
 

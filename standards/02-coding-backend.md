@@ -993,6 +993,24 @@ Test senaryo planlama — her geliştirme için:
 5. ICF Node aktif olmalı: /sap/opu/odata/sap/Z_MYAPP_SRV/
 ```
 
+> **SINIR — hub kaydı paketsiz kalabilir; yayından sonra ÖLÇÜLÜR (DEV_CORE #455, 2026-11-29):**
+> ADT publish (`adt_publish_service` · `create_rap_service.py --step publish`) SEVERITY=OK ve
+> `$metadata` 200 dönse de hub kaydını (TADIR R3TR `IWSG <SRVB>_<VER>` + `IWOM <SRVB>_<VER>_BE`)
+> `$TMP`'de ve hiçbir istekte olmadan bırakabilir. O durumda paketten kurulan taşıma servisi hedefe
+> götürmez; kusur ancak taşımada görünür. İki araç da yayından sonra TADIR + E071'i salt okur ölçer:
+> `hub_kaydi.hukum` = `tasinabilir` · `uyari` (`hub_kaydi_notice` / CLI `[UYARI]`) · `olculemedi`.
+> Uyarı gelirse hub nesneleri ürün paketine ve bir isteğe alınır. Paket değişikliği reddedilirse kayıt
+> burada (MAINT_SERVICE) yeniden yapılır.
+> - Bir tüketici sistemde ölçüldü: Z hub kayıtlarının 2/767'si `$TMP`'deydi; neden ÖLÇÜLMEDİ.
+> - OA2S aynı sistemde 30/30 `$TMP`'deydi, sağlıklı servislerde de. Bu yüzden hükme girmez.
+> - **Namespace'li servis (`/<NS>/`):** tek tüketici gözlemi (#455): ADT publish namespace'li binding'de
+>   de Z adlı ve `$TMP`'de kayıt açtı; Z→NS paket değişikliği reddedildi. **Otomatik yol bilinmiyor
+>   (açık araştırma kalemi).** Elle yol (Issue #455'te ölçüldü): unpublish → MAINT_SERVICE'te `/<NS>/`
+>   teknik ad + model + paket + istek → TADIR/E071/`$metadata` ile doğrula.
+>   Model (IWOM) adı servis adından türetilemez: emsallerde `/<NS>/…_MDL_<VER>_BE`. Bu yüzden ölçüm
+>   namespace'li binding'de IWOM'u ÖLÇÜLEMEDİ der; IWSG'yi `/<NS>/` adıyla ölçer. Z adlı artık yalnız
+>   doğru kayıt yoksa hükme girer.
+
 ### Fiori Launchpad — Target Mapping & Tile Configuration
 
 ```

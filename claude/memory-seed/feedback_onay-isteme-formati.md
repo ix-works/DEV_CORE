@@ -33,7 +33,7 @@ sebep ancak ölçtükten sonra yazılır ([[feedback_arac-basarisizligini-zarars
 ([[feedback_canli-production-obje-degisimi-auto-mode-kapat]]) — gereksiz onay trafiği de bir maliyettir.
 ✅ Canlı obje değiştiren turda en temizi: işin başında *"bu tur canlı obje değiştirecek, auto-mode'u
 kapatalım, prompt'ları sen onayla"* — tek seferde çözülür.
-İlişkili: [[feedback_sorulari-tek-tek-sor-oneriyle]] (çok soru → tek tek, bağlam+öneri) ·
+İlişkili: [[feedback_sorulari-tek-tek-sor-oneriyle]] (birden çok soru → soru biçiminin kanonik evi) ·
 [[feedback_karar-verimliligi-asiri-kapi-yok]] (makul-default varken hiç sorma).
 
 Son-doğrulama: 2026-08-09 (P4 SAP yazımı onayı — kullanıcı bu turda kuralı koydu)
