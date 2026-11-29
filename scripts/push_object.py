@@ -23,9 +23,9 @@ if sys.platform == 'win32':
 script_dir = Path(__file__).parent
 sys.path.insert(0, str(script_dir))
 
-from sap_adt_lib import set_explicit_working_dir
+from sap_adt_lib import set_explicit_working_dir, get_explicit_working_dir
 from sap_client import SAPClient
-from object_types import is_class_include, is_fugr_include_type
+from object_types import is_class_include, is_fugr_include_type, push_ad_alani_hatasi
 
 # ── #30③ (2026-08-29) — REDDEDİLEN TİP İÇİN YÖNLENDİRME ──────────────────────
 # ⛔ `--type` choices GEVŞETİLMEDİ ve gevşetilmemeli. DDIC tiplerinin listede
@@ -255,6 +255,19 @@ def main():
                          "yerel dosya adi konvansiyonu yok)")
     elif args.group:
         parser.error("--group yalniz --type fugr-include ile kullanilir")
+
+    # ADR 0005-A (#453): ad kapisi baglanti/transport/kilit adimlarindan ONCE. Karar ve red metni
+    # TEK kaynakta (`object_types.push_ad_alani_hatasi` -> `ad_politikasi.musteri_adi_mi`); SAPClient
+    # katmani ayni kapiyi yeniden kosar (CLI disi cagiranlar icin). fugr-include: grup + include
+    # kapisi `push_fugr_include` icindedir (`fugr_include_ad_alani_hatasi`) — burada ikinci kopya YOK.
+    # Sinif alt-include'unda (ccau/ccimp/...) --name ANA SINIF adidir.
+    if not is_fugr_include_type(args.type):
+        ad_hatasi = push_ad_alani_hatasi(
+            args.name, 'class' if is_class_include(args.type) else args.type,
+            root=get_explicit_working_dir())
+        if ad_hatasi:
+            print(f"[BLOCK] {ad_hatasi}")
+            return 2
 
     if not args.transport:
         print("[FAIL] --transport is required.")
