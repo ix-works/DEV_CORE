@@ -790,6 +790,14 @@ def main():
     if args.cwd:
         set_explicit_working_dir(args.cwd)
 
+    # ADR 0005-A ad kapısı (B119): yazma kiplerinde (CSV + --delete) istemci KURULMADAN; salt
+    # okuma (--verify-only) kapsam dışı. Karar: object_types.push_ad_alani_hatasi (tek kaynak).
+    if not args.verify_only:
+        from object_types import parti_ad_kapisi
+        from sap_adt_lib import get_explicit_working_dir as _b119_kok
+        if not parti_ad_kapisi([(args.name, 'messageclass')], root=_b119_kok()):
+            return 2
+
     client = SAPADTClient()
 
     if args.delete is not None:

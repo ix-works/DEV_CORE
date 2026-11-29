@@ -693,7 +693,11 @@ def push_ad_alani_hatasi(object_name, object_type=None, *, root=None):
     """ADR 0005-A: push edilecek ad musteri ad alaninda mi? -> hata metni | None (DEV_CORE #453).
 
     Cagiranlar: `SAPClient.push_object` · `SAPClient.push_class_include` (ana sinif adi) ·
-    `push_object.py` CLI (baglantidan ONCE). Kardesi `fugr_include_ad_alani_hatasi` (FUGR/I yolu).
+    `push_object.py` CLI (baglantidan ONCE) · B119: `sap_adt_lib._ad_kapisi` (lib create_* ailesi +
+    `_validate_object_name`) · `url_ad_alani_hatasi` (lib `lock_object`/`set_object_source`/
+    `delete_object`) · `toplu_ad_alani_hatalari`/`parti_ad_kapisi` (populate_* · push_bo_atomic ·
+    create_rap_service) · `SAPClient.create_table_type`/`create_message_class`/`create_lock_object`.
+    Kardesi `fugr_include_ad_alani_hatasi` (FUGR/I yolu).
     Karar TEK kaynakta: `utils.ad_politikasi.musteri_adi_mi` (Z/Y ya da projede
     `customer_namespaces` ile bildirilmis `/<NS>/`); red metni `musteri_adi_red_metni` (Git Bash
     yol donusumu icin `MSYS_NO_PATHCONV=1` ipucu dahil). Desen burada YENIDEN YAZILMAZ.
@@ -724,6 +728,119 @@ def push_ad_alani_hatasi(object_name, object_type=None, *, root=None):
             return None
     return (f"Standart obje degistirme yasak (ADR 0005-A) — {_ap.musteri_adi_red_metni(ad, root=root)}"
             f". YAZILMADI (SAP'ye istek gitmedi).")
+
+
+def toplu_ad_alani_hatalari(adlar, *, root=None):
+    """Parti (CSV/argüman listesi) ad kapısı (B119): [(ad, tip), ...] -> hata metinleri listesi.
+
+    Karar `push_ad_alani_hatasi`'dadır (tek kaynak). Toplu yazan betikler (populate_domains ·
+    populate_tables · populate_lock_objects · push_bo_atomic · create_rap_service) bunu SAP
+    istemcisini KURMADAN önce çağırır ve liste boş değilse partinin HİÇBİR satırını yazmaz:
+    yarım yazılmış parti, standart ada çarpan satırdan sonra durmaktan daha kötüdür (hangi
+    satırların SAP'ye gittiğini çağıran ayrıca ölçmek zorunda kalır).
+    """
+    hatalar = []
+    for ad, tip in adlar or ():
+        h = push_ad_alani_hatasi(ad, tip, root=root)
+        if h:
+            hatalar.append(h)
+    return hatalar
+
+
+def parti_ad_kapisi(adlar, *, root=None) -> bool:
+    """`toplu_ad_alani_hatalari` + ortak red cikisi: True = parti yazilabilir · False = RED
+    (her hata `[BLOCK]` satiri + ozet basildi; cagiran istemci KURMADAN sifirdan farkli cikar)."""
+    hatalar = toplu_ad_alani_hatalari(adlar, root=root)
+    for h in hatalar:
+        print(f"[BLOCK] {h}")
+    if hatalar:
+        print(f"[BLOCK] parti YAZILMADI: {len(hatalar)} ad musteri ad alaninda degil — partinin "
+              f"HICBIR satiri SAP'ye gitmedi (ADR 0005-A). Adi duzelt ya da satiri cikar, yeniden kos.")
+    return not hatalar
+
+
+# Yazma (kilit / kaynak PUT / silme) uclarinda URL'den nesne adi cozumu (B119). OBJECT_TYPES
+# `url_path`'lerine EK, repo taramasiyla (2026-11-29, `rg "/sap/bc/adt/..."` scripts + mcp_servers)
+# bulunan yazilabilir koleksiyonlar. Tip yalniz ad kararinin tipine gider (kilit nesnesi `E` onekli
+# Z/Y kurali `lock` ister); tanınmayan koleksiyon RED'dir (fail-closed — ad cozulemeyen URL'e yazma yok).
+_YAZMA_EK_KOLEKSIYONLARI = {
+    'ddic/typegroups': 'typegroup',
+    'ddic/lockobjects/sources': 'lock',
+    'bo/behaviordefinitions': 'behaviordefinition',
+    'behaviordefinitions': 'behaviordefinition',
+    'behaviorimplementations': 'class',
+    'businessservices/bindings': 'servicebinding',
+    'messageclass': 'messageclass',
+    'textelements/programs': 'program',
+}
+_ADT_KOK = '/sap/bc/adt/'
+
+
+def _yazma_koleksiyonlari():
+    for tip, bilgi in OBJECT_TYPES.items():
+        if bilgi.get('url_path'):
+            yield bilgi['url_path'], tip
+    yield from _YAZMA_EK_KOLEKSIYONLARI.items()
+
+
+def yazma_url_adlari(object_url):
+    """Yazma ucunun URL'inden [(SAP adi, tip), ...] | None (cozulemedi — cagiran RED sayar).
+
+    `/sap/bc/adt/<koleksiyon>/<ad>[/<alt kaynak>...]`: ad koleksiyondan HEMEN sonraki parcadir,
+    sonraki parcalar (`source/main`, sinif `includes/<tur>`, `includes/implementations/<M>`) ayni
+    nesnenin alt kaynagidir. Fonksiyon grubu ozel: `functions/groups/<G>/fmodules/<F>` ve
+    `.../includes/<I>` iki ad dondurur (grup VE FM/include; ikisi de musteri olmali). Host, sorgu
+    ve parca atilir; ad `url_parcasindan_ad` ile cozulur (`%2Fns%2Fx` -> `/NS/X`). Eslesme PARCA
+    bazlidir ve hicbir koleksiyon digerinin parca oneki DEGILDIR (fixture U7 bu degismezi olcer;
+    ilk eslesme tek eslesmedir). Kahin: `get_object_url` /
+    `get_source_url` / `get_class_include_url` / `get_fugr_include_url` gidis-donusu
+    (`tests/fixtures/lib_ad_kapisi` U*).
+    """
+    from utils import ad_politikasi as _ap  # lazy: object_types deseni
+    s = str(object_url or '').split('?', 1)[0].split('#', 1)[0]
+    i = s.find(_ADT_KOK)
+    if i < 0:
+        return None
+    parca = s[i + len(_ADT_KOK):].split('/')
+    while parca and parca[-1] == '':
+        parca.pop()
+    if not parca or any(p == '' for p in parca):
+        return None
+    kucuk = [p.lower() for p in parca]
+    if kucuk[:2] == ['functions', 'groups']:
+        if len(parca) < 3:
+            return None
+        adlar = [(_ap.url_parcasindan_ad(parca[2]), 'functiongroup')]
+        if len(parca) >= 5 and kucuk[3] in ('fmodules', 'includes'):
+            adlar.append((_ap.url_parcasindan_ad(parca[4]),
+                          'function' if kucuk[3] == 'fmodules' else 'include'))
+        elif len(parca) == 4 and kucuk[3] in ('fmodules', 'includes'):
+            return None
+        return adlar
+    for yol, tip in _yazma_koleksiyonlari():
+        y = yol.split('/')
+        if kucuk[:len(y)] == y and len(parca) > len(y):
+            return [(_ap.url_parcasindan_ad(parca[len(y)]), tip)]
+    return None
+
+
+def url_ad_alani_hatasi(object_url, *, root=None):
+    """ADR 0005-A, URL tabanli yazma (`SAPADTClient.lock_object` · `set_object_source` ·
+    `delete_object`): URL'deki nesne ad(lar)i musteri ad alaninda mi? -> hata metni | None.
+
+    Karar `push_ad_alani_hatasi`'dadir (tek kaynak, L-grup include istisnasi dahil). Ad URL'den
+    cozulemezse RED (fail-closed). Nesnenin VAR OLUP OLMADIGINA bakmaz (saf metin) ⇒ yaratma
+    akisinda henuz olmayan musteri nesnesinin kilidi yanlis RED almaz.
+    """
+    adlar = yazma_url_adlari(object_url)
+    if adlar is None:
+        return (f"Standart obje degistirme yasak (ADR 0005-A) — yazma URL'inden nesne adi "
+                f"cozulemedi: {object_url!r} (tanınmayan ADT koleksiyonu). YAZILMADI (SAP'ye istek gitmedi).")
+    for ad, tip in adlar:
+        h = push_ad_alani_hatasi(ad, tip, root=root)
+        if h:
+            return h
+    return None
 
 
 def ensure_source_url(object_url) -> str:

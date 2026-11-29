@@ -219,6 +219,16 @@ def main() -> int:
                     help="PUT atla, yalnız atomik aktivasyon (inactive toparlama)")
     a = ap.parse_args()
 
+    # ADR 0005-A parti ad kapısı (B119): istemci KURULMADAN tüm --ddls/--bdef/--ccimp adları; tek
+    # müşteri dışı ad ⇒ hiçbir PUT/aktivasyon yok (atomik betikte yarım parti zaten tutarsız pencere).
+    from object_types import parti_ad_kapisi
+    from sap_adt_lib import get_explicit_working_dir as _b119_kok
+    _tip = {"ddls": "cds", "bdef": "behaviordefinition", "class": "class"}
+    if not parti_ad_kapisi([(ad, _tip[k]) for k, pairs in (("ddls", a.ddls), ("bdef", a.bdef),
+                                                            ("class", a.ccimp))
+                            for ad, _ in _parse_pairs(pairs)], root=_b119_kok()):
+        return 2
+
     client = SAPADTClient()
     pusher = Pusher(client, a.transport)
     tok = pusher.csrf()

@@ -895,9 +895,11 @@ def _sql_liste(degerler):
 
 
 _NS_ELLE_YOL = (
-    "Namespace'li binding: Z adlı kaydı `%s` paketine almak (Z→NS paket değişikliği) reddedilir. "
-    "Otomatik yol bilinmiyor; elle yol (Issue #455'te ölçüldü): unpublish → /IWFND/MAINT_SERVICE'te "
-    "`%s` teknik ad + model + paket + istek → TADIR/E071/`$metadata` ile doğrula.")
+    "Namespace'li binding: Z adlı kaydı `%s` ile başlayan ürün paketine almak (Z→NS paket değişikliği) "
+    "reddedilir. Otomatik yol bilinmiyor; elle yol (Issue #455'te ölçüldü): unpublish → "
+    "/IWFND/MAINT_SERVICE'te `%s` teknik ad + model + paket + istek → TADIR/E071/`$metadata` ile "
+    "doğrula. Yan etkiler: unpublish ile yeniden kayıt arasında servis 403 ile kapalı kalır; Z adlı "
+    "IWSG/IWOM TADIR artığı `$TMP`'de kalır (bu ölçüm onu `bilgi`de artık olarak gösterir).")
 _IWOM_TURETILEMEZ = (
     "IWOM ÖLÇÜLEMEDİ: namespace'li binding'de model adı servis adından türetilemez (emsal "
     "`…_MDL_<VER>_BE`) — TADIR IWOM'u elle kontrol et.")
@@ -1156,6 +1158,24 @@ def main():
     if a.expose_extra:
         EXPOSE_EXTRA = [x.strip() for x in a.expose_extra.split(",")
                         if x.strip()]
+    # ADR 0005-A ad kapısı (B119): adımın YAZDIĞI / aktive ettiği nesne adları istemci KURULMADAN
+    # (tek kaynak object_types.push_ad_alani_hatasi). `all`'da biri RED ⇒ hiçbir adım koşmaz.
+    # Başvurulan CDS (`--expose-root`) okumadır, denetlenmez; okuma adımları (discover · types ·
+    # probe · verify · e2e) kapsam dışı.
+    _yazilan = {
+        "srvd": [(SRVD_NAME, "servicedefinition")], "bdef": [(BDEF_NAME, "behaviordefinition")],
+        "bclass": [(BCLASS_NAME, "class")], "ccimp": [(BCLASS_NAME, "class")],
+        "pbactivate": [(BCLASS_NAME, "class")], "bactivate": [(BCLASS_NAME, "class")],
+        "srvb": [(SRVB_NAME, "servicebinding")], "srvbactivate": [(SRVB_NAME, "servicebinding")],
+        "publish": [(SRVB_NAME, "servicebinding")],
+        "all": [(SRVD_NAME, "servicedefinition"), (BDEF_NAME, "behaviordefinition"),
+                (BCLASS_NAME, "class"), (SRVB_NAME, "servicebinding")],
+    }.get(a.step, [])
+    if _yazilan:
+        from object_types import parti_ad_kapisi
+        from sap_adt_lib import get_explicit_working_dir as _b119_kok
+        if not parti_ad_kapisi(_yazilan, root=_b119_kok()):
+            return 2
     c = SAPADTClient()
     tok = csrf(c)
     ok = True

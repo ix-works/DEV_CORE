@@ -53,7 +53,7 @@ Kullanım:
 from __future__ import annotations
 
 import argparse
-import fnmatch
+import fnmatch  # kullanılmıyor ama KALIR: inspector_a3_proje_disi `--mutasyon-ad-kolu` mutantı `fnmatch.fnmatch` çağırır
 import json
 import os
 import re
@@ -475,7 +475,8 @@ def a3_tembel_yukleme(core: Path, satirlar: list[dict], okunanlar: list[str],
     sid'li satır yoksa (logger C1 öncesi) tüm log'a bakılır.
     `proj` (DEV_CORE #451) verilirse proje kökü DIŞINDAN okunan eşleşen dosya AYRI sınıftır:
     `bilgi` satırı, ipucu "kuralı elle oku / worktree oturumu" — junction onarımı ÖNERİLMEZ.
-    Eşleme göreli yol + `**` sıfır-dizin varyantlarıyla (`_desen_eslesir`); dosya ADI kolu kaldırıldı.
+    Eşleme proje-göreli yolla `_desen_eslesir` → `_glob_regex` (minimatch anlamı: `**/` sıfır ya da
+    daha çok dizin, `*`/`?` `/` geçmez, `**/` ile başlamayan desen köke bağlı); dosya ADI kolu kaldırıldı.
     """
     desenler = _kural_desenleri(core)
     if not desenler or not okunanlar:

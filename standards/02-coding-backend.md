@@ -1007,6 +1007,7 @@ Test senaryo planlama — her geliştirme için:
 >   de Z adlı ve `$TMP`'de kayıt açtı; Z→NS paket değişikliği reddedildi. **Otomatik yol bilinmiyor
 >   (açık araştırma kalemi).** Elle yol (Issue #455'te ölçüldü): unpublish → MAINT_SERVICE'te `/<NS>/`
 >   teknik ad + model + paket + istek → TADIR/E071/`$metadata` ile doğrula.
+>   Yan etkiler: unpublish ile yeniden kayıt arasında servis 403 ile kapalı kalır; Z adlı IWSG/IWOM TADIR artığı `$TMP`'de kalır (ölçüm onu `bilgi`de artık olarak gösterir).
 >   Model (IWOM) adı servis adından türetilemez: emsallerde `/<NS>/…_MDL_<VER>_BE`. Bu yüzden ölçüm
 >   namespace'li binding'de IWOM'u ÖLÇÜLEMEDİ der; IWSG'yi `/<NS>/` adıyla ölçer. Z adlı artık yalnız
 >   doğru kayıt yoksa hükme girer.

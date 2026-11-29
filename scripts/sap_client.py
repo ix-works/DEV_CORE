@@ -3092,6 +3092,13 @@ class SAPClient:
             client.create_table_type('ZSD000_TT_IDS', 'ZSD000_E_TEST_ID',
                                     'Table of IDs', 'ZSD000', transport='NPLK900003')
         """
+        # ADR 0005-A ad kapısı (B119): bu metot lib'e delege ETMEZ (çıplak session.post) ⇒
+        # kapı burada; karar tek kaynakta (`push_ad_alani_hatasi`), red ⇒ SAP'ye istek YOK.
+        from object_types import push_ad_alani_hatasi  # lazy: tek kaynak
+        ad_red = push_ad_alani_hatasi(name, 'tabletype', root=get_explicit_working_dir())
+        if ad_red:
+            print(f"[BLOCK] {ad_red}")
+            return False
         print(f"\n{'=' * 70}")
         print(f"  Creating Table Type: {name}")
         print(f"{'=' * 70}")
@@ -3175,6 +3182,13 @@ class SAPClient:
         Example:
             client.create_message_class('ZSD000_MSG', 'ZSD000 Messages', 'ZSD000', transport='NPLK900003')
         """
+        # ADR 0005-A ad kapısı (B119): bu metot lib'e delege ETMEZ (çıplak session.post) ⇒
+        # kapı burada; karar tek kaynakta (`push_ad_alani_hatasi`), red ⇒ SAP'ye istek YOK.
+        from object_types import push_ad_alani_hatasi  # lazy: tek kaynak
+        ad_red = push_ad_alani_hatasi(name, 'messageclass', root=get_explicit_working_dir())
+        if ad_red:
+            print(f"[BLOCK] {ad_red}")
+            return False
         print(f"\n{'=' * 70}")
         print(f"  Creating Message Class: {name}")
         print(f"{'=' * 70}")
@@ -3256,6 +3270,13 @@ class SAPClient:
                                      lock_fields=['CUSTOMER_ID'],
                                      transport='NPLK900003')
         """
+        # ADR 0005-A ad kapısı (B119): bu metot lib'e delege ETMEZ (çıplak session.post) ⇒
+        # kapı burada; karar tek kaynakta (`push_ad_alani_hatasi`), red ⇒ SAP'ye istek YOK.
+        from object_types import push_ad_alani_hatasi  # lazy: tek kaynak
+        ad_red = push_ad_alani_hatasi(name, 'lock', root=get_explicit_working_dir())
+        if ad_red:
+            print(f"[BLOCK] {ad_red}")
+            return False
         print(f"\n{'=' * 70}")
         print(f"  Creating Lock Object: {name}")
         print(f"{'=' * 70}")

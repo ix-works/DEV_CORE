@@ -985,6 +985,12 @@ OZEL_TESTLER = [
      "inspector A3: proje kok DISI okuma ayri 'bilgi' sinifi (junction ipucu YOK) · yol bileseni kiyasi (onek "
      "kardesi, '..', surucu, harf) · dosya adi kolu FP'si kalkti, ** sifir-dizin recall'u korundu; denetle "
      "proj kablolamasi; _glob_regex koke bagli desen + * derinligi (PR #465 Ö2); 15 vektor + 8 mutasyon"),
+    # 2026-11-29 B119: ADR 0005-A ad kapisi nesne YARATAN/YAZAN kutuphane katmaninda.
+    ("lib_ad_kapisi",
+     "lib create_*/_validate_object_name/lock_object/set_object_source/delete_object/FM/FUGR/typegroup + "
+     "SAPClient cıplak 3 metot + 6 cıplak-session betik (parti: tek kotu ad -> hicbir satir) ad kapisi TEK "
+     "kaynak push_ad_alani_hatasi; red -> SIFIR session olayi / istemci kurulmaz; URL->ad kahini "
+     "get_object_url gidis-donusu; yaratma akisi kilidi gecer (L11y); taban 09f8259 26/62; 30 mutasyon"),
 ]
 
 
@@ -2067,6 +2073,12 @@ HARITA: list[tuple[str, tuple[str, ...], str]] = [
     ("scripts/team_setup.py", ("O:ix_doctor_pyright_lsp",), "npm_clis pyright pini (T1/T2) + npm tam yol / baslatma hatasi (N1-N3)"),
     ("playbook/howto-cekirdek-guncelleme.md", ("O:ix_doctor_pyright_lsp",), "§5d pyright surum satiri (T2)"),
     ("scripts/inspector.py", ("O:inspector_a3_proje_disi",), "A3 proje ici/disi sinifi + eslesici"),
+    # B119: kutuphane katmani ad kapisi — sap_adt_lib satiri EKLENDI (b0_secim P3 34 -> 35 birlikte).
+    *[(y, ("O:lib_ad_kapisi",), "B119 ADR 0005-A ad kapisi (lib/SAPClient/cıplak-session betik)")
+      for y in ("scripts/sap_adt_lib.py", "scripts/object_types.py", "scripts/sap_client.py",
+                "scripts/populate_domains.py", "scripts/populate_tables.py", "scripts/populate_lock_objects.py",
+                "scripts/populate_message_class.py", "scripts/push_bo_atomic.py", "scripts/create_rap_service.py",
+                "scripts/utils/ad_politikasi.py")],
 ]
 
 # Fixture DİZİNİNE dokunulduğunda o fixture koşar. Bölüm-1/OZEL adları dizin adıyla

@@ -583,6 +583,13 @@ def main():
         print('[FAIL] CSV boş veya filtre eşleşmedi')
         return 1
 
+    # ADR 0005-A parti ad kapısı (B119): istemci KURULMADAN ÖNCE tüm parti denetlenir; tek bir
+    # müşteri dışı ad ⇒ HİÇBİR satır yazılmaz (yarım parti yok). Karar: object_types.push_ad_alani_hatasi.
+    from object_types import parti_ad_kapisi
+    from sap_adt_lib import get_explicit_working_dir as _b119_kok
+    if not parti_ad_kapisi([(t, 'table') for t in tables], root=_b119_kok()):
+        return 2
+
     client = SAPADTClient()
 
     csrf = ''
