@@ -112,3 +112,5 @@ kayıt ancak **kopyalanabilir bir değer** taşıyorsa kapıyı kapatır. Aynı 
 yaparsan kaydı "daha sert yaz" değil, **doğru değeri kaydın içine koy**.
 İlgili: [[feedback_iddia-kac-yerde-yasiyorsa-o-kadar-yerde-kapatilir]] ·
 [[feedback_capa-liste-degil-KURAL-olmali]] (bu vaka onun TERSİ: burada KURAL vardı, LİSTE lazımdı).
+
+**Vaka 2026-11-26 (dört doküman ajanı brifinde aynı yanlış):** `core/scripts/checklist_check.py` yazdım — yok; doğrusu `python core/scripts/validators/checklist_check.py --repo <PROJE_KOKU> --files <...> --kind doc` (`--repo` ZORUNLU; yoksa `KULLANIM HATASI`). Ajanlar kendi buldu, ama 4 ajan × arama turu bedel ödendi. Kopyalanabilir değer budur.
