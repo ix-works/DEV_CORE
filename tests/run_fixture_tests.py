@@ -969,15 +969,15 @@ OZEL_TESTLER = [
      "push yolu ADR 0005-A ad kapisi TEK kaynak (object_types.push_ad_alani_hatasi -> ad_politikasi): "
      "SAPClient.push_object + push_class_include red -> GuardrailViolation + SIFIR SAP olayi; CLI alt surecte "
      "exit 2 + MSYS ipucu (Git Bash bozdugu ad); include L-grup istisnasi musteri grubuna sinirli (LSVIM/MV45 RED); "
-     "R3TR 2xx satiri 'E071 DOGRULANMADI' (#453②); 23 vektor + 7 mutasyon"),
+     "R3TR 2xx satiri 'E071 DOGRULANMADI' (#453②); L-istisnasi yalniz NS'siz L+Z|Y (PR #465 Ö1); 25 vektor + 8 mutasyon"),
     ("ix_doctor_pyright_lsp",
      "ix_doctor 1d2: pyright-lsp acik + pyright-langserver yok -> WARN (FAIL degil), okunamayan ayar OLCULEMEDI, "
      "proje ayari kullaniciyi ezer; katman1 kablolamasi (AST) + pin TEK kaynak team_setup/howto §5d; "
-     "13 vektor + 5 mutasyon"),
+     "+ team_setup.npm_clis npm TAM YOLLA + baslatma hatasi WARN (PR #465 F1, gercek npm install KOSMAZ); 17 vektor + 7 mutasyon"),
     ("inspector_a3_proje_disi",
      "inspector A3: proje kok DISI okuma ayri 'bilgi' sinifi (junction ipucu YOK) · yol bileseni kiyasi (onek "
      "kardesi, '..', surucu, harf) · dosya adi kolu FP'si kalkti, ** sifir-dizin recall'u korundu; denetle "
-     "proj kablolamasi; 13 vektor + 6 mutasyon"),
+     "proj kablolamasi; _glob_regex koke bagli desen + * derinligi (PR #465 Ö2); 15 vektor + 8 mutasyon"),
 ]
 
 
@@ -2056,7 +2056,7 @@ HARITA: list[tuple[str, tuple[str, ...], str]] = [
     ("scripts/utils/ad_politikasi.py", ("O:push_ad_kapisi",), "musteri_adi_mi + red metni (MSYS ipucu)"),
     # #462 (B116) + #451 (B117)
     ("scripts/ix_doctor.py", ("O:ix_doctor_pyright_lsp",), "1d2 `_pyright_lsp_kontrol` + katman1 kablolamasi"),
-    ("scripts/team_setup.py", ("O:ix_doctor_pyright_lsp",), "npm_clis pyright pini (T1/T2 tek kaynak)"),
+    ("scripts/team_setup.py", ("O:ix_doctor_pyright_lsp",), "npm_clis pyright pini (T1/T2) + npm tam yol / baslatma hatasi (N1-N3)"),
     ("playbook/howto-cekirdek-guncelleme.md", ("O:ix_doctor_pyright_lsp",), "§5d pyright surum satiri (T2)"),
     ("scripts/inspector.py", ("O:inspector_a3_proje_disi",), "A3 proje ici/disi sinifi + eslesici"),
 ]

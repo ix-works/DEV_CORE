@@ -388,27 +388,53 @@ def _paths_degeri(fm: str) -> list[str]:
     return out
 
 
-def _sifir_dizin_varyantlari(desen: str) -> list[str]:
-    """`paths:` deseni + her `/**/` parçasının SIFIR dizinli hâli (gitignore `**` anlamı).
+def _glob_regex(desen: str) -> "re.Pattern[str]":
+    """`paths:` desenini regex'e çevirir (minimatch `dot:true` anlamı; KAHİN ile kıyaslandı).
 
-    `fnmatch`'te `*` `/`'yi de geçer ⇒ `**/webapp/**/*.js` `…/webapp/x/a.js`'i eşler ama
-    `**/webapp/**/` iki `/` istediği için `webapp/Component.js`'i (sıfır ara dizin) EŞLEMEZ.
-    Eski kod bu açığı `fnmatch(Path(y).name, Path(p).name)` ile kapatıyordu; o kol yalnız DOSYA
-    ADINA baktığı için `**/webapp/**/*.js` → `*.js` olup webapp DIŞINDAKİ her `.js`'i de eşliyordu
-    (yanlış pozitif, DEV_CORE #451). Varyantlar: her `/**/` ayrı ayrı `/`'ye indirilir (2^n, n≤3)."""
-    out = {desen}
-    for _ in range(3):
-        for d in list(out):
-            i = d.find("/**/")
-            while i != -1:
-                out.add(d[:i] + "/" + d[i + 4:])
-                i = d.find("/**/", i + 1)
-    return sorted(out)
+    `**/` = sıfır ya da daha çok dizin · `**` = her şey · `*` / `?` = `/` GEÇMEZ · `[..]` sınıf
+    (`[!..]` olumsuz). Baştaki `/` atılır: `**/` ile başlamayan desen (`SOURCE_CODES/**/*.abap`)
+    proje köküne BAĞLIDIR (PR #465 Ö2). Eski yol `fnmatch` idi: `*` `/`'yi geçtiği için köke bağlı
+    desen yanlış derinlikte eşliyor, `**/x/**/` sıfır ara dizini (`webapp/Component.js`) kaçırıyor,
+    bu açık da dosya ADI koluyla kapatılıyordu — o kol `**/webapp/**/*.js`'i `*.js`'e indirip webapp
+    DIŞINDAKİ her `.js`'i eşliyordu (yanlış pozitif, DEV_CORE #451). Harf: Windows'ta duyarsız
+    (`fnmatch`'in normcase davranışı korunur), POSIX'te duyarlı. `{a,b}` brace açılımı YOK
+    (çekirdek desenleri virgüllü liste kullanır)."""
+    d = desen.strip()
+    if d.startswith("/"):
+        d = d[1:]
+    i, out = 0, []
+    while i < len(d):
+        if d.startswith("**/", i):
+            out.append("(?:.*/)?")
+            i += 3
+        elif d.startswith("**", i):
+            out.append(".*")
+            i += 2
+        elif d[i] == "*":
+            out.append("[^/]*")
+            i += 1
+        elif d[i] == "?":
+            out.append("[^/]")
+            i += 1
+        elif d[i] == "[" and d.find("]", i + 2) != -1:
+            j = d.find("]", i + 2)
+            icerik = d[i + 1:j]
+            if icerik.startswith("!"):
+                icerik = "^" + icerik[1:]
+            out.append("[" + icerik.replace("\\", "\\\\") + "]")
+            i = j + 1
+        else:
+            out.append(re.escape(d[i]))
+            i += 1
+    return re.compile("".join(out) + r"\Z", re.S | (re.I if os.name == "nt" else 0))
 
 
 def _desen_eslesir(yol: str, desenler: list[str]) -> bool:
-    """`yol` (`/` ayraçlı; proje içindeyse `/`+göreli, dışındaysa mutlak) desenlerden birine uyuyor mu."""
-    return any(fnmatch.fnmatch(yol, v) for p in desenler for v in _sifir_dizin_varyantlari(p))
+    """`yol` (`/` ayraçlı; proje içindeyse `/`+göreli, dışındaysa mutlak) desenlerden birine uyuyor mu.
+    Baştaki `/` atılır ⇒ proje içi yol köke bağlı desenle de kıyaslanır; mutlak dış yol yalnız
+    `**/` ile başlayan desenle eşleşebilir (köke bağlı desen için proje göreli yolu yoktur)."""
+    y = yol[1:] if yol.startswith("/") else yol
+    return any(_glob_regex(p).match(y) for p in desenler)
 
 
 def _proje_goreli(yol: str, proj: Path | None) -> str | None:

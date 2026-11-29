@@ -21,6 +21,12 @@ VEKTÖRLER
   T1 team_setup `npm_clis` listesinde (`pyright-langserver`, `pyright@<pin>`) girdisi VAR
   T2 pin TEK KAYNAK: ix_doctor `PYRIGHT_PIN` == team_setup girdisi == howto-cekirdek-guncelleme §5d sürümü
   C3 GERÇEK platform (3. bağlam): gerçek `shutil.which` ile D1 düzeneği → PASS ya da WARN, asla FAIL/çökme
+  N1 ⭐ npm_clis: npm başlatma hatası (FileNotFoundError = Windows'ta çıplak `npm`) → istisna YOK, WARN
+     (PR #465 bug kapısı F1: team_setup bu dalda `main()`'e kadar düşüyordu)
+  N2 ⭐ npm_clis: kurulum argv[0] = `shutil.which("npm")` TAM YOLU (çıplak "npm" DEĞİL)
+  N3 npm PATH'te yok → "npm YOK" WARN, subprocess HİÇ çağrılmaz
+  N4 GERÇEK platform (yalnız Windows + PATH'te npm.CMD): çıplak `["npm","--version"]` FileNotFoundError
+     verir (sınıfın kanıtı; komut başlamadığı için yan etkisi yok) — başka platformda atlanır
 
 MUTASYON (bugünkü kaynaktan; çapa tam 1 kez bulunmazsa exit 2):
   --mutasyon-kablosuz    katman1 1d2'yi çağırmaz                 → W1 düşer
@@ -28,6 +34,8 @@ MUTASYON (bugünkü kaynaktan; çapa tam 1 kez bulunmazsa exit 2):
   --mutasyon-olculemedi  okunamayan ayar SKIP sayılır              → D6 düşer
   --mutasyon-sira        kullanıcı ayarı projeninkinden önce okunur → D7 düşer (D8'de ikisi aynı sonucu verir)
   --mutasyon-fail        program yokken FAIL döner                → D1 · D8 · Z düşer
+  --mutasyon-npm-ciplak  team_setup kurulumu çıplak "npm" ile çağırır → N2 düşer
+  --mutasyon-npm-yakalama team_setup başlatma hatasını yakalamaz   → N1 düşer
 Çıkış: 0 beklendiği gibi · 1 sapma · 2 KURULAMADI
 """
 from __future__ import annotations
@@ -54,7 +62,7 @@ TEAM = REPO / "scripts" / "team_setup.py"
 HOWTO = REPO / "playbook" / "howto-cekirdek-guncelleme.md"
 
 GECERLI_KIP = ("--mutasyon-kablosuz", "--mutasyon-sessiz", "--mutasyon-olculemedi",
-               "--mutasyon-sira", "--mutasyon-fail")
+               "--mutasyon-sira", "--mutasyon-fail", "--mutasyon-npm-ciplak", "--mutasyon-npm-yakalama")
 KIP: set[str] = set()
 for x in sys.argv[1:]:
     if x in GECERLI_KIP:
@@ -96,6 +104,56 @@ def _kaynak() -> str:
         m = _degistir(m, "    for ayar in (proje_ayar, kullanici_ayar):",
                       "    for ayar in (kullanici_ayar, proje_ayar):", "sira")
     return m
+
+
+def _ts_kaynak() -> str:
+    m = TEAM.read_text(encoding="utf-8")
+    if "--mutasyon-npm-ciplak" in KIP:
+        m = _degistir(m, '            r = subprocess.run([npm, "install", "-g", pkg],',
+                      '            r = subprocess.run(["npm", "install", "-g", pkg],', "npm-ciplak")
+    if "--mutasyon-npm-yakalama" in KIP:
+        m = _degistir(m, "        except (OSError, subprocess.SubprocessError, ValueError) as e:",
+                      "        except ZeroDivisionError as e:", "npm-yakalama")
+    return m
+
+
+class _SahteShutil:
+    def __init__(self, harita):
+        self.harita = harita
+
+    def which(self, ad):
+        return self.harita.get(ad)
+
+
+class _SahteSubprocess:
+    SubprocessError = __import__("subprocess").SubprocessError
+
+    def __init__(self, hata=None):
+        self.cagrilar, self.hata = [], hata
+
+    def run(self, argv, *a, **k):
+        self.cagrilar.append(list(argv))
+        if self.hata is not None:
+            raise self.hata
+        return type("R", (), {"returncode": 0, "stderr": "", "stdout": ""})()
+
+
+def _npm_kos(sh, sp):
+    """team_setup.npm_clis'i sahte which/subprocess ile koşar → (istisna, say satırları, çağrılar)."""
+    g = {"__name__": "team_setup_npm", "__file__": str(TEAM), "__builtins__": __builtins__}
+    sys.path.insert(0, str(TEAM.parent))
+    try:
+        exec(compile(_ts_kaynak(), str(TEAM), "exec"), g)
+    finally:
+        sys.path.remove(str(TEAM.parent))
+    satir = []
+    g["say"] = lambda lv, msg: satir.append((lv, msg))
+    g["shutil"], g["subprocess"] = sh, sp
+    try:
+        g["npm_clis"]()
+        return None, satir, sp.cagrilar
+    except BaseException as e:  # noqa: BLE001 — istisna ÖLÇÜLÜR
+        return e, satir, sp.cagrilar
 
 
 def _yukle(proje: Path) -> dict:
@@ -176,6 +234,35 @@ def main() -> int:
         kontrol("T2 ⭐ pin TEK: ix_doctor PYRIGHT_PIN == team_setup == howto §5d",
                 bool(t1 and h) and t1.group(1) == pin and h.group(1) == pin.split("@", 1)[1],
                 f"doctor={pin} team={t1 and t1.group(1)} howto={h and h.group(1)}")
+
+        # N1-N4 team_setup.npm_clis (PR #465 F1) — gercek `npm install -g` KOSULMAZ
+        tam = str(tmp / "nodejs" / "npm.CMD")
+        sp = _SahteSubprocess(hata=FileNotFoundError(2, "Sistem belirtilen dosyayi bulamiyor"))
+        e, sat, cag = _npm_kos(_SahteShutil({"npm": tam}), sp)
+        kontrol("N1 ⭐ npm baslatma hatasi (FileNotFoundError) -> istisna YOK, eksik her arac icin WARN",
+                e is None and len(cag) >= 1 and sum(1 for lv, _ in sat if "WARN" in str(lv).upper()) == len(cag),
+                f"e={e!r} sat={sat[-2:]} cag={len(cag)}")
+        sp = _SahteSubprocess()
+        e, sat, cag = _npm_kos(_SahteShutil({"npm": tam}), sp)
+        kontrol("N2 ⭐ kurulum argv[0] = shutil.which('npm') TAM YOLU (ciplak 'npm' degil)",
+                e is None and len(cag) >= 1 and all(c[0] == tam and c[1:3] == ["install", "-g"] for c in cag)
+                and any(c[3].startswith("pyright@") for c in cag), f"e={e!r} cag={cag[:2]}")
+        sp = _SahteSubprocess()
+        e, sat, cag = _npm_kos(_SahteShutil({}), sp)
+        kontrol("N3 npm PATH'te yok -> 'npm YOK' WARN, subprocess HIC cagrilmaz",
+                e is None and cag == [] and any("npm YOK" in m for _, m in sat), f"e={e!r} sat={sat}")
+        gercek_npm = shutil.which("npm")
+        if os.name == "nt" and gercek_npm and gercek_npm.lower().endswith(".cmd"):
+            import subprocess as _sp
+            try:
+                _sp.run(["npm", "--version"], capture_output=True, timeout=30)
+                ciplak = "basladi"
+            except FileNotFoundError:
+                ciplak = "FileNotFoundError"
+            kontrol("N4 GERCEK Windows: ciplak ['npm','--version'] FileNotFoundError (sinifin kaniti)",
+                    ciplak == "FileNotFoundError", ciplak)
+        else:
+            print("  [BILGI] N4 atlandi: Windows + npm.CMD yok")
 
         # C3 gercek platform: gercek which
         r = f(kullanici_ayar=_ayar(tmp / "c3" / "settings.json", acik), proje_ayar=bos_proje)

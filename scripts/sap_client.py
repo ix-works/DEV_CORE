@@ -1194,7 +1194,9 @@ class SAPClient:
             # exists, each touched include that isn't already owned by a transport
             # spawns a new K+S ghost pair. One class push adding a method declaration
             # can spawn 2–3 ghosts. R3TR entry makes CTS attribute every sub-object
-            # change to the caller's transport. Idempotent — safe to call every push.
+            # change to the caller's transport. 2xx = istek KABUL edildi; E071 kaydinin
+            # olustugu OLCULMEZ (#453②) — eski "Idempotent — safe to call every push" iddiasi
+            # olculmemisti ve 2xx'e ragmen kayit olusmayan vaka olculdu.
             if transport and object_type and object_type.lower() in (
                 'class', 'clas', 'interface', 'intf',
                 'program', 'prog', 'report',

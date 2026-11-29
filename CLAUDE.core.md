@@ -71,7 +71,7 @@
 | Katman | Konu | Yer | Nasıl yüklenir |
 |---|---|---|---|
 | **L1a** | Her-oturum davranış değişmezleri | **§1.1 (aşağıda)** | her oturum (bu dosyanın projedeki fiziksel kopyası `.claude/rules/00-claude-core.md`) |
-| **L1b** | Dosya-türüne bağlı davranış (ADT sırası, reviewer, yerleşim) | [`claude/rules/`](claude/rules/) | projede `.claude/rules/` **gerçek klasör kopyası** (Q286): `paths:`'li kural eşleşen dosya okununca yüklenir (`path_glob_match`, ölçüldü 2026-09-12). Eski "#17204 → her oturum koşulsuz" gözlemi junction dönemine aitti; 2026-08-20→09-12 arası junction nedeniyle hiç yüklenmedi. Yüklenmeyen tembel kuralı inspector A3 BULGU yazar |
+| **L1b** | Dosya-türüne bağlı davranış (ADT sırası, reviewer, yerleşim) | [`claude/rules/`](claude/rules/) | projede `.claude/rules/` **gerçek klasör kopyası** (Q286): `paths:`'li kural eşleşen dosya okununca yüklenir (`path_glob_match`, ölçüldü 2026-09-12) — yalnız proje kökü altında (§1.1 WORKTREE 5). Eski "#17204 → her oturum koşulsuz" gözlemi junction dönemine aitti; 2026-08-20→09-12 arası junction nedeniyle hiç yüklenmedi. Yüklenmeyen tembel kuralı inspector A3 BULGU yazar (proje dışı yolda `bilgi`) |
 | ~~L1c~~ | ~~AGENTS.md~~ — **SUPERSEDED (D1 2026-08-01)**: içerik §1.1 + rules/ + MAINTENANCE + operating-model'e taşındı | — | — |
 | **L2** | Stabil kurumsal standartlar (naming, coding, UI, doc format) | [`standards/`](standards/) | on-demand |
 | **L3** | Operasyonel pattern (ADT pattern bankası, lessons-learned) | [`playbook/`](playbook/) | on-demand |

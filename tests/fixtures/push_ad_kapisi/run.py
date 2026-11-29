@@ -13,8 +13,9 @@ NEDEN
   C*  `push_object.py` CLI alt süreçte (gerçek giriş noktası) — red ⇒ exit 2, Traceback yok
   R1  R3TR ön-kayıt satırı 2xx'te "kabul edildi — E071 DOGRULANMADI" der, `[OK] … registered` DEMEZ
 
-L-GRUP İSTİSNASI (`include` tipinde `L`+müşteri grup adı geçer — Q383 yönlendirmesi ezilmesin):
-  K7/K11 geçer · K8 `LSVIMF01` / K9 `MV45AFZZ` / K10 aynı ad `class` tipinde RED kalır.
+L-GRUP İSTİSNASI (`include` tipinde NAMESPACE'SİZ `L`+`Z|Y` müşteri grup adı geçer — Q383 ezilmesin):
+  K7 geçer · K8 `LSVIMF01` / K9 `MV45AFZZ` / K10 aynı ad `class` tipinde / K14 bozuk `L/NSPC/X`
+  (bildirilmiş NS'de bile) RED kalır. K11 `/NSPC/LFG1TOP` istisnaya DEĞİL ilk kontrole (bildirilmiş NS) dayanır.
 
 Kullanım:
   python tests/fixtures/push_ad_kapisi/run.py                 # taban
@@ -127,8 +128,11 @@ def bolum_k(OT, AP):
     try:
         ekle("K4 bildirilmis /NSPC/CL_X -> gecer", h("/NSPC/CL_X", "class") is None)
         ekle("K5 bildirilmemis /SCWM/CL_X (yalniz /NSPC/ bildirili) -> RED", h("/SCWM/CL_X", "class") is not None)
-        ekle("K11 bildirilmis NS grubun include'u /NSPC/LFG1TOP -> gecer (L-istisnasi)",
+        ekle("K11 bildirilmis NS grubun include'u /NSPC/LFG1TOP -> gecer (istisna degil: bildirilmis NS)",
              h("/NSPC/LFG1TOP", "include") is None)
+        ekle("K14 ⭐ bozuk 'L/NSPC/X' include (NS bildirili) -> RED (PR #465 Ö1: L-istisnasi Z/Y ister)",
+             h("L/NSPC/X", "include") is not None)
+        ekle("K15 'L' + bildirilmis NS govdesi olmayan 'LNSPC_X' -> RED", h("LNSPC_X", "include") is not None)
     finally:
         AP.musteri_namespaceleri = eski
     ekle("K6 ⭐ /NSPC/CL_X bildirimsiz (gercek yapilandirma, .conn_adt yok) -> RED",
@@ -216,7 +220,8 @@ def main() -> int:
     return 0 if gecen == len(S) else 1
 
 
-_HATA_KAPSAMI = {"K2", "K3", "K5", "K6", "K8", "K9", "K10", "K11b", "K12a", "K12b", "K13", "P1", "P3", "C1", "C3"}
+_HATA_KAPSAMI = {"K2", "K3", "K5", "K6", "K8", "K9", "K10", "K11b", "K12a", "K12b", "K13", "K14", "K15",
+                 "P1", "P3", "C1", "C3"}
 MUTASYONLAR = {
     # karar fonksiyonu her adi kabul ederse: tum RED vektorleri + uc katmanin red vektorleri duser
     "--mutasyon-karar-yok": ("scripts/object_types.py",
@@ -232,8 +237,10 @@ MUTASYONLAR = {
                        "        if ad_hatasi:\n            print(f\"[BLOCK] {ad_hatasi}\")",
                        "        if False:\n            print(f\"[BLOCK] {ad_hatasi}\")", {"C1", "C3"}),
     "--mutasyon-l-genis": ("scripts/object_types.py",
-                           "govde.startswith('L') and len(govde) > 1 and _ap.musteri_adi_mi(ns + govde[1:], root=root)",
-                           "govde.startswith('L')", {"K8", "K11b"}),
+                           "len(a) > 2 and a[0] == 'L' and a[1] in 'ZY' and _ap.musteri_adi_mi(a[1:], root=root)",
+                           "a[:1] == 'L'", {"K8", "K14", "K15"}),
+    # PR #465 Ö1: Z/Y sarti duserse bozuk `L/NSPC/X` (bildirilmis NS) gecer
+    "--mutasyon-l-zy": ("scripts/object_types.py", " and a[1] in 'ZY' and ", " and ", {"K14"}),
     "--mutasyon-strip": ("scripts/object_types.py",
                          "ad = '' if object_name is None else str(object_name)\n",
                          "ad = '' if object_name is None else str(object_name).strip()\n", {"K12a", "K12b"}),

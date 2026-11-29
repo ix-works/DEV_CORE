@@ -20,13 +20,18 @@ VEKTÖRLER (`a3_tembel_yukleme(core, satirlar, okunanlar, sid, proj=)`)
   A9 harf farkı: Windows'ta `<PROJ>` büyük harf → İÇİ (normcase) · POSIX'te → DIŞI
   A10 Windows: başka sürücü `Q:/x/y.abap` → dışı, çökme yok (POSIX'te atlanır)
   A11 tetik görülen oturum → sessiz (iki sınıfta da)
+  A12 ⭐ köke bağlı desen `SOURCE_CODES/**/*.ddls`: `SOURCE_CODES/SD/x.ddls` eşler, `x/SOURCE_CODES/y.ddls`
+      EŞLEMEZ (PR #465 Ö2; eski fnmatch kökü bilmiyordu)
+  A13 `*` `/` GEÇMEZ: `webapp/*.xml` → `webapp/a.xml` eşler, `webapp/b/a.xml` EŞLEMEZ
   W1 KABLOLAMA (AST): `denetle` `a3_tembel_yukleme(..., proj=proj)` geçirir
   C3 GERÇEK çekirdek kuralları (repo `claude/rules`) + gerçek tmp dizini dışı okuma → `bilgi`
 
 MUTASYON (çapa tam 1 kez bulunmazsa exit 2):
-  --mutasyon-sinif-yok    `_proje_goreli` her yolu içi sayar           → A2 · A3 · A7 · A8 · A10 · C3 düşer (A9 Windows'ta normcase ile zaten İÇİ)
-  --mutasyon-ad-kolu      dosya adı kolu geri gelir                    → A4 düşer
-  --mutasyon-sifir-dizin  `**` sıfır-dizin varyantı üretilmez          → A5 düşer
+  --mutasyon-sinif-yok    `_proje_goreli` her yolu içi sayar           → A2 · A3 · A7 · A8 · A10 · A12 · A13 · C3 düşer (mutlak yol köke bağlı desene uymaz)
+  --mutasyon-ad-kolu      dosya adı kolu geri gelir                    → A4 · A12 · A13 düşer
+  --mutasyon-sifir-dizin  `**/` en az bir dizin ister                  → A5 · A9 düşer (A9 kök dizindeki dosya)
+  --mutasyon-yildiz-gecer `*` `/`'yi geçer (fnmatch anlamı)            → A13 düşer
+  --mutasyon-kok-yok      baştaki `/` atılmaz (köke bağlı desen ölür)  → A12 · A13 düşer
   --mutasyon-onek         içi/dışı metin öneki kıyası                   → A8 düşer
   --mutasyon-kablosuz     `denetle` proj geçirmez                      → W1 düşer
   --mutasyon-bilgi-yok    dış sınıf gerçek bulgu (bilgi=False) yazılır  → A2 · A7 · A8 · A10 · C3 düşer
@@ -52,7 +57,8 @@ REPO = HERE.parents[2]
 INSP = REPO / "scripts" / "inspector.py"
 WINDOWS = os.name == "nt"
 
-GECERLI_KIP = ("--mutasyon-sinif-yok", "--mutasyon-ad-kolu", "--mutasyon-sifir-dizin",
+GECERLI_KIP = ("--mutasyon-yildiz-gecer", "--mutasyon-kok-yok",
+               "--mutasyon-sinif-yok", "--mutasyon-ad-kolu", "--mutasyon-sifir-dizin",
                "--mutasyon-onek", "--mutasyon-kablosuz", "--mutasyon-bilgi-yok")
 KIP: set[str] = set()
 for x in sys.argv[1:]:
@@ -84,12 +90,15 @@ def _kaynak() -> str:
         m = _degistir(m, "    if proj is None or not os.path.isabs(yol):\n",
                       "    if True:\n", "sinif-yok")
     if "--mutasyon-ad-kolu" in KIP:
-        m = _degistir(m, "    return any(fnmatch.fnmatch(yol, v) for p in desenler for v in _sifir_dizin_varyantlari(p))",
-                      "    return any(fnmatch.fnmatch(yol, v) for p in desenler for v in _sifir_dizin_varyantlari(p)) "
+        m = _degistir(m, "    return any(_glob_regex(p).match(y) for p in desenler)",
+                      "    return any(_glob_regex(p).match(y) for p in desenler) "
                       "or any(fnmatch.fnmatch(Path(yol).name, Path(p).name) for p in desenler)", "ad-kolu")
     if "--mutasyon-sifir-dizin" in KIP:
-        m = _degistir(m, "    out = {desen}\n    for _ in range(3):", "    out = {desen}\n    for _ in range(0):",
-                      "sifir-dizin")
+        m = _degistir(m, 'out.append("(?:.*/)?")', 'out.append("(?:.*/)")', "sifir-dizin")
+    if "--mutasyon-yildiz-gecer" in KIP:
+        m = _degistir(m, 'out.append("[^/]*")', 'out.append(".*")', "yildiz-gecer")
+    if "--mutasyon-kok-yok" in KIP:
+        m = _degistir(m, '    y = yol[1:] if yol.startswith("/") else yol\n', '    y = yol\n', "kok-yok")
     if "--mutasyon-onek" in KIP:
         m = _degistir(m, "        if os.path.commonpath([kok, ay]) != kok:",
                       "        if not ay.startswith(kok):", "onek")
@@ -121,6 +130,7 @@ def main() -> int:
         core = tmp / "core"
         _yaz(core / "claude" / "rules" / "abap-kural.md", '---\npaths: "**/*.abap"\n---\n\nABAP\n')
         _yaz(core / "claude" / "rules" / "ui5-kural.md", '---\npaths: "**/webapp/**/*.js, **/manifest.json"\n---\n\nUI5\n')
+        _yaz(core / "claude" / "rules" / "kok-kural.md", '---\npaths: "SOURCE_CODES/**/*.ddls, webapp/*.xml"\n---\n\nKOK\n')
         proj = tmp / "a3p"
         proj.mkdir()
         log_yok = [{"ts": "t", "reason": "session_start", "type": "Project", "path": str(proj / "CLAUDE.md"),
@@ -177,6 +187,15 @@ def main() -> int:
                             "path": str(core / "claude" / "rules" / "abap-kural.md"), "ek": "", "sid": "s1"}]
         kontrol("A11 tetik goruldu -> sessiz (ici ve disi)",
                 kos([ic], satir=tetik) == [] and kos([dis], satir=tetik) == [])
+
+        b1 = kos([str(proj / "SOURCE_CODES" / "SD" / "x.ddls")])
+        b2 = kos([str(proj / "x" / "SOURCE_CODES" / "y.ddls")])
+        kontrol("A12 ⭐ koke bagli SOURCE_CODES/**/*.ddls: SOURCE_CODES/SD/x.ddls eşler, x/SOURCE_CODES/y.ddls EŞLEMEZ",
+                len(b1) == 1 and "kok-kural.md" in b1[0].mesaj and b2 == [], f"{ozet(b1)} | {ozet(b2)}")
+        b1 = kos([str(proj / "webapp" / "a.xml")])
+        b2 = kos([str(proj / "webapp" / "b" / "a.xml")])
+        kontrol("A13 '*' '/' GECMEZ: webapp/*.xml -> webapp/a.xml eşler, webapp/b/a.xml EŞLEMEZ",
+                len(b1) == 1 and "kok-kural.md" in b1[0].mesaj and b2 == [], f"{ozet(b1)} | {ozet(b2)}")
 
         agac = ast.parse(_kaynak())
         dn = next((n for n in agac.body if isinstance(n, ast.FunctionDef) and n.name == "denetle"), None)

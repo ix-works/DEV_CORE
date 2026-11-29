@@ -700,10 +700,12 @@ def push_ad_alani_hatasi(object_name, object_type=None, *, root=None):
     Olculen vaka (bir tuketici projede, 2026-11-16): Git Bash `/<NS>/CL_X` argumanini
     `C:/Program Files/Git/<NS>/CL_X` yapti; push yolu adi denetlemedigi icin istek SAP'ye gitti
     (404 ile dondu — dolayli ag, kapi degil).
-    TEK ISTISNA — `include` tipinde musteri fonksiyon grubunun include'u (`LZFG…` · `/NS/LFG…`):
-    `fugr_include_oneki(grup)` = ns + 'L' + govde(grup) kalibinin tersi (grup = ns + govde[1:])
-    musteri adiysa gecer. Sebep: Q383 yonlendirmesi (`FugrIncludeTypeError`, kilitten ONCE) bu
-    adlari yakalar; kapi onu ezmemeli. Standart grubun include'u (`LSVIM…`) GECMEZ.
+    TEK ISTISNA — `include` tipinde NAMESPACE'SIZ musteri fonksiyon grubunun include'u: `L` + `Z|Y`
+    ile baslayan ve `L` atilinca musteri adi olan ad (`LZFG…`, `LYFG…`). Sebep: Q383 yonlendirmesi
+    (`FugrIncludeTypeError`, kilitten ONCE) bu adlari yakalar; kapi onu ezmemeli. Standart grubun
+    include'u (`LSVIM…`) ve bozuk `L/NS/X` (PR #465 Ö1) GECMEZ. Namespace'li grubun include'u
+    (`/NS/LFG…`) istisnaya ihtiyac duymaz: bildirilmis `/NS/` ile basladigi icin ilk kontrolde
+    gecer, bildirilmemisse RED'dir.
     Burada sinanmaz: grup gercekten var mi (Q383 metadata GET'i ve kilit yaniti olcer).
     """
     from utils import ad_politikasi as _ap  # lazy: object_types deseni (tek kaynak)
@@ -718,9 +720,7 @@ def push_ad_alani_hatasi(object_name, object_type=None, *, root=None):
         kanonik = None
     if kanonik == 'include':
         a = ad.upper()
-        ns = _ap.ad_namespace(a) or ''
-        govde = a[len(ns):]
-        if govde.startswith('L') and len(govde) > 1 and _ap.musteri_adi_mi(ns + govde[1:], root=root):
+        if len(a) > 2 and a[0] == 'L' and a[1] in 'ZY' and _ap.musteri_adi_mi(a[1:], root=root):
             return None
     return (f"Standart obje degistirme yasak (ADR 0005-A) — {_ap.musteri_adi_red_metni(ad, root=root)}"
             f". YAZILMADI (SAP'ye istek gitmedi).")

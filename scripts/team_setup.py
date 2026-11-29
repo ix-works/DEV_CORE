@@ -1522,8 +1522,13 @@ def _bayat_dal_uyarisi(proje: Path, dal_ref: str) -> None:
 def npm_clis() -> None:
     """Token-verimli CLI'ler (governance/tooling-plugins.md; makine-düzeyi, repo'da DEĞİL):
     playwright-cli = ADR 0017 ui-smoke gate'i + tarayıcı-doğrulamanın TEMELİ (skill core'da,
-    binary global gerekir). NON-FATAL: yoksa playwright-MCP-plugin'ine düşülür."""
-    if not shutil.which("npm"):
+    binary global gerekir). NON-FATAL: yoksa playwright-MCP-plugin'ine düşülür.
+    ⚠ npm TAM YOLLA çağrılır (PR #465 bug kapısı F1): Windows'ta `npm` bir `npm.CMD` kabuk
+    betiğidir; `subprocess.run(["npm", …])` (shell=False) PATHEXT'i uygulamaz ⇒ WinError 2
+    (ölçüldü: `shutil.which('npm')` → `…/nodejs/npm.CMD`, çıplak çağrı FileNotFoundError) ve
+    istisna `main()`'e kadar çıkıp team_setup'ı düşürüyordu. Başlatma hatası da WARN'dır (NON-FATAL)."""
+    npm = shutil.which("npm")
+    if not npm:
         say(WARN, "npm YOK — playwright-cli/ast-grep/mmdc/marp/pyright atlandı "
                   "(node kur, sonra: npm i -g @playwright/cli @ast-grep/cli pyright@1.1.414)")
         return
@@ -1550,7 +1555,13 @@ def npm_clis() -> None:
         if shutil.which(binary):
             say(OK, f"{binary} kurulu ({desc})")
             continue
-        r = subprocess.run(["npm", "install", "-g", pkg], capture_output=True, text=True)
+        try:
+            r = subprocess.run([npm, "install", "-g", pkg], capture_output=True, text=True,
+                               encoding="utf-8", errors="replace")
+        except (OSError, subprocess.SubprocessError, ValueError) as e:
+            say(WARN, f"{binary} KURULAMADI (opsiyonel): npm başlatılamadı ({type(e).__name__}: "
+                      f"{str(e)[:100]}) — elle: npm i -g {pkg}")
+            continue
         say(OK if r.returncode == 0 else WARN,
             f"{binary} {'kuruldu' if r.returncode == 0 else 'KURULAMADI (opsiyonel): ' + (r.stderr or '')[:120]}")
 
