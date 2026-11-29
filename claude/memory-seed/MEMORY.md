@@ -135,17 +135,17 @@
 - **15 ders:** [tam indeks](_indeks-sap-abap-rap.md)
 - ⭐ [Adt include objesi prog tipiyle 404 sahte negatif](feedback_adt-include-objesi-prog-tipiyle-404-sahte-negatif.md) — ADT araclarinda include objesi 'prog' tipiyle sorgulanirsa 404/exists:false doner — SAHTE NEGATIF; dogru tip 'include'
 - ⭐ [Bos gondermek hic gondermemek degildir](feedback_bos-gondermek-hic-gondermemek-degildir.md) — SAP API/BAPI'de bir alanı BOŞ göndermek ile HİÇ göndermemek farklı sonuç verir: boş = boş yaz, yok = kaynaktan türet
-- ⭐ [E070 as4date istegin tarihidir obje degisim tarihi adt versions](feedback_e070-as4date-istegin-tarihidir-obje-degisim-tarihi-adt-versions.md) — \"Bu obje ne zaman değişti\" sorusu E071×E070 ile ÇÖZÜLEMEZ — AS4DATE isteğin tarihidir; doğru araç ADT versions ucu (Accept - */* şart)
+- ⭐ [E070 as4date istegin tarihidir obje degisim tarihi adt versions](feedback_e070-as4date-istegin-tarihidir-obje-degisim-tarihi-adt-versions.md) — "Obje ne zaman değişti" E071×E070 ile ÇÖZÜLEMEZ (AS4DATE isteğin tarihi); doğru araç ADT versions ucu (Accept */*)
 - ⭐ [Msag tam put govdeden cikarmak silmez](feedback_msag-tam-put-govdeden-cikarmak-silmez.md) — Mesaj sınıfından mesaj SİLMEK: tam PUT gövdeden çıkarılanı SİLMEZ (200, no-op) — `<mc:deletedmessages>`; araç populate_message_class.py --delete
 
 ### UI · freestyle UI5
 - **6 ders:** [tam indeks](_indeks-ui.md)
-- ⭐ [Playwright pdf page margin ve thead tekrar tuzagi](feedback_playwright-pdf-page-margin-ve-thead-tekrar-tuzagi.md) — HTML→PDF (Playwright/Chromium) dört tuzak: belgenin @page{margin:0}'ı page.pdf margin'ini ezer · thead tekrarı çalışmaz (headerTemplate) · marginTop ölçülür · headerTemplate zemin boyamaz
-- ⭐ [Tarayici araci secimi playwright vs chrome eklentisi](feedback_tarayici-araci-secimi-playwright-vs-chrome-eklentisi.md) — İki tarayıcı aracı VAR — Playwright (deterministik KAPI) ve Claude in Chrome eklentisi (canlı GÖZ); hangisi ne zaman + eklentinin kurulum durumu
+- ⭐ [Playwright pdf page margin ve thead tekrar tuzagi](feedback_playwright-pdf-page-margin-ve-thead-tekrar-tuzagi.md) — HTML→PDF dört tuzak: @page{margin:0} page.pdf margin'ini ezer · thead tekrarı yok (headerTemplate) · marginTop ölçülür · headerTemplate zemin boyamaz
+- ⭐ [Tarayici araci secimi playwright vs chrome eklentisi](feedback_tarayici-araci-secimi-playwright-vs-chrome-eklentisi.md) — Playwright (deterministik KAPI) vs Claude in Chrome (canlı GÖZ): hangisi ne zaman + eklenti kurulum durumu
 
 ### Doküman · spec
 - **3 ders:** [tam indeks](_indeks-dokuman.md)
-- ⭐ [Ecc referansi is anlayisi icin mimari degil](feedback_ecc-referansi-is-anlayisi-icin-mimari-degil.md) — ECC/legacy dump'ı ve PRD verisi YALNIZ 'ne, neden, nasıl takip edilmek isteniyor'u anlamak içindir — kodlama/tablo mantığı/mimari ŞABLON DEĞİLDİR; S/4 tasarımı SD-LE-EDI-ABAP uzman gözüyle sıfırdan yapılır
+- ⭐ [Ecc referansi is anlayisi icin mimari degil](feedback_ecc-referansi-is-anlayisi-icin-mimari-degil.md) — ECC/legacy dump'ı ve PRD verisi YALNIZ iş anlayışı içindir, mimari ŞABLON DEĞİL; S/4 tasarımı uzman gözüyle sıfırdan
 - ⭐ [Fs ts html uretilmez teslim bicimi](feedback_fs-ts-html-uretilmez-teslim-bicimi.md) — FS/TS teslim biçimi .md + .pdf'tir — .html repoda DURMAZ ve güncellenmez; KD ise .md + .pdf + .html ister
 
 ### 2026-09-18 tohum terfisi (konu başlıklı)
@@ -160,10 +160,11 @@
 ### 2026-11-13 tohum terfisi (tek ders — doğrudan satır)
 - ⛔⛔ [Engellenen silmeyi kullanıcıya komut olarak verme](feedback_engellenen-silmeyi-kullaniciya-komut-olarak-verme.md) — harness'ın engellediği silme kullanıcıya hazır komut olarak verilmez; `$`'lı yol çift tırnakta boşa açılır (vaka: tüm proje kökü silindi)
 
-### 2026-11-12 + 11-15 tohum terfileri (konu başlıklı)
+### 2026-11-12 … 11-29 tohum terfileri (konu başlıklı)
 - **11 ders:** [tam indeks](_indeks-terfi-2026-11-12.md) — Karar 4 · Ajan 2 · Araç 2 · SAP 2 · UI 1 (tüm kullanıcılar: Türkçe · test onayı · az yorum)
 - **20 ders (11-15):** [tam indeks](_indeks-terfi-2026-11-15.md) — UI 7 · Kanıt 4 · Ajan 3 · Süreç 3 · SAP 3
 - **3 ders (11-15b):** [tam indeks](_indeks-terfi-2026-11-15b.md) — Ajan 2 · UI 1
+- **10 ders (11-29):** [tam indeks](_indeks-terfi-2026-11-29.md) — SAP/UI5 4 · Süreç 3 · Git 2 · Karar 1
 
 ### Araç kök-fix tarihçesi (regresyon sözlüğü)
 - **10 kayıt:** [tam indeks](_indeks-arac-kok-fixleri.md) — *"bu bug daha önce oldu mu"* sorusunun yeri; güncel kural DEĞİL

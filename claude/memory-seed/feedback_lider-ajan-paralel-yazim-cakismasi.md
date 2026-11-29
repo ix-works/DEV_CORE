@@ -35,4 +35,6 @@ ajan durum teyidinde fark etti, yeniden kopyaladı). **Ek kural:** kapsam devrin
 satırlarını geri al, dosya-düzeyi `git checkout`/`restore` YOK"* de ve geri almayı **devirden ÖNCE** bitirt; yeni
 sahip ancak onay geldikten sonra başlar. Devir sonrası iki ajandan da dosya md5 listesi al. Son-doğrulama: 2026-10-09.
 
+**Vaka 3 (2026-11-26, kapsam genişletmesi + ikinci yazar):** doküman ajanına mesajla *"uygulama içi kılavuzu da sen üret"* dedim; cevap gelmeyince aynı HTML için AYRI bir ajan açtım. İlk ajan mesajı geç işledi ⇒ iki ajan aynı dosyayı yazdı, son yazan kazandı; o sırada kapı eski md5'i inceliyordu → kapı durduruldu, tur yeniden kuruldu. **Ek kural:** bir ajana kapsam genişletmesi gönderdiysen o dosyanın sahibi ARTIK O ajandır — cevabını beklemeden aynı dosyaya ikinci yazar AÇMA; ya ilk ajandan açık "almıyorum" cevabı al ya da önce genişletmeyi geri çek ("o dosyaya dokunma") ve onay gelsin. Yazar dosyayı yeniden açınca o dosya üzerindeki kapı durdurulur ([[feedback_kapi-kosarken-dosya-donar-md5-teyidi]]). Son-doğrulama: 2026-11-26.
+
 İlgili: [[feedback_kararlari-once-topla-sonra-dispatch]] · [[feedback_arac-kod-fix-lider-isi]]
