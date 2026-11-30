@@ -29,6 +29,7 @@ Yazma: yalnız tempfile.mkdtemp() altına; SAP'ye istek YOK (sahte session / sah
 """
 from __future__ import annotations
 
+import ast
 import io
 import os
 import re
@@ -456,6 +457,15 @@ def bolum_s(SC, L):
     ekle("S7 ⭐ SAPClient.syntax_check standart (aktivasyon ucu) -> valid None (OLCULMEDI, hata degil) + 0 olay",
          isinstance(r, dict) and r.get("valid") is None and r.get("ad_kapisi") is True and not adt.olaylar,
          f"r={r} exc={exc!r} olaylar={adt.olaylar[:3]}")
+    # Ö-2 (PR #466 kapı-3): CLI'ın ÖLÇÜLMEDİ sebebini basan GERÇEK fonksiyonu (`syntax_check.olculemedi_sebebi`)
+    # red sözlüğüyle çağrılır. Modül içe aktarılmaz (Windows'ta stdout'u yeniden sarar) — fonksiyon AST'den alınır.
+    _ag = ast.parse((REPO / "scripts" / "syntax_check.py").read_text(encoding="utf-8"))
+    _fn = next(d for d in _ag.body if isinstance(d, ast.FunctionDef) and d.name == "olculemedi_sebebi")
+    _ns = {}
+    exec(compile(ast.Module(body=[_fn], type_ignores=[]), "syntax_check.py", "exec"), _ns)
+    sebep = _ns["olculemedi_sebebi"](r) if isinstance(r, dict) else None
+    ekle("S7s ⭐ syntax_check.olculemedi_sebebi(red sozlugu) -> 'ad_kapisi' (eski: 'not reported')",
+         sebep == "ad_kapisi", f"sebep={sebep!r}")
     adt = _SahteAdt()
     r, exc, log = _dene(_sc(SC, adt).syntax_check, "ZCL_SD001_X", "class")
     ekle("S7k KONTROL SAPClient.syntax_check Z -> SAP'ye varilir", bool(adt.olaylar) and "[BLOCK]" not in log,
@@ -761,7 +771,10 @@ MUTASYONLAR = {
     "--mutasyon-sc-akt-fugr": (_SC, "            if _aktivasyon_ad_reddi(object_name, object_url):   # B119: grup GET'inden de ÖNCE\n",
                                "            if False:\n", {"S6"}),
     "--mutasyon-sc-syntax": (_SC, "        ad_red = _aktivasyon_ad_reddi(object_name, object_url)\n        if ad_red:\n            return {'valid': None",
-                             "        ad_red = None\n        if ad_red:\n            return {'valid': None", {"S7"}),
+                             "        ad_red = None\n        if ad_red:\n            return {'valid': None", {"S7", "S7s"}),
+    # Ö-2: red sözlüğü ÖLÇÜLMEDİ sebebini taşımazsa CLI 'not reported' basar
+    "--mutasyon-sc-sebep": (_SC, "'ad_kapisi': True,\n                    'sozdizimi_sebep': 'ad_kapisi'}",
+                            "'ad_kapisi': True}", {"S7s"}),
     "--mutasyon-cli-akt": ("scripts/activate_object.py", "    if _b119_red:\n", "    if False:\n", {"B7"}),
     "--mutasyon-cli-syntax": ("scripts/syntax_check.py", "    if args.type.lower() not in _DDIC_TIPLERI:\n", "    if False:\n", {"B8"}),
     "--mutasyon-cli-syntax-ddic": ("scripts/syntax_check.py", "    if args.type.lower() not in _DDIC_TIPLERI:\n", "    if True:\n",

@@ -990,7 +990,7 @@ OZEL_TESTLER = [
      "lib create_*/_validate_object_name/lock_object/set_object_source/delete_object/FM/FUGR/typegroup + "
      "SAPClient cıplak 3 metot + 6 cıplak-session betik (parti: tek kotu ad -> hicbir satir) ad kapisi TEK "
      "kaynak push_ad_alani_hatasi; red -> SIFIR session olayi / istemci kurulmaz; URL->ad kahini "
-     "get_object_url gidis-donusu; yaratma akisi kilidi gecer (L11y); PR #466 kapisi: msag --verify-only --delete (B4vd) + bactivate/pbactivate aktive edilen BDEF (B6c/B6d/B6p) + lock_object_with_retry red yukselir (L14) + projeksiyon adi davranissal (B6p/B6n namespace `_I_`); aktivasyon da yazmadir (2026-11-30): lib activate_object + toplu faz (ioc) + syntax_check_via_activation + SAPClient activate_object/syntax_check + activate_object.py/syntax_check.py CLI + create_rap_service activate/activate_and_verify (L15-L17/S5-S7/B7-B8/R1-R2); taban 09f8259 45/101; 49 mutasyon"),
+     "get_object_url gidis-donusu; yaratma akisi kilidi gecer (L11y); PR #466 kapisi: msag --verify-only --delete (B4vd) + bactivate/pbactivate aktive edilen BDEF (B6c/B6d/B6p) + lock_object_with_retry red yukselir (L14) + projeksiyon adi davranissal (B6p/B6n namespace `_I_`); aktivasyon da yazmadir (2026-11-30): lib activate_object + toplu faz (ioc) + syntax_check_via_activation + SAPClient activate_object/syntax_check + activate_object.py/syntax_check.py CLI + create_rap_service activate/activate_and_verify (L15-L17/S5-S7/B7-B8/R1-R2) + sozdizimi_sebep ad_kapisi (S7s); taban 09f8259 45/102; 50 mutasyon"),
 ]
 
 
