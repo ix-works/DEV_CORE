@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Check SAP ABAP object syntax without activating.
+"""Check SAP ABAP object syntax.
+
+!! Non-DDIC types go through the ADT activation endpoint, which ACTIVATES a clean pending inactive
+version (sap_adt_lib.syntax_check_via_activation: "NOT READ-ONLY") => treated as a write: ADR 0005-A
+name gate (B119) before the client is built, exit 2 on rejection. DDIC types only read metadata.
 
 Usage:
     python syntax_check.py --name ZCL_MY_CLASS --type class --cwd /path/to/project
@@ -24,6 +28,10 @@ sys.path.insert(0, str(script_dir))
 from sap_adt_lib import set_explicit_working_dir, SAPADTClient
 from utils.ad_politikasi import url_segmenti as _adt_seg  # noqa: E402 — Q393 P2a: ADT yol parcasi tek kaynak
 from sap_client import SAPClient
+
+# DDIC tipleri metadata okuyarak denetlenir (`check_ddic_object`, salt okur); öbürleri aktivasyon ucuyla.
+# TEK liste: dağıtım (`is_ddic`) ve B119 ad kapısı aynı kümeyi kullanır.
+_DDIC_TIPLERI = ('domain', 'doma', 'dataelement', 'dtel', 'structure', 'tabl', 'table', 'tabletype', 'ttyp')
 
 
 def check_ddic_object(client: SAPClient, object_name: str, object_type: str) -> dict:
@@ -137,7 +145,7 @@ def olculemedi_sebebi(result: dict):
 
 def main():
     parser = argparse.ArgumentParser(
-        description='Check SAP ABAP object syntax without activating'
+        description='Check SAP ABAP object syntax (non-DDIC: activation endpoint, activates a clean pending version)'
     )
     parser.add_argument('--name', required=True,
                        help='Object name (e.g., ZCL_MY_CLASS, ZSD000_D_TEST)')
@@ -153,12 +161,27 @@ def main():
     if args.cwd:
         set_explicit_working_dir(args.cwd)
 
+    # ADR 0005-A ad kapısı (B119): DDIC DIŞI yol aktivasyon ucunu kullanır ve temiz inaktif sürümü
+    # AKTİVE EDER (sap_adt_lib.syntax_check_via_activation) ⇒ yazmadır; istemci KURULMADAN denetlenir.
+    # DDIC yolu (`check_ddic_object`) yalnız okur ⇒ kapı dışı.
+    if args.type.lower() not in _DDIC_TIPLERI:
+        from object_types import get_object_url as _b119_url, aktivasyon_ad_alani_hatasi
+        from sap_adt_lib import get_explicit_working_dir as _b119_kok
+        try:
+            _b119_u = _b119_url(args.name, args.type)
+        except Exception:  # noqa: BLE001 — URL kurulamazsa ad tipsiz denetlenir
+            _b119_u = None
+        _b119_red = aktivasyon_ad_alani_hatasi(args.name, _b119_u, root=_b119_kok())
+        if _b119_red:
+            print(f"[BLOCK] {_b119_red}")
+            print(f"[BLOCK] {args.name} sozdizimi denetlenmedi (aktivasyon ucu) — SAP'ye istek gitmedi (exit 2).")
+            return 2
+
     try:
         client = SAPClient()
 
         # DDIC objects use different check method
-        ddic_types = ['domain', 'doma', 'dataelement', 'dtel', 'structure', 'tabl', 'table', 'tabletype', 'ttyp']
-        is_ddic = args.type.lower() in ddic_types
+        is_ddic = args.type.lower() in _DDIC_TIPLERI
 
         if is_ddic:
             result = check_ddic_object(client, args.name, args.type)

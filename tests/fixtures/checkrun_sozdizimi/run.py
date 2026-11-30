@@ -278,12 +278,82 @@ def bolum_s():
         return
     taban = g.stdout.decode("utf-8")
 
-    def _gov(src):
-        a = ast.parse(src)
-        f = next(f for f in ast.walk(a) if isinstance(f, ast.FunctionDef) and f.name == "syntax_check")
-        return ast.dump(f)
-    ekle("S2 ⭐ sap_client.syntax_check govdesi taban 6b6c11d ile AST-BIREBIR",
-         _gov(metin) == _gov(taban), "")
+    kalan_taban = _s2_ayir(taban)[2]
+    doc, cikan, kalan = _s2_ayir(metin)
+    ekle("S2 ⭐ sap_client.syntax_check govdesi taban 6b6c11d ile AST-BIREBIR (docstring + ICERIGI pinli B119 "
+         "deyimleri haric)", kalan == kalan_taban, "")
+    ekle("S2b ⭐ cikarilan deyimler TAM OLARAK pinli B119 ad kapisi deyimleri (sirasiyla, ikisi de var)",
+         cikan == _B119_DOKUM, f"cikan={len(cikan)}")
+    ekle("S2d ⭐ syntax_check docstring'i pinli metin (aktivasyon ucu AKTIVE EDER; eski 'without activating' YANLISTI)",
+         doc == _S2_DOCSTRING, (doc or "")[:120])
+    # Negatif vektörler (PR #466 kapı-3 Ö-1): eski şekil-tabanlı dışlamada YEŞİL geçen iki mutant
+    for vid, eski, yeni in _S2_MUTANTLAR:
+        if metin.count(eski) != 1:
+            ekle(f"{vid} KURULAMADI (capa {metin.count(eski)} kez)", False, "")
+            continue
+        m = metin.replace(eski, yeni, 1)
+        d2, c2, k2 = _s2_ayir(m)
+        ekle(f"{vid} ⭐ mutant S2 hukmunu DUSURUR", not (k2 == kalan_taban and c2 == _B119_DOKUM and d2 == _S2_DOCSTRING),
+             "mutant yesil gecti")
+
+
+# B119 (2026-11-30): ADR 0005-A aktivasyon ad kapısı `syntax_check` gövdesinin başına iki deyim ekledi. S2'nin
+# değişmezi "push ön-kontrolü aktivasyon yolunda kaldı"dır. Dışlama İÇERİK PİNLİDİR (PR #466 kapı-3 Ö-1): yalnız
+# `ast.dump`'ı aşağıdaki deyimlerle BİREBİR olan deyim çıkarılır; şekli benzeyip içeriği farklı (ör. `if ad_red:`
+# gövdesine aktivasyon çağrısı + `valid True`) deyim gövdede kalır ve taban kıyası düşer. Docstring ayrı pinlidir.
+_B119_DEYIMLER = (
+    "ad_red = _aktivasyon_ad_reddi(object_name, object_url)\n"
+    "if ad_red:\n"
+    "    return {'valid': None, 'errors': [], 'warnings': [], 'error': ad_red, 'ad_kapisi': True,\n"
+    "            'sozdizimi_sebep': 'ad_kapisi'}\n")
+_B119_DOKUM = [ast.dump(d) for d in ast.parse(_B119_DEYIMLER).body]
+_S2_DOCSTRING = """Syntax check through the SAP ADT activation endpoint -- NOT read-only.
+
+Aktivasyon ucu (preauditRequested=true) temiz inaktif sürümü AKTİVE EDER; hatalı sürümde
+hiçbir şey aktive edilmez ve hatalar döner (sap_adt_lib.syntax_check_via_activation).
+⚠ Önceki metin "without activating" / "without actually activating the object" diyordu —
+YANLIŞTI (ölçüm 2026-07-31, inaktif 1→0). Bu çağrı YAZMADIR: ADR 0005-A ad kapısı (B119)
+müşteri dışı adda istek göndermez ve {'valid': None, 'ad_kapisi': True,
+'sozdizimi_sebep': 'ad_kapisi'} döner (ÖLÇÜLMEDİ — "sözdizimi hatası" değil).
+
+Args:
+    object_name: Name of the object
+    object_type: Type of object
+
+Returns:
+    Dict with 'valid' (True / False / None = not measured), 'errors' (list),
+    'warnings' (list)
+
+Note:
+    Checks the object's pending INACTIVE version in SAP (no local file). To check
+    source first push it inactive; a clean result activates that version."""
+_S2_MUTANTLAR = (
+    ("S2n1", "            return {'valid': None, 'errors': [], 'warnings': [], 'error': ad_red, 'ad_kapisi': True,\n"
+             "                    'sozdizimi_sebep': 'ad_kapisi'}\n",
+     "            result = self.adt_client.syntax_check_via_activation(object_name, object_url)\n"
+     "            return {'valid': True, 'errors': [], 'warnings': []}\n"),
+    ("S2n2", "        ad_red = _aktivasyon_ad_reddi(object_name, object_url)\n",
+     "        ad_red = _aktivasyon_ad_reddi(object_name, object_url) or "
+     "self.adt_client.syntax_check_via_activation(object_name, object_url)\n"),
+)
+
+
+def _s2_ayir(src):
+    """-> (docstring | None, çıkarılan B119 deyim dökümleri, docstring'siz + çıkarılmış gövde dökümü)."""
+    f = next(f for f in ast.walk(ast.parse(src)) if isinstance(f, ast.FunctionDef) and f.name == "syntax_check")
+    doc = ast.get_docstring(f)
+    govde = list(f.body)
+    if doc is not None:
+        govde = govde[1:]
+    cikan, kalan = [], []
+    for d in govde:
+        dd = ast.dump(d)
+        if dd in _B119_DOKUM and dd not in cikan:
+            cikan.append(dd)
+        else:
+            kalan.append(d)
+    f.body = kalan
+    return doc, cikan, ast.dump(f)
 
 
 def main() -> int:

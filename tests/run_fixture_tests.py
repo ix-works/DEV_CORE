@@ -985,6 +985,12 @@ OZEL_TESTLER = [
      "inspector A3: proje kok DISI okuma ayri 'bilgi' sinifi (junction ipucu YOK) · yol bileseni kiyasi (onek "
      "kardesi, '..', surucu, harf) · dosya adi kolu FP'si kalkti, ** sifir-dizin recall'u korundu; denetle "
      "proj kablolamasi; _glob_regex koke bagli desen + * derinligi (PR #465 Ö2); 15 vektor + 8 mutasyon"),
+    # 2026-11-29 B119: ADR 0005-A ad kapisi nesne YARATAN/YAZAN kutuphane katmaninda.
+    ("lib_ad_kapisi",
+     "lib create_*/_validate_object_name/lock_object/set_object_source/delete_object/FM/FUGR/typegroup + "
+     "SAPClient cıplak 3 metot + 6 cıplak-session betik (parti: tek kotu ad -> hicbir satir) ad kapisi TEK "
+     "kaynak push_ad_alani_hatasi; red -> SIFIR session olayi / istemci kurulmaz; URL->ad kahini "
+     "get_object_url gidis-donusu; yaratma akisi kilidi gecer (L11y); PR #466 kapisi: msag --verify-only --delete (B4vd) + bactivate/pbactivate aktive edilen BDEF (B6c/B6d/B6p) + lock_object_with_retry red yukselir (L14) + projeksiyon adi davranissal (B6p/B6n namespace `_I_`); aktivasyon da yazmadir (2026-11-30): lib activate_object + toplu faz (ioc) + syntax_check_via_activation + SAPClient activate_object/syntax_check + activate_object.py/syntax_check.py CLI + create_rap_service activate/activate_and_verify (L15-L17/S5-S7/B7-B8/R1-R2) + sozdizimi_sebep ad_kapisi (S7s); taban 09f8259 45/102; 50 mutasyon"),
 ]
 
 
@@ -2067,6 +2073,12 @@ HARITA: list[tuple[str, tuple[str, ...], str]] = [
     ("scripts/team_setup.py", ("O:ix_doctor_pyright_lsp",), "npm_clis pyright pini (T1/T2) + npm tam yol / baslatma hatasi (N1-N3)"),
     ("playbook/howto-cekirdek-guncelleme.md", ("O:ix_doctor_pyright_lsp",), "§5d pyright surum satiri (T2)"),
     ("scripts/inspector.py", ("O:inspector_a3_proje_disi",), "A3 proje ici/disi sinifi + eslesici"),
+    # B119: kutuphane katmani ad kapisi — sap_adt_lib satiri EKLENDI (b0_secim P3 34 -> 35 birlikte).
+    *[(y, ("O:lib_ad_kapisi",), "B119 ADR 0005-A ad kapisi (lib/SAPClient/cıplak-session betik)")
+      for y in ("scripts/sap_adt_lib.py", "scripts/object_types.py", "scripts/sap_client.py",
+                "scripts/populate_domains.py", "scripts/populate_tables.py", "scripts/populate_lock_objects.py",
+                "scripts/populate_message_class.py", "scripts/push_bo_atomic.py", "scripts/create_rap_service.py",
+                "scripts/utils/ad_politikasi.py", "scripts/activate_object.py", "scripts/syntax_check.py")],
 ]
 
 # Fixture DİZİNİNE dokunulduğunda o fixture koşar. Bölüm-1/OZEL adları dizin adıyla

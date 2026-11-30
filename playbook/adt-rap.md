@@ -607,11 +607,12 @@ namespace'li ad) sonuç "kapsam dışı" DEĞİL **ÖLÇÜLEMEDİ**dir
 > - **Namespace'li (`/<NS>/`) binding:** Z adlı kaydı namespace paketine almak (Z→NS paket
 >   değişikliği) reddedilir. Otomatik yol bilinmiyor (açık araştırma, #455 2. faz). Elle yol
 >   (Issue #455'te ölçüldü): unpublish → `/IWFND/MAINT_SERVICE`'te `/<NS>/` teknik ad + model + paket +
->   istek → TADIR/E071/`$metadata` ile doğrula. Ölçüm IWSG'yi `/<NS>/X_<VER>` adıyla arar.
+>   istek → TADIR/E071/`$metadata` ile doğrula. Yan etkiler: unpublish ile yeniden kayıt arasında servis 403 ile kapalı kalır; Z adlı IWSG/IWOM TADIR artığı `$TMP`'de kalır (ölçüm onu `bilgi`de artık olarak gösterir).
+>   Ölçüm IWSG'yi `/<NS>/X_<VER>` adıyla arar.
 >   Namespace'siz Z adı (Issue'daki tek gözlem) yalnız doğru kayıt yoksa hükme girer; varsa
 >   `bilgi`ye "artık" olarak düşer. IWOM adı türetilemez (emsal `…_MDL_<VER>_BE`), bu yüzden o eksen
 >   ÖLÇÜLEMEDİ döner.
-> - **ÖLÇÜLMEDİ:** unpublish sonrası kalan TADIR girdileri · OData V4 · bir yayının neden `$TMP`'ye
+> - **ÖLÇÜLMEDİ:** unpublish sonrası kalan Z adlı TADIR artığının temizlik yolu · OData V4 · bir yayının neden `$TMP`'ye
 >   düştüğü.
 
 **❌ DENENEN VE BAŞARISIZ:** srvb create sonrası direkt publish →

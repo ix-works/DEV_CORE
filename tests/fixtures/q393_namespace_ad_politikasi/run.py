@@ -274,6 +274,10 @@ def bolum_l(L, TL):
          and _red(c._validate_object_name, "/SCWM/T01", "Table"), "")
     proje(YAML_YOK)
     tc = TL.SAPADTClient.__new__(TL.SAPADTClient)
+    # B119 (lib_ad_kapisi): `_validate_object_name` namespace'siz adda artık müşteri kararını da
+    # verir ⇒ "cli" ekseninde beklenen = taban red VEYA tek kaynağın (push_ad_alani_hatasi) reddi.
+    # Bilinçli SIKILAŞTIRMA; obj/pkg eksenleri tabanla birebir kalır.
+    import object_types as _OT_B119
     fark = []
     for a in AD_KORPUS + ["/NSPC/CL_X", "$TMP", "ZSD001_CLC", "/NSPC/SD001"]:
         for t in ("class", "program"):
@@ -281,9 +285,11 @@ def bolum_l(L, TL):
                 fark.append(("obj", a, t))
         if _red(L.validate_package_name, a) != _red(TL.validate_package_name, a):
             fark.append(("pkg", a))
-        if _red(c._validate_object_name, a, "Table") != _red(tc._validate_object_name, a, "Table"):
+        _bek = (_red(tc._validate_object_name, a, "Table")
+                or _OT_B119.push_ad_alani_hatasi(a, None, root=L._explicit_working_dir) is not None)
+        if _red(c._validate_object_name, a, "Table") != _bek:
             fark.append(("cli", a))
-    ekle("L4 ⭐ KONTROL: yapilandirmasiz uc dogrulayici tabanla AYNI (kabul/red)", not fark, fark[:6])
+    ekle("L4 ⭐ KONTROL: yapilandirmasiz uc dogrulayici tabanla AYNI (kabul/red; cli = taban + B119 ad karari)", not fark, fark[:6])
 
 
 # ── F: fonksiyon grubu ──────────────────────────────────────────────────────

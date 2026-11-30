@@ -34,7 +34,7 @@ KULLANIM:
     python core/scripts/push_bo_atomic.py --transport <TRANSPORT> --activate-only \
       --bdef ZSD001_I_BOOKING= --ccimp ZCL_SD001_BOOKING=
 
-ÇIKIŞ KODLARI: 0=OK · 2=PUT başarısız (aktivasyon YAPILMADI) · 5=aktivasyon FAIL
+ÇIKIŞ KODLARI: 0=OK · 1=CSRF alınamadı / obje verilmedi · 2=PUT başarısız (aktivasyon YAPILMADI) ya da `[ABORT] <ad>: yol verilmedi` ya da ad kapısı reddi (ADR 0005-A, B119: hiçbir şey yazılmadı, istemci kurulmadı) ya da argparse kullanım hatası (ör. `--transport` yok) · 5=aktivasyon FAIL
 
 GEÇMİŞ (T6):
   2026-07-09'da proje `scripts/TempScripts/`'ten core'a terfi. Önceki sürüm donmuş eski
@@ -218,6 +218,16 @@ def main() -> int:
     ap.add_argument("--activate-only", action="store_true",
                     help="PUT atla, yalnız atomik aktivasyon (inactive toparlama)")
     a = ap.parse_args()
+
+    # ADR 0005-A parti ad kapısı (B119): istemci KURULMADAN tüm --ddls/--bdef/--ccimp adları; tek
+    # müşteri dışı ad ⇒ hiçbir PUT/aktivasyon yok (atomik betikte yarım parti zaten tutarsız pencere).
+    from object_types import parti_ad_kapisi
+    from sap_adt_lib import get_explicit_working_dir as _b119_kok
+    _tip = {"ddls": "cds", "bdef": "behaviordefinition", "class": "class"}
+    if not parti_ad_kapisi([(ad, _tip[k]) for k, pairs in (("ddls", a.ddls), ("bdef", a.bdef),
+                                                            ("class", a.ccimp))
+                            for ad, _ in _parse_pairs(pairs)], root=_b119_kok()):
+        return 2
 
     client = SAPADTClient()
     pusher = Pusher(client, a.transport)

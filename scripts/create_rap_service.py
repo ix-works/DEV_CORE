@@ -189,6 +189,13 @@ def publish_xml(binding):
 
 
 def activate(client, tok, name, obj_uri):
+    # ADR 0005-A ad kapısı (B119): aktivasyon yazmadır — istek GİTMEDEN (tek kaynak, activate_and_verify ile ortak).
+    from object_types import aktivasyon_ad_alani_hatasi
+    from sap_adt_lib import get_explicit_working_dir as _b119_kok
+    _ad_red = aktivasyon_ad_alani_hatasi(name, obj_uri, root=_b119_kok())
+    if _ad_red:
+        print(f"[BLOCK] {_ad_red}")
+        return False
     body = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<adtcore:objectReferences xmlns:adtcore="http://www.sap.com/adt/core">\n'
@@ -312,7 +319,17 @@ def activate_and_verify(client, tok, refs):
     """Çoklu obje aktivasyonu + ZORUNLU doğrulama. refs: [(uri, NAME), ...].
     activationExecuted!="true" VEYA type=E mesajı → RuntimeError (sahte 'OK' imkansiz).
     2026-06-11 dersi: POST 200 döndü ama activationExecuted=false → metadata eski kaldı.
-    Custom inline /activation POST yazma — BU helper'ı kullan (adt-rap §34-D)."""
+    Custom inline /activation POST yazma — BU helper'ı kullan (adt-rap §34-D).
+    ADR 0005-A ad kapısı (B119): parti İSTEK GİTMEDEN denetlenir; tek RED ⇒ hiçbir obje aktive
+    edilmez → RuntimeError (MCP `adt_activate` de bu helper'ı çağırır — onun guardrail'inin arkasında
+    ikinci katman)."""
+    from object_types import toplu_aktivasyon_ad_hatalari
+    from sap_adt_lib import get_explicit_working_dir as _b119_kok
+    _ad_red = toplu_aktivasyon_ad_hatalari(list(refs), root=_b119_kok())
+    if _ad_red:
+        print(f"[BLOCK] {_ad_red[0]}")
+        raise RuntimeError(f"AKTİVASYON YAPILMADI — parti YAZILMADI: {len(_ad_red)} ad müşteri ad "
+                           f"alanında değil (ADR 0005-A): {_ad_red[0]}")
     body = ('<?xml version="1.0" encoding="UTF-8"?>\n'
             '<adtcore:objectReferences xmlns:adtcore="http://www.sap.com/adt/core">\n'
             + "".join(f'  <adtcore:objectReference adtcore:uri="{u}" adtcore:name="{n.upper()}"/>\n'
@@ -623,10 +640,16 @@ def step_ccimp(client, tok, transport, ccimp_path):
     return True
 
 
+def _projeksiyon_bdef_adi(bdef_name):
+    """Interface BDEF adından projeksiyon BDEF adı (`_I_` → `_C_`). TEK tanım: `step_pbactivate`
+    bunu aktive eder, `main`'in ad kapısı (B119) bunu denetler — ikisi ayrışamaz."""
+    return bdef_name.upper().replace('_I_', '_C_')
+
+
 def step_pbactivate(client, tok):
     """Interface BDEF + Projection BDEF + behavior class BİRLİKTE aktive."""
     print("\n=== ACTIVATE interface+projection BDEF + class ===")
-    proj = BDEF_NAME.upper().replace('_I_', '_C_')
+    proj = _projeksiyon_bdef_adi(BDEF_NAME)
     refs = (
         f'  <adtcore:objectReference adtcore:uri="{BDEF_BASE}/{_adt_seg(BDEF_NAME)}" adtcore:name="{BDEF_NAME.upper()}"/>\n'
         f'  <adtcore:objectReference adtcore:uri="{BDEF_BASE}/{_adt_seg(proj)}" adtcore:name="{proj}"/>\n'
@@ -895,9 +918,11 @@ def _sql_liste(degerler):
 
 
 _NS_ELLE_YOL = (
-    "Namespace'li binding: Z adlı kaydı `%s` paketine almak (Z→NS paket değişikliği) reddedilir. "
-    "Otomatik yol bilinmiyor; elle yol (Issue #455'te ölçüldü): unpublish → /IWFND/MAINT_SERVICE'te "
-    "`%s` teknik ad + model + paket + istek → TADIR/E071/`$metadata` ile doğrula.")
+    "Namespace'li binding: Z adlı kaydı `%s` ile başlayan ürün paketine almak (Z→NS paket değişikliği) "
+    "reddedilir. Otomatik yol bilinmiyor; elle yol (Issue #455'te ölçüldü): unpublish → "
+    "/IWFND/MAINT_SERVICE'te `%s` teknik ad + model + paket + istek → TADIR/E071/`$metadata` ile "
+    "doğrula. Yan etkiler: unpublish ile yeniden kayıt arasında servis 403 ile kapalı kalır; Z adlı "
+    "IWSG/IWOM TADIR artığı `$TMP`'de kalır (bu ölçüm onu `bilgi`de artık olarak gösterir).")
 _IWOM_TURETILEMEZ = (
     "IWOM ÖLÇÜLEMEDİ: namespace'li binding'de model adı servis adından türetilemez (emsal "
     "`…_MDL_<VER>_BE`) — TADIR IWOM'u elle kontrol et.")
@@ -1156,6 +1181,29 @@ def main():
     if a.expose_extra:
         EXPOSE_EXTRA = [x.strip() for x in a.expose_extra.split(",")
                         if x.strip()]
+    # ADR 0005-A ad kapısı (B119): adımın YAZDIĞI / aktive ettiği nesne adları istemci KURULMADAN
+    # (tek kaynak object_types.push_ad_alani_hatasi). `all`'da biri RED ⇒ hiçbir adım koşmaz.
+    # Başvurulan CDS (`--expose-root`) okumadır, denetlenmez; okuma adımları (discover · types ·
+    # probe · verify) kapsam dışı. `e2e` OKUMA DEĞİLDİR: sabit Z varlık kümesine (`ZSD001_C_ORDER`)
+    # OData POST deep-create yapar — ad bayrakla değişmez (SRVB yalnız servis yolunu seçer) ⇒ kapıya
+    # girmez. `cdsactivate` dört SABİT Z adını aktive eder ⇒ aynı gerekçe.
+    _yazilan = {
+        "srvd": [(SRVD_NAME, "servicedefinition")], "bdef": [(BDEF_NAME, "behaviordefinition")],
+        "bclass": [(BCLASS_NAME, "class")], "ccimp": [(BCLASS_NAME, "class")],
+        # bactivate/pbactivate BDEF'i de aktive eder (aktivasyon da yazmadır; PR #466 kapısı F2)
+        "pbactivate": [(BDEF_NAME, "behaviordefinition"),
+                       (_projeksiyon_bdef_adi(BDEF_NAME), "behaviordefinition"), (BCLASS_NAME, "class")],
+        "bactivate": [(BDEF_NAME, "behaviordefinition"), (BCLASS_NAME, "class")],
+        "srvb": [(SRVB_NAME, "servicebinding")], "srvbactivate": [(SRVB_NAME, "servicebinding")],
+        "publish": [(SRVB_NAME, "servicebinding")],
+        "all": [(SRVD_NAME, "servicedefinition"), (BDEF_NAME, "behaviordefinition"),
+                (BCLASS_NAME, "class"), (SRVB_NAME, "servicebinding")],
+    }.get(a.step, [])
+    if _yazilan:
+        from object_types import parti_ad_kapisi
+        from sap_adt_lib import get_explicit_working_dir as _b119_kok
+        if not parti_ad_kapisi(_yazilan, root=_b119_kok()):
+            return 2
     c = SAPADTClient()
     tok = csrf(c)
     ok = True

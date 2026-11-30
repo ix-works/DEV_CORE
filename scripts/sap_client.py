@@ -282,6 +282,17 @@ def _hata_ayrintisi_ekle(result: Dict[str, Any], exc: BaseException, adt: Any = 
         pass
 
 
+def _aktivasyon_ad_reddi(object_name, object_url):
+    """ADR 0005-A aktivasyon ad kapısı (B119): `SAPClient.activate_object` · `syntax_check`.
+    Karar `object_types.aktivasyon_ad_alani_hatasi` (tek kaynak); red ⇒ `[BLOCK]` basılır, metin döner
+    (SAP'ye istek GİTMEZ — FUGR grup GET'i dahil). None = müşteri adı."""
+    from object_types import aktivasyon_ad_alani_hatasi  # lazy: tek kaynak
+    ad_red = aktivasyon_ad_alani_hatasi(object_name, object_url, root=get_explicit_working_dir())
+    if ad_red:
+        print(f"[BLOCK] {ad_red}")
+    return ad_red
+
+
 class SAPClient:
     """High-level SAP ABAP Development Client"""
 
@@ -1353,8 +1364,12 @@ class SAPClient:
             # Kaynak upload edildi (inactive), henuz aktive edilmedi. abaplint/run_review STATIK
             # katmani bazi KERNEL-derleme hatalarini yakalamaz (metot-param inline TABLE OF,
             # string-template escape, METHODS param sirasi, released-CDS alan adi, use-before-DATA...)
-            # — yalniz SAP kernel gorur. syntax_check = preaudit-activation (SE24 "Check" ile ayni
-            # kernel, non-destructive: lock/yazma yok) -> aktivasyondan ONCE yakalar. valid:False ->
+            # — yalniz SAP kernel gorur. syntax_check = AKTIVASYON UCU (preauditRequested=true; SE24
+            # "Check" ile ayni kernel), salt-okur checkrun DEGIL (checkrun_sozdizimi S1 bunu pinler).
+            # ⚠ önceki metin "non-destructive: lock/yazma yok" diyordu — YANLIŞTI (ölçüm 2026-07-31,
+            # inaktif 1→0): temiz inaktif sürüm bu çağrıda AKTİVE EDİLİR (aşağıdaki [4/4] aktivasyonu
+            # zaten yapacaktı); B119 ad kapısı bu yüzden SAPClient.syntax_check'te de vardır. Hatalı
+            # sürüm aktive edilmez -> valid:False ->
             # AKTIVE ETME (inactive source incelemede kalir, aktif surum etkilenmez). Kernel-check
             # kosulamazsa SOFT (aktivasyona devam; activate kendi hatasini verir).
             # KAPSAM: yalniz self-contained source-based OO (class/interface) — bunlarda preaudit
@@ -2111,31 +2126,41 @@ class SAPClient:
 
     def syntax_check(self, object_name: str, object_type: str = 'class') -> Dict[str, Any]:
         """
-        Check syntax of ABAP code without activating.
+        Syntax check through the SAP ADT activation endpoint -- NOT read-only.
 
-        Uses the SAP ADT activation endpoint in pre-audit mode, which performs
-        syntax check without actually activating the object.
+        Aktivasyon ucu (preauditRequested=true) temiz inaktif sürümü AKTİVE EDER; hatalı sürümde
+        hiçbir şey aktive edilmez ve hatalar döner (sap_adt_lib.syntax_check_via_activation).
+        ⚠ Önceki metin "without activating" / "without actually activating the object" diyordu —
+        YANLIŞTI (ölçüm 2026-07-31, inaktif 1→0). Bu çağrı YAZMADIR: ADR 0005-A ad kapısı (B119)
+        müşteri dışı adda istek göndermez ve {'valid': None, 'ad_kapisi': True,
+        'sozdizimi_sebep': 'ad_kapisi'} döner (ÖLÇÜLMEDİ — "sözdizimi hatası" değil).
 
         Args:
             object_name: Name of the object
             object_type: Type of object
 
         Returns:
-            Dict with 'valid' (bool), 'errors' (list), 'warnings' (list)
+            Dict with 'valid' (True / False / None = not measured), 'errors' (list),
+            'warnings' (list)
 
         Note:
-            Unlike the old syntax_check which required a local file, this method
-            checks the syntax of the object as it exists in SAP's inactive version.
-            If you want to check source before pushing, first push it (without activating)
-            then run this check.
+            Checks the object's pending INACTIVE version in SAP (no local file). To check
+            source first push it inactive; a clean result activates that version.
         """
         object_url = get_object_url(object_name, object_type)
         type_desc = get_type_description(object_type)
+        # B119: aktivasyon ucu temiz inaktif sürümü AKTİVE EDER ⇒ yazmadır. Red = ÖLÇÜLMEDİ (valid None),
+        # "sözdizimi hatası" (valid False) DEĞİL.
+        ad_red = _aktivasyon_ad_reddi(object_name, object_url)
+        if ad_red:
+            return {'valid': None, 'errors': [], 'warnings': [], 'error': ad_red, 'ad_kapisi': True,
+                    'sozdizimi_sebep': 'ad_kapisi'}
 
         print(f"Checking syntax: {object_name} ({type_desc})")
 
         try:
-            # Use activation pre-audit to check syntax without activating
+            # Aktivasyon ucu: temiz inaktif sürüm AKTİVE EDİLİR (önceki yorum "without activating"
+            # diyordu — YANLIŞTI, ölçüm 2026-07-31, inaktif 1→0).
             result = self.adt_client.syntax_check_via_activation(object_name, object_url)
 
             if result.get('valid') is None:
@@ -2396,6 +2421,8 @@ class SAPClient:
             object_url = get_fugr_include_url(group, object_name)   # grup yoksa ValueError
             type_desc = 'Function Group Include (FUGR/I)'
             object_name = object_name.upper()
+            if _aktivasyon_ad_reddi(object_name, object_url):   # B119: grup GET'inden de ÖNCE
+                return False
             # Q383 bug-gate F1: grup KANITI aktivasyondan ONCE (programs/includes tek FUGR/* contextRef:
             # FUGR/I ana program · namespace'li grupta FUGR/F grup — Q393; ⚠ onceki metin containerRef diyordu, YANLISTI: SAP URL grubunu yansitir, olcum 2026-11-08);
             # yanlis grubun iki fazli aktivasyonu baska grubun inaktiflerini toplar -> fail-closed.
@@ -2407,6 +2434,8 @@ class SAPClient:
         else:
             object_url = get_object_url(object_name, object_type)
             type_desc = get_type_description(object_type)
+            if _aktivasyon_ad_reddi(object_name, object_url):   # B119: aktivasyon yazmadır
+                return False
 
         print(f"\nActivating {type_desc}: {object_name}")
 
@@ -3092,6 +3121,13 @@ class SAPClient:
             client.create_table_type('ZSD000_TT_IDS', 'ZSD000_E_TEST_ID',
                                     'Table of IDs', 'ZSD000', transport='NPLK900003')
         """
+        # ADR 0005-A ad kapısı (B119): bu metot lib'e delege ETMEZ (çıplak session.post) ⇒
+        # kapı burada; karar tek kaynakta (`push_ad_alani_hatasi`), red ⇒ SAP'ye istek YOK.
+        from object_types import push_ad_alani_hatasi  # lazy: tek kaynak
+        ad_red = push_ad_alani_hatasi(name, 'tabletype', root=get_explicit_working_dir())
+        if ad_red:
+            print(f"[BLOCK] {ad_red}")
+            return False
         print(f"\n{'=' * 70}")
         print(f"  Creating Table Type: {name}")
         print(f"{'=' * 70}")
@@ -3175,6 +3211,13 @@ class SAPClient:
         Example:
             client.create_message_class('ZSD000_MSG', 'ZSD000 Messages', 'ZSD000', transport='NPLK900003')
         """
+        # ADR 0005-A ad kapısı (B119): bu metot lib'e delege ETMEZ (çıplak session.post) ⇒
+        # kapı burada; karar tek kaynakta (`push_ad_alani_hatasi`), red ⇒ SAP'ye istek YOK.
+        from object_types import push_ad_alani_hatasi  # lazy: tek kaynak
+        ad_red = push_ad_alani_hatasi(name, 'messageclass', root=get_explicit_working_dir())
+        if ad_red:
+            print(f"[BLOCK] {ad_red}")
+            return False
         print(f"\n{'=' * 70}")
         print(f"  Creating Message Class: {name}")
         print(f"{'=' * 70}")
@@ -3256,6 +3299,13 @@ class SAPClient:
                                      lock_fields=['CUSTOMER_ID'],
                                      transport='NPLK900003')
         """
+        # ADR 0005-A ad kapısı (B119): bu metot lib'e delege ETMEZ (çıplak session.post) ⇒
+        # kapı burada; karar tek kaynakta (`push_ad_alani_hatasi`), red ⇒ SAP'ye istek YOK.
+        from object_types import push_ad_alani_hatasi  # lazy: tek kaynak
+        ad_red = push_ad_alani_hatasi(name, 'lock', root=get_explicit_working_dir())
+        if ad_red:
+            print(f"[BLOCK] {ad_red}")
+            return False
         print(f"\n{'=' * 70}")
         print(f"  Creating Lock Object: {name}")
         print(f"{'=' * 70}")

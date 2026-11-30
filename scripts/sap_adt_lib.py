@@ -869,6 +869,16 @@ def validate_object_name(name, object_type='class'):
             "letters, numbers, and underscores"
         )
 
+    # Check for customer namespace — TEK KAYNAK (B119): eskiden burada ayrı bir
+    # `startswith(('Z', 'Y'))` kopyası vardı; karar artık `ad_politikasi.musteri_adi_mi`.
+    # Üretimde çağıranı yok (rg -L --no-ignore, 2026-11-29); fixture'lar (ad_kabul_tam_dize
+    # L1 · q393 L1/L4) API'yi ölçer ⇒ kaldırılmadı, karar kopyası söküldü. Sınıf kuralından ÖNCE:
+    # eski sırada `_CL_` içeren HER ad (`SAP_CL_X`) müşteri kontrolüne varmadan `return True` alıyordu.
+    if not _ap.musteri_adi_mi(name_upper, root=_explicit_working_dir):
+        raise SAPValidationError(
+            f"Object name '{name}' must start with Z or Y (customer namespace)"
+        )
+
     # Class names should follow ZCL_/YCL_ or {PACKAGE}_CL_ naming
     if object_type and object_type.lower() == 'class':
         if name_upper.startswith(('ZCL_', 'YCL_')) or '_CL_' in name_upper:
@@ -878,13 +888,48 @@ def validate_object_name(name, object_type='class'):
                 f"Class name '{name}' must use ZCL_/YCL_ or *_CL_ prefix"
             )
 
-    # Check for customer namespace (Z or Y prefix)
-    if not name_upper.startswith(('Z', 'Y')):
-        raise SAPValidationError(
-            f"Object name '{name}' must start with Z or Y (customer namespace)"
-        )
-
     return True
+
+
+def _ad_kapisi(name, object_type=None):
+    """ADR 0005-A lib ad kapısı (B119): müşteri adı değilse SAPValidationError — SAP'ye istek YOK.
+
+    Karar TEK kaynakta: `object_types.push_ad_alani_hatasi` (→ `ad_politikasi.musteri_adi_mi`;
+    Z/Y ya da bildirilmiş `/<NS>/`, include'da L-grup istisnası). Çağıranlar ağ isteğinden
+    (CSRF dahil) ve sorumlu çözümünden ÖNCE çağırır: `create_object` · `create_dataelement` ·
+    `create_type_group` · `create_function_group` · `create_function_module` ·
+    `set_function_module_source` · `push_class_include` · `_validate_object_name` (8 create_*).
+    """
+    from object_types import push_ad_alani_hatasi  # lazy: object_types deseni
+    hata = push_ad_alani_hatasi(name, object_type, root=_explicit_working_dir)
+    if hata:
+        raise SAPValidationError(hata, field='name', value=name)
+
+
+def _url_ad_kapisi(object_url):
+    """ADR 0005-A URL ad kapısı (B119): `lock_object` · `set_object_source` · `delete_object`.
+
+    Değiştirme ailesinin EN ALT ortak noktası: mevcut nesneye her yazma kilitle başlar, PUT ve
+    DELETE kilit tutamacıyla gider. URL'den ad `object_types.yazma_url_adlari` ile çözülür;
+    çözülemezse RED. Varlık sorgusu YAPMAZ (yaratma akışındaki kilit yanlış RED almaz).
+    """
+    from object_types import url_ad_alani_hatasi  # lazy: object_types deseni
+    hata = url_ad_alani_hatasi(object_url, root=_explicit_working_dir)
+    if hata:
+        raise SAPValidationError(hata, field='object_url', value=object_url)
+
+
+def _aktivasyon_kapisi(refs, *, ad_da=True):
+    """ADR 0005-A aktivasyon ad kapısı (B119, kullanıcı kararı 2026-11-30: aktivasyon da yazmadır).
+
+    `refs` = `[(uri, ad), ...]`; karar `object_types.aktivasyon_ad_alani_hatasi` (tek kaynak).
+    Parti kuralı: tek RED ⇒ hiçbir nesne aktive edilmez (istek gitmeden SAPValidationError).
+    """
+    from object_types import toplu_aktivasyon_ad_hatalari  # lazy: object_types deseni
+    hatalar = toplu_aktivasyon_ad_hatalari(refs, ad_da=ad_da, root=_explicit_working_dir)
+    if hatalar:
+        ek = f" (+{len(hatalar) - 1} ad daha; parti AKTIVE EDILMEDI)" if len(hatalar) > 1 else ""
+        raise SAPValidationError(hatalar[0] + ek, field='name', value=[a for _, a in refs])
 
 
 def validate_package_name(package):
@@ -3050,6 +3095,8 @@ class SAPADTClient:
 
         Updated to match abap-adt-api pattern: lockHandle is passed as query parameter.
         """
+        # ADR 0005-A ad kapısı (B119) — URL'deki ad müşteri değilse SAP'ye istek GİTMEZ (`_url_ad_kapisi`).
+        _url_ad_kapisi(object_url)
         # Ensure /source/main suffix
         if not object_url.endswith('/source/main'):
             object_url = object_url.rstrip('/') + '/source/main'
@@ -3731,6 +3778,8 @@ class SAPADTClient:
         Returns:
             Lock handle string, or 'NO_LOCK_SUPPORT' if locks not available
         """
+        # ADR 0005-A ad kapısı (B119) — URL'deki ad müşteri değilse SAP'ye istek GİTMEZ (`_url_ad_kapisi`).
+        _url_ad_kapisi(object_url)
         if self.debug_enabled:
             self._debug(f"[DEBUG] lock_object - URL: {object_url}, access_mode: {access_mode}")
 
@@ -4371,6 +4420,8 @@ class SAPADTClient:
             SAPADTError: varlık çözülemedi · POST/PUT reddedildi · readback UYUŞMADI
                 (56-baytlık iskelet vakası dahil — sessiz sahte-yeşil burada ölür).
         """
+        # ADR 0005-A ad kapısı (B119) — ağ isteğinden ÖNCE; karar tek kaynakta (`_ad_kapisi`).
+        _ad_kapisi(class_name, 'class')
         from object_types import (CLASS_INCLUDE_TYPES, get_class_include_url,
                                   normalize_class_include)
 
@@ -4501,6 +4552,8 @@ class SAPADTClient:
             lock_handle if successful
 
         Raises:
+            SAPValidationError: ADR 0005-A ad kapısı (B119) — ilk denemede, yeniden denenmez,
+                SAP'ye istek gitmez.
             Exception with details if lock fails after all retries
         """
     
@@ -4509,6 +4562,10 @@ class SAPADTClient:
         for attempt in range(max_retries):
             try:
                 return self.lock_object(object_url, access_mode, transport=transport, allow_no_transport=allow_no_transport)
+            except SAPValidationError:
+                # ADR 0005-A ad kapısı reddi (B119) geçici hata DEĞİL: yeniden deneme / CSRF tazeleme /
+                # kilit sorgusu ağ isteği atar ⇒ doğrudan yükselt (PR #466 kapısı Ö2).
+                raise
             except Exception as e:
                 last_error = e
                 error_text = str(e)
@@ -4606,11 +4663,15 @@ class SAPADTClient:
             generation-only body, flagless body, inactiveObjects list. None is NOT
             "valid" and NOT "syntax errors" -- it means "not measured".
         """
+        # ADR 0005-A ad kapısı (B119): bu çağrı temiz inaktif sürümü AKTİVE EDER (yukarıda) ⇒ yazmadır.
+        _aktivasyon_kapisi([(object_url, object_name)])
         # Determine object type from URL
         object_type = self._extract_object_type(object_url)
         parent_uri = self._extract_parent_uri(object_url)
 
-        # Build activation request for pre-audit (syntax check only)
+        # Build activation request (preauditRequested=true, but the server does NOT honour it as
+        # check-only: a clean inactive version IS ACTIVATED). Earlier comment said "syntax check
+        # only" -- that was WRONG (measured 2026-07-31, inactive 1->0; B119 gate-4).
         activation_body = f'''<?xml version="1.0" encoding="UTF-8"?>
 <adtcore:objectReferences xmlns:adtcore="http://www.sap.com/adt/core">
   <adtcore:objectReference adtcore:uri="{object_url}" adtcore:type="{object_type}" adtcore:name="{object_name}" adtcore:parentUri="{parent_uri}"/>
@@ -4967,7 +5028,14 @@ class SAPADTClient:
         Returns:
             dict with 'success' (bool), 'errors' (list), 'warnings' (list), 'response' (str),
             'aktivasyon_hukmu' (True|False|None), 'aktivasyon_dogrulama' (varsa)
+
+        Raises:
+            SAPValidationError: ADR 0005-A ad kapısı (B119) — nesne müşteri ad alanında değil;
+                SAP'ye istek gitmez. Toplu fazda SAP'nin döndürdüğü alt nesnelerden biri müşteri
+                ad alanında değilse toplu faz da durur (`_activate_object_iki_faz`).
         """
+        # ADR 0005-A ad kapısı (B119): aktivasyon yazmadır — istek GİTMEDEN, ad + URL tek kaynaktan.
+        _aktivasyon_kapisi([(object_url, object_name)])
         sonuc = self._activate_object_iki_faz(object_name, object_url, object_type=object_type)
         return self._aktivasyon_hukmunu_kesinlestir(sonuc, object_name, object_url)
 
@@ -5185,6 +5253,10 @@ class SAPADTClient:
             f'{batch}'
             f'</adtcore:objectReferences>'
         )
+        # ADR 0005-A ad kapısı (B119), TOPLU faz: referanslar SAP'nin inaktif listesinden gelir ⇒
+        # her URI denetlenir (`name` alt nesne adı olabilir ⇒ ad_da=False); tek RED ⇒ toplu faz
+        # GİTMEZ (parti kuralı). Faz 1 yalnız müşteri tohumuyla koştu (activate_object kapısı).
+        _aktivasyon_kapisi([(a['uri'], a['name']) for a in ref_attrs], ad_da=False)
 
         r2 = self._request_with_csrf_retry(
             'post', f"{self.url}/sap/bc/adt/activation",
@@ -5513,6 +5585,8 @@ class SAPADTClient:
         Note: Automatically retries with different namespaces/media types based on error responses.
         Different SAP versions may require different combinations.
         """
+        # ADR 0005-A ad kapısı (B119) — ağ isteğinden ÖNCE; karar tek kaynakta (`_ad_kapisi`). PROG/I = include (L-grup istisnası).
+        _ad_kapisi(name, 'include' if str(obj_type or '').upper().startswith('PROG/I') else None)
 
 
         # adtcore:responsible + description öznitelik değeridir → `attr_escape` (Issue #339).
@@ -6185,6 +6259,8 @@ class SAPADTClient:
         parameter (mirroring `unlock_object()`). Try the query-param approach first,
         then fall back to the header-based variants for older SAP releases.
         """
+        # ADR 0005-A ad kapısı (B119) — URL'deki ad müşteri değilse SAP'ye istek GİTMEZ (`_url_ad_kapisi`).
+        _url_ad_kapisi(object_url)
         from urllib.parse import quote
 
         if self.debug_enabled:
@@ -6330,6 +6406,8 @@ class SAPADTClient:
         Returns:
             dict with success status and object URL
         """
+        # ADR 0005-A ad kapısı (B119) — ağ isteğinden ÖNCE; karar tek kaynakta (`_ad_kapisi`).
+        _ad_kapisi(name, 'dataelement')
         # Öznitelikler `attr_escape`, eleman metinleri `xml_escape` (Issue #339): `&`/`<`/`"`
         # içeren açıklama ya da etiket gövdeyi iyi biçimli olmaktan çıkarıyordu.
         from xml.sax.saxutils import escape as _xe
@@ -6456,6 +6534,8 @@ class SAPADTClient:
                 ad alanı kararı (ADR 0005-A) YALNIZ yaratılan nesneye uygulanır; başvuruda yalnız
                 BİÇİM denetlenir. Eski kod `/SCWM/S_X` gibi SAP namespace'li standart yapıyı
                 reddediyor, namespace'siz standart yapıyı (`BAPIRET2`) kabul ediyordu (tutarsız).
+                B119 (2026-11-29): `referans=False` iken namespace'siz adda da müşteri kararı
+                (`_ad_kapisi`) — eskiden yalnız biçim denetleniyordu (`MARA` geçiyordu).
 
         Raises:
             SAPValidationError: If name is invalid
@@ -6504,6 +6584,10 @@ class SAPADTClient:
                 field='name',
                 value=name
             )
+        # B119: namespace'siz YARATILAN adda da müşteri kararı (eskiden yalnız biçim — `MARA`,
+        # `BAPIRET2` geçiyordu). Başvuru (`referans=True`, G6) okuma niteliğindedir: yalnız biçim.
+        if not referans:
+            _ad_kapisi(name)
 
     def _validate_package_name(self, package_name):
         """Validate package name exists and is properly formatted
@@ -7486,6 +7570,8 @@ constants:
 '''
             create_type_group('ZSD000_TYPES', types_consts, 'ZSD000 Type Definitions', 'ZSD000', 'NPLK900002')
         """
+        # ADR 0005-A ad kapısı (B119) — ağ isteğinden ÖNCE; karar tek kaynakta (`_ad_kapisi`).
+        _ad_kapisi(name)
         if not transport:
             raise ValueError("Transport request is required for type group creation")
 
@@ -7593,6 +7679,8 @@ constants:
         Example:
             create_function_group('ZSD000_FG_CUSTOMER', 'Customer Function Modules', 'ZSD000', 'TRXXXXXX')
         """
+        # ADR 0005-A ad kapısı (B119) — ağ isteğinden ÖNCE; karar tek kaynakta (`_ad_kapisi`).
+        _ad_kapisi(name, 'functiongroup')
         if not transport:
             raise ValueError("Transport request is required for function group creation")
 
@@ -7675,6 +7763,9 @@ constants:
         Returns:
             dict with success status and object URL
         """
+        # ADR 0005-A ad kapısı (B119) — ağ isteğinden ÖNCE; karar tek kaynakta (`_ad_kapisi`). FM VE grubu: standart gruba FM eklemek de standart nesne değişikliğidir.
+        _ad_kapisi(function_group, 'functiongroup')
+        _ad_kapisi(name, 'function')
         if not transport:
             raise ValueError("Transport request is required for function module creation")
 
@@ -7768,6 +7859,9 @@ constants:
         Returns:
             dict with success status, object_url and (if activated) activation result
         """
+        # ADR 0005-A ad kapısı (B119) — ağ isteğinden ÖNCE; karar tek kaynakta (`_ad_kapisi`). FM VE grubu (kilit bu metotta ham POST ile alınır, lock_object'e uğramaz).
+        _ad_kapisi(function_group, 'functiongroup')
+        _ad_kapisi(name, 'function')
         fg = _adt_seg(function_group)
         fm = _adt_seg(name)
         fm_url = f'/sap/bc/adt/functions/groups/{fg}/fmodules/{fm}'
