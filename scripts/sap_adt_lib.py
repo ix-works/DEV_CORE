@@ -4669,7 +4669,9 @@ class SAPADTClient:
         object_type = self._extract_object_type(object_url)
         parent_uri = self._extract_parent_uri(object_url)
 
-        # Build activation request for pre-audit (syntax check only)
+        # Build activation request (preauditRequested=true, but the server does NOT honour it as
+        # check-only: a clean inactive version IS ACTIVATED). Earlier comment said "syntax check
+        # only" -- that was WRONG (measured 2026-07-31, inactive 1->0; B119 gate-4).
         activation_body = f'''<?xml version="1.0" encoding="UTF-8"?>
 <adtcore:objectReferences xmlns:adtcore="http://www.sap.com/adt/core">
   <adtcore:objectReference adtcore:uri="{object_url}" adtcore:type="{object_type}" adtcore:name="{object_name}" adtcore:parentUri="{parent_uri}"/>
