@@ -10,35 +10,58 @@ FIX: `create_rap_service.hub_kaydi_olc` (TEK KAYNAK; atom `_hub_kaydi_olc` ince 
 başarılıysa TADIR + E071'i salt okur SELECT ile ölçer → `tasinabilir | uyari | olculemedi`.
 Uyarı `ok`'u DÜŞÜRMEZ (`hub_kaydi_notice` / CLI `[UYARI]`).
 
-Namespace'li binding (PR #464 bug kapısı): birincil `/<NS>/X_<VER>` bulunursa hüküm yalnız ondan;
-Z adlı artık (`X_<VER>`, Issue #455 tek tüketici gözlemi) `bilgi`ye düşer. IWOM adı türetilemez
-(emsal `…_MDL_<VER>_BE`, IWSG+_BE DEĞİL) ⇒ o eksen ÖLÇÜLEMEDİ, tahmin YOK (H8/H8b/H8c).
+Namespace'li binding (PR #464 bug kapısı) — SRH→SRG zinciri BOŞKEN geçerli eski yol: birincil
+`/<NS>/X_<VER>` bulunursa hüküm yalnız ondan; Z adlı artık (`X_<VER>`, bildirimde gözlendi, B121
+ölçümünde yeniden üretilemedi) `bilgi`ye düşer. IWOM adı türetilemez (emsal `…_MDL_<VER>_BE`,
+IWSG+_BE DEĞİL) ⇒ o eksen ÖLÇÜLEMEDİ, tahmin YOK (H8/H8b/H8c).
+B121 (#455 2. faz): IWSG/IWOM adı `/IWFND/I_MED_SRH` → `/IWFND/I_MED_SRG` zincirinden OKUNUR (Z1–Z13,
+C4): zincir kaydı varsa okunan HER ad zorunlu (çok aktif model), `IS_ACTIVE='I'` model hükme girmez,
+boş/bilinmeyen `IS_ACTIVE` SIKI yönde zorunlu, hepsi `I` ise hepsi zorunlu (domain A/I, canlı ölçüm; Z13), eksik model
+ÖLÇÜLEMEDİ ve notice yalnız bulunamayan adı yazar (Z12), sürüm SRH `SERVICE_VERSION`
+kolonundan süzülür (boşsa `_<VER>` eki), okunan ad da SQL süzgecinden geçer; zincir okunamaz/boşsa eski
+yol aynen — `ad_kaynagi` `turetildi_bos` / `turetildi_okunamadi` ayrı, ad reddi `ad_gecersiz`.
 
 ⛔ KONTROL satırları SİLİNMEZ: H2 (sağlıklı servis + OA2S `$TMP` → uyarı YOK — korpusta OA2S 30/30
-`$TMP`) · H8b (Issue'nun ölçtüğü biçim: doğru kayıt paketli + Z artığı `$TMP` → uyari DEĞİL,
-bilinçli `olculemedi`) · A2 · A4 (hub ölçümü düşse de yayın `ok`'u değişmez) · C2.
+`$TMP`) · H8b (Issue'nun ölçtüğü biçim zincirsiz: doğru kayıt paketli + Z artığı `$TMP` → uyari DEĞİL,
+bilinçli `olculemedi`) · Z1 (zincir türetilenle aynı adı verince hüküm aynı) · Z7 (zincir tablosu
+okunamazsa eski yol: Z sağlıklı servis yine `tasinabilir`) · A2 · A4 (hub ölçümü düşse de yayın `ok`'u
+değişmez) · C2.
 
 Sahte istemci veritabanını taklit eder: sorgunun `OBJECT IN (...)` + `OBJ_NAME IN (...)` literallerini
-okuyup tablo satırlarını SÜZER (SQL'in kendisi gibi); hükmü TAŞIMAZ. Dosya yazmaz, yol üretmez.
+(SRH: `OBJECT_NAME = '...'`, SRG: `SRV_IDENTIFIER IN (...)`) okuyup tablo satırlarını SÜZER (SQL'in
+kendisi gibi); hükmü TAŞIMAZ. Dosya yazmaz, yol üretmez.
 
-KOŞUM:   python tests/fixtures/publish_hub_kaydi/run.py                 (22/22, exit 0)
+KOŞUM:   python tests/fixtures/publish_hub_kaydi/run.py                 (36/36, exit 0)
 MUTASYON (reddedilen tasarım kaynağa METİN olarak enjekte edilir; gerçek dosya DEĞİŞMEZ).
 CORE-07: düşen küme `_BEKLENEN_DUSEN` ile EŞİTLİKLE kıyaslanır — exit 1 beklenen kümeyle düştü ·
 2 SAPMA · 3 KURULAMADI (çapa tam 1 kez değil / mutant derlenmedi):
-  --mutasyon-oa2s        OA2S hükme girer                          -> H2/A2/C2
+  --mutasyon-oa2s        OA2S hükme girer                          -> H2/A2/C2/C4/Z1/Z3/Z6/Z7/Z10
   --mutasyon-istek       E071 bakılmaz                             -> H1/H3
-  --mutasyon-yerel       `$` paket bakılmaz                        -> H1/H4/A1
-  --mutasyon-yok-basari  bulunamayan/türetilemeyen = taşınabilir   -> H5/H7/H8b/H8c
-  --mutasyon-ns          namespace'siz aday ad yok                 -> H8/H8b
+  --mutasyon-yerel       `$` paket bakılmaz                        -> H1/H4/A1/Z5/Z11/Z13
+  --mutasyon-yok-basari  bulunamayan/türetilemeyen = taşınabilir   -> H5/H7/H8b/H8c/Z12
+  --mutasyon-ns          namespace'siz aday ad yok                 -> H8/H8b/Z3
   --mutasyon-ns-iwom     namespace'li IWOM = IWSG+_BE tahmini      -> H8/H8b/H8c
   --mutasyon-artik       birincil bulunsa da artık hükme girer     -> H8b
-  --mutasyon-ns-yol      namespace uyarısında elle yol yok         -> H8
+  --mutasyon-ns-yol      namespace uyarısında elle yol yok         -> H8/Z4
   --mutasyon-ayristirma  kolonsuz+sayısız gövde = boş sonuç        -> H10
-  --mutasyon-ad          ad süzgeci yok (tırnak SQL'e girer)       -> H12
-  --mutasyon-cli         CLI ölçmez                                -> C1/C2
+  --mutasyon-ad          ad süzgeci yok (tırnak SQL'e girer)       -> H12/Z9
+  --mutasyon-cli         CLI ölçmez                                -> C1/C2/C4
   --mutasyon-basarisiz   yayın başarısızken de ölçer               -> C3
   --mutasyon-atom        atom ölçmez                               -> A1/A2/A4/A6
   --mutasyon-atom-stdout atom ölçümü stdout'u yakalamaz            -> A6
+  --mutasyon-z-yol       Z uyarısında SE03 elle yol yok            -> H1
+  --mutasyon-tmp-tasarim `$TMP` = SAP tasarımı gerekçesi yok       -> H1/Z4
+  --mutasyon-zincir-yok  zincir OKUNMAZ, ad türetilir (eski tasarım) -> H13/Z1/Z2/Z3/Z4/Z5/Z7/Z9/Z10/Z11/Z12/Z13/C4
+  --mutasyon-zorunlu     okunan adlarda yalnız ilki hükme girer    -> Z5/Z11/Z12
+  --mutasyon-aktif       1. tur süzgeci `IS_ACTIVE == "X"` (canlıda hiç X yok) -> Z6
+  --mutasyon-aktif-sikilik yalnız `A` zorunlu, boş değer düşer      -> Z11
+  --mutasyon-srh-surum   SRH sürüm süzgeci yok                     -> Z8
+  --mutasyon-surum-ek    sürüm kolondan değil ad ekinden           -> Z8/Z10
+  --mutasyon-kaynak-ayrimi okunamadı = boş (ad_kaynagi ayrımı yok) -> Z7/Z9
+  --mutasyon-kayip      zorunlu kümede biri bulunduysa yeter     -> Z12
+  --mutasyon-hepsi-pasif hepsi `I` ise hiçbiri zorunlu değil     -> Z13
+  --mutasyon-zincir-ad   SRH/SRG'den okunan ad süzülmez            -> Z9
+  --mutasyon-zincir-dusus zincir okunamazsa eski yol yerine ÖLÇÜLEMEDİ -> H10/Z7/Z9
 Koşucu: tests/run_fixture_tests.py (OZEL_TESTLER)
 """
 from __future__ import annotations
@@ -83,8 +106,34 @@ MUTASYONLAR = {
     "--mutasyon-ns-iwom": (CRS_YOL, [('    iwom = [] if ns else [iwsg[0] + "_BE"]',
                                       '    iwom = [a + "_BE" for a in iwsg]')]),
     "--mutasyon-artik": (CRS_YOL, [("        hukme = birincil or bulunan ", "        hukme = bulunan ")]),
-    "--mutasyon-ns-yol": (CRS_YOL, [('        out["notice"] += (_NS_ELLE_YOL % (ns, ns) if ns else',
-                                     '        out["notice"] += ("" if ns else')]),
+    "--mutasyon-ns-yol": (CRS_YOL, [('        out["notice"] += (_NS_ELLE_YOL % ns if ns else _Z_ELLE_YOL)',
+                                     '        out["notice"] += ("" if ns else _Z_ELLE_YOL)')]),
+    # ── B121 (#455 2. faz): SRH → SRG zinciri ──
+    "--mutasyon-z-yol": (CRS_YOL, [('        out["notice"] += (_NS_ELLE_YOL % ns if ns else _Z_ELLE_YOL)',
+                                    '        out["notice"] += (_NS_ELLE_YOL % ns if ns else "")')]),
+    "--mutasyon-tmp-tasarim": (CRS_YOL, [("            out[\"notice\"] += _HUB_TMP_TASARIM\n",
+                                          "            out[\"notice\"] += \"\"\n")]),
+    "--mutasyon-zincir-yok": (CRS_YOL, [("        zincir = hub_zinciri_oku(adt, srvb, version)\n",
+                                         "        zincir = {\"IWSG\": [], \"IWOM\": []}\n")]),
+    "--mutasyon-zorunlu": (CRS_YOL, [("        if tur in zorunlu:", "        if False:")]),
+    # aktif: 1. tur kodunun `IS_ACTIVE == "X"` süzgeci (canlı değer kümesi A/I ⇒ hiç çalışmaz)
+    "--mutasyon-aktif": (CRS_YOL, [(" not in _SRG_PASIF] or ilgili", " == \"X\"] or ilgili")]),
+    "--mutasyon-aktif-sikilik": (CRS_YOL, [(" not in _SRG_PASIF] or ilgili", " == \"A\"] or ilgili")]),
+    "--mutasyon-srh-surum": (CRS_YOL, [(" and _srh_surumu_uyar(s, ver)})", "})")]),
+    "--mutasyon-surum-ek": (CRS_YOL, [("    if sv:\n        return sv.isdigit()",
+                                       "    if False:\n        return sv.isdigit()")]),
+    "--mutasyon-kaynak-ayrimi": (CRS_YOL, [("        kaynak = \"turetildi_okunamadi\"\n",
+                                            "        kaynak = \"turetildi_bos\"\n")]),
+    # kapı-2 F2: zorunlu kümede "bir tanesi bulunduysa yeter" (kapının yeniden üretimi)
+    "--mutasyon-kayip": (CRS_YOL, [("            kayip = sorted(set(zorunlu[tur]) - {s.get(\"OBJ_NAME\") for s in hukme})",
+                                    "            kayip = [] if hukme else [tur]")]),
+    # kapı-2 F3: "hepsi I ise hepsi zorunlu" dalı yok
+    "--mutasyon-hepsi-pasif": (CRS_YOL, [(" not in _SRG_PASIF] or ilgili", " not in _SRG_PASIF]")]),
+    "--mutasyon-zincir-ad": (CRS_YOL, [("    if not _HUB_AD_RE.match(a):\n        raise ValueError(\"SRH/SRG",
+                                        "    if False:\n        raise ValueError(\"SRH/SRG")]),
+    "--mutasyon-zincir-dusus": (CRS_YOL, [("        notu = (\"SRH→SRG zinciri OKUNAMADI",
+                                           "        return {\"hukum\": \"olculemedi\", \"nesneler\": [], \"bilgi\": []}\n"
+                                           "        notu = (\"SRH→SRG zinciri OKUNAMADI")]),
     "--mutasyon-ayristirma": (CRS_YOL, [('        if toplam is not None and (toplam.text or "").strip() == "0":\n'
                                          '            return []\n',
                                          "        return []\n")]),
@@ -104,20 +153,34 @@ MUTASYONLAR = {
 # Çıkış: 0 taban yeşil · 1 mutasyon BEKLENEN kümeyle düştü · 2 SAPMA (fazlası da eksiği de) ·
 # 3 KURULAMADI (çapa tam 1 kez değil / mutant derlenmedi) — run_battery `mutasyon_karari` tablosu.
 _BEKLENEN_DUSEN = {
-    "--mutasyon-oa2s": {"H2", "A2", "C2"},
+    "--mutasyon-oa2s": {"H2", "A2", "C2", "C4", "Z1", "Z3", "Z6", "Z7", "Z10"},
     "--mutasyon-istek": {"H1", "H3"},
-    "--mutasyon-yerel": {"H1", "H4", "A1"},
-    "--mutasyon-yok-basari": {"H5", "H7", "H8b", "H8c"},
-    "--mutasyon-ns": {"H8", "H8b"},
+    "--mutasyon-yerel": {"H1", "H4", "A1", "Z5", "Z11", "Z13"},
+    "--mutasyon-yok-basari": {"H5", "H7", "H8b", "H8c", "Z12"},
+    "--mutasyon-ns": {"H8", "H8b", "Z3"},
     "--mutasyon-ns-iwom": {"H8", "H8b", "H8c"},
     "--mutasyon-artik": {"H8b"},
-    "--mutasyon-ns-yol": {"H8"},
+    "--mutasyon-ns-yol": {"H8", "Z4"},
     "--mutasyon-ayristirma": {"H10"},
-    "--mutasyon-ad": {"H12"},
-    "--mutasyon-cli": {"C1", "C2"},
+    "--mutasyon-ad": {"H12", "Z9"},
+    "--mutasyon-cli": {"C1", "C2", "C4"},
     "--mutasyon-basarisiz": {"C3"},
     "--mutasyon-atom": {"A1", "A2", "A4", "A6"},
     "--mutasyon-atom-stdout": {"A6"},
+    # B121 (#455 2. faz) — SRH → SRG zinciri
+    "--mutasyon-z-yol": {"H1"},
+    "--mutasyon-tmp-tasarim": {"H1", "Z4"},
+    "--mutasyon-zincir-yok": {"H13", "Z1", "Z2", "Z3", "Z4", "Z5", "Z7", "Z9", "Z10", "Z11", "Z12", "Z13", "C4"},
+    "--mutasyon-zorunlu": {"Z5", "Z11", "Z12"},
+    "--mutasyon-aktif": {"Z6"},
+    "--mutasyon-aktif-sikilik": {"Z11"},
+    "--mutasyon-surum-ek": {"Z8", "Z10"},
+    "--mutasyon-kaynak-ayrimi": {"Z7", "Z9"},
+    "--mutasyon-kayip": {"Z12"},
+    "--mutasyon-hepsi-pasif": {"Z13"},
+    "--mutasyon-srh-surum": {"Z8"},
+    "--mutasyon-zincir-ad": {"Z9"},
+    "--mutasyon-zincir-dusus": {"H10", "Z7", "Z9"},
 }
 KIP = None
 for _a in sys.argv[1:]:
@@ -222,8 +285,11 @@ def _in_liste(sorgu: str, alan: str) -> set[str]:
 
 
 class SahteDb:
-    def __init__(self, tadir=(), e071=(), hata=None, ham=None):
+    """srh/srg boşsa SRH→SRG zinciri kayıt döndürmez (eski yol). `srh_hata` yalnız zincir
+    sorgularında fırlar (TADIR/E071 çalışır) — "zincir okunamadı → eski yol" vektörü için."""
+    def __init__(self, tadir=(), e071=(), hata=None, ham=None, srh=(), srg=(), srh_hata=None):
         self.tadir, self.e071, self.hata, self.ham = list(tadir), list(e071), hata, ham
+        self.srh, self.srg, self.srh_hata = list(srh), list(srg), srh_hata
         self.sorgular: list[str] = []
 
     def run_query(self, sql_query, row_number=100, decode=False):
@@ -233,6 +299,16 @@ class SahteDb:
         if self.ham is not None:
             return self.ham
         kolonlar = [k.strip() for k in re.match(r"\s*SELECT\s+(.*?)\s+FROM", sql_query).group(1).split(",")]
+        if " FROM /IWFND/I_MED_SRH " in sql_query or " FROM /IWFND/I_MED_SRG " in sql_query:
+            if self.srh_hata:
+                raise self.srh_hata
+            if "I_MED_SRH" in sql_query:
+                m = re.search(r"OBJECT_NAME\s*=\s*'([^']*)'", sql_query)
+                secilen = [s for s in self.srh if m and s["OBJECT_NAME"] == m.group(1)]
+            else:
+                ids = _in_liste(sql_query, "SRV_IDENTIFIER")
+                secilen = [s for s in self.srg if s["SRV_IDENTIFIER"] in ids]
+            return _xml(kolonlar, secilen)
         tablo = self.tadir if " FROM TADIR " in sql_query else self.e071
         turler, adlar = _in_liste(sql_query, "OBJECT"), _in_liste(sql_query, "OBJ_NAME")
         secilen = [s for s in tablo if s["OBJECT"] in turler and s["OBJ_NAME"] in adlar]
@@ -245,6 +321,15 @@ def _t(ob, ad, paket):
 
 def _e(ob, ad, tr="SAHTE_TR_1"):
     return {"TRKORR": tr, "OBJECT": ob, "OBJ_NAME": ad}
+
+
+def _srh(srvb, srv_id, surum="0001"):
+    return {"SRV_IDENTIFIER": srv_id, "OBJECT_NAME": srvb, "SERVICE_VERSION": surum}
+
+
+# IS_ACTIVE domain /IWFND/MED_MDL_ACTIVE_FLAG (DD07T, canlı ölçüm): A = Active, I = Inactive.
+def _srg(srv_id, model, aktif="A"):
+    return {"SRV_IDENTIFIER": srv_id, "MODEL_IDENTIFIER": model, "IS_ACTIVE": aktif}
 
 
 B = "ZSD001_UI_X_O2"
@@ -270,8 +355,10 @@ def _oz(o: dict) -> str:
 def h1_kusur():
     o = CRS.hub_kaydi_olc(kusurlu_db(), B, "0001")
     n = o.get("notice", "")
-    kontrol("H1 ⭐ IWSG+IWOM $TMP + istekte degil -> uyari + notice ($TMP ve E071 adli)",
-            o.get("hukum") == "uyari" and "$TMP" in n and "istekte" in n, _oz(o))
+    kontrol("H1 ⭐ IWSG+IWOM $TMP + istekte degil -> uyari + notice ($TMP ve E071 adli; $TMP = SAP "
+            "tasarimi publish_locally; Z elle yol SE03)",
+            o.get("hukum") == "uyari" and "yerel pakette ($TMP)" in n and "istekte" in n
+            and "publish_locally" in n and "SE03" in n and "unpublish" not in n, _oz(o))
 
 
 def h2_saglikli_kontrol():
@@ -326,7 +413,7 @@ NSPK = "/NSPC/SD001_CLC"
 def h8_namespace():
     db = SahteDb(tadir=[_t("IWSG", G, "$TMP"), _t("IWOM", M, "$TMP")])
     o = CRS.hub_kaydi_olc(db, NSB, "0001")
-    sorgu = db.sorgular[0] if db.sorgular else ""
+    sorgu = next((q for q in db.sorgular if " FROM TADIR " in q), "")
     n = o.get("notice", "")
     kontrol("H8 ⭐ namespace'li binding + YALNIZ Z adli artik $TMP (Issue #455 kusurlu durum) -> uyari; "
             "sorguda iki IWSG adayi; notice Z→NS reddi + elle yol + IWOM turetilemez",
@@ -371,15 +458,177 @@ def h12_ad_suzgeci():
     db = kusurlu_db()
     o = CRS.hub_kaydi_olc(db, "ZSD001_X'O2", "0001")
     kontrol("H12 tirnakli ad -> olculemedi + SQL GONDERILMEZ (0 sorgu)",
-            o.get("hukum") == "olculemedi" and len(db.sorgular) == 0, f"{_oz(o)} sorgu={len(db.sorgular)}")
+            o.get("hukum") == "olculemedi" and len(db.sorgular) == 0 and o.get("ad_kaynagi") == "ad_gecersiz",
+            f"{_oz(o)} sorgu={len(db.sorgular)} kaynak={o.get('ad_kaynagi')!r}")
 
 
 def h13_surum_ve_salt_okur():
     db = kusurlu_db()
     o = CRS.hub_kaydi_olc(db, B.lower(), "1")
-    kontrol("H13 kucuk harf ad + surum '1' -> _0001 adi bulunur; tum sorgular SELECT",
+    # zincir boş: SRH (1) + TADIR + E071 = 3 sorgu; SRH boşsa SRG SORGULANMAZ
+    kontrol("H13 kucuk harf ad + surum '1' -> _0001 adi bulunur; tum sorgular SELECT; zincir bos -> 3 sorgu",
             o.get("hukum") == "uyari" and all(q.lstrip().startswith("SELECT ") for q in db.sorgular)
-            and len(db.sorgular) == 2, f"{_oz(o)} sorgular={db.sorgular!r}"[:300])
+            and len(db.sorgular) == 3 and "I_MED_SRH" in db.sorgular[0]
+            and "'ZSD001_UI_X_O2'" in db.sorgular[0] and o.get("ad_kaynagi") == "turetildi_bos",
+            f"{_oz(o)} sorgular={db.sorgular!r}"[:300])
+
+
+# =============================================================================
+# Z — SRH → SRG zinciri (B121, #455 2. faz): IWSG/IWOM adı OKUNUR, türetilmez
+# =============================================================================
+def z1_zincir_z_saglikli():
+    # Z servis, zincir türetilenle AYNI adları döndürür: hüküm aynı, kaynak "zincir".
+    db = SahteDb(tadir=saglikli_db().tadir, e071=saglikli_db().e071,
+                 srh=[_srh(B, G)], srg=[_srg(G, M)])
+    o = CRS.hub_kaydi_olc(db, B, "0001")
+    kontrol("Z1 ⛔ KONTROL Z zincir bulundu + paketli/istekli -> tasinabilir, ad_kaynagi=zincir, SRG sorgulandi",
+            o.get("hukum") == "tasinabilir" and o.get("ad_kaynagi") == "zincir"
+            and any("I_MED_SRG" in q and f"'{G}'" in q for q in db.sorgular), _oz(o))
+
+
+ZMDL = B + "_MDL_0001_BE"                # türetilen `_BE`'den FARKLI model adı (ayırt edici)
+
+
+def z2_zincir_z_farkli_model():
+    # Zincir modeli `…_MDL_0001_BE` diyor ve o $TMP'de; türetilen `…_0001_BE` hiç yok.
+    # Türetme "IWOM bulunamadı → olculemedi" derdi; okuma gerçek kaydı bulup uyari verir.
+    db = SahteDb(tadir=[_t("IWSG", G, "ZSD001_CLC"), _t("IWOM", ZMDL, "$TMP")],
+                 e071=[_e("IWSG", G)], srh=[_srh(B, G)], srg=[_srg(G, ZMDL)])
+    o = CRS.hub_kaydi_olc(db, B, "0001")
+    kontrol("Z2 ⭐ Z zincir modeli turetilenden farkli + $TMP -> uyari (IWOM okunan adla olculdu)",
+            o.get("hukum") == "uyari" and ZMDL in o.get("notice", "")
+            and [x["obj_name"] for x in o.get("nesneler", [])] == [G, ZMDL], _oz(o))
+
+
+def z3_zincir_ns_saglikli():
+    # Issue #455'in ölçtüğü biçim + zincir kaydı: namespace'li IWSG/IWOM (`_MDL_`) paketli + istekli,
+    # Z artığı $TMP'de. Zincirle IWOM ÖLÇÜLÜR ⇒ tasinabilir; artık yalnız bilgi.
+    db = SahteDb(tadir=[_t("IWSG", NSG, NSPK), _t("IWOM", NSM, NSPK), _t("IWSG", G, "$TMP")],
+                 e071=[_e("IWSG", NSG), _e("IWOM", NSM)], srh=[_srh(NSB, NSG)], srg=[_srg(NSG, NSM)])
+    o = CRS.hub_kaydi_olc(db, NSB, "0001")
+    artik = [b["obj_name"] for b in o.get("bilgi", []) if b.get("artik")]
+    kontrol("Z3 ⭐ namespace'li zincir bulundu (_MDL_ IWOM) paketli+istekli + Z artigi $TMP -> tasinabilir, "
+            "nesneler = NS IWSG + _MDL_ IWOM, artik bilgide",
+            o.get("hukum") == "tasinabilir" and o.get("ad_kaynagi") == "zincir"
+            and sorted(x["obj_name"] for x in o.get("nesneler", [])) == sorted([NSG, NSM]) and artik == [G],
+            _oz(o))
+
+
+def z4_zincir_ns_tmp():
+    db = SahteDb(tadir=[_t("IWSG", NSG, "$TMP"), _t("IWOM", NSM, "$TMP")],
+                 srh=[_srh(NSB, NSG)], srg=[_srg(NSG, NSM)])
+    o = CRS.hub_kaydi_olc(db, NSB, "0001")
+    n = o.get("notice", "")
+    kontrol("Z4 ⭐ namespace'li zincir kaydi $TMP -> uyari; notice: $TMP SAP tasarimi + unpublish→MAINT_SERVICE "
+            "+ /NSPC/ teknik ad + 403; IWOM 'turetilemez' YOK (okundu)",
+            o.get("hukum") == "uyari" and "publish_locally" in n and "unpublish" in n and "MAINT_SERVICE" in n
+            and "/NSPC/" in n and "403" in n and "türetilemez" not in n and NSM in n, _oz(o))
+
+
+M2 = B + "_0001_EK_BE"
+
+
+def z5_srg_coklu_aktif():
+    # İki AKTİF model: ikisi de zorunlu. Biri paketli+istekli, öbürü $TMP ⇒ uyari (ilkine bakıp geçme YOK).
+    db = SahteDb(tadir=[_t("IWSG", G, "ZSD001_CLC"), _t("IWOM", M, "ZSD001_CLC"), _t("IWOM", M2, "$TMP")],
+                 e071=[_e("IWSG", G), _e("IWOM", M), _e("IWOM", M2)],
+                 srh=[_srh(B, G)], srg=[_srg(G, M), _srg(G, M2)])
+    o = CRS.hub_kaydi_olc(db, B, "0001")
+    kontrol("Z5 SRG cok aktif model -> HEPSI zorunlu: biri $TMP -> uyari (notice ikinci modeli adlar)",
+            o.get("hukum") == "uyari" and M2 in o.get("notice", "")
+            and sorted(x["obj_name"] for x in o.get("nesneler", [])) == sorted([G, M, M2]), _oz(o))
+
+
+def z6_srg_pasif_model():
+    # Aktif model paketli+istekli; PASİF (eski) model $TMP'de ⇒ pasif hükme girmez ⇒ tasinabilir.
+    db = SahteDb(tadir=[_t("IWSG", G, "ZSD001_CLC"), _t("IWOM", M, "ZSD001_CLC"), _t("IWOM", M2, "$TMP")],
+                 e071=[_e("IWSG", G), _e("IWOM", M)],
+                 srh=[_srh(B, G)], srg=[_srg(G, M2, aktif="I"), _srg(G, M)])
+    o = CRS.hub_kaydi_olc(db, B, "0001")
+    kontrol("Z6 SRG pasif (I) model $TMP + aktif (A) model saglikli -> tasinabilir (IS_ACTIVE suzgeci)",
+            o.get("hukum") == "tasinabilir"
+            and sorted(x["obj_name"] for x in o.get("nesneler", [])) == sorted([G, M]), _oz(o))
+
+
+def z7_zincir_okunamadi():
+    db = SahteDb(tadir=saglikli_db().tadir, e071=saglikli_db().e071,
+                 srh_hata=SAPADTError("Failed to run query", status_code=400, response_text="x"))
+    o = CRS.hub_kaydi_olc(db, B, "0001")
+    kontrol("Z7 ⛔ KONTROL zincir sorgusu duser (ic tablo yok/degisti) -> ESKI yol: Z turetilmis ad "
+            "saglikli -> tasinabilir; ad_kaynagi=turetildi_okunamadi + notu 'OKUNAMADI' + 'released'",
+            o.get("hukum") == "tasinabilir" and o.get("ad_kaynagi") == "turetildi_okunamadi"
+            and "OKUNAMADI" in o.get("ad_kaynagi_notu", "") and "released" in o.get("ad_kaynagi_notu", ""),
+            f"{_oz(o)} notu={o.get('ad_kaynagi_notu', '')[:80]!r}")
+
+
+def z8_srh_baska_surum():
+    # SRH'de iki satır da SERVICE_VERSION = 0002: biri `_0002` adlı, öbürünün adı `_0001` ile BİTİYOR.
+    # Kolon dolu ⇒ sürüm kolondan okunur ⇒ `_0001` için zincir BOŞ ⇒ eski yol (Z türetme).
+    db = SahteDb(tadir=kusurlu_db().tadir,
+                 srh=[_srh(B, B + "_0002", "0002"), _srh(B, G, "0002")],
+                 srg=[_srg(B + "_0002", B + "_0002_BE"), _srg(G, M)])
+    o = CRS.hub_kaydi_olc(db, B, "0001")
+    kontrol("Z8 SRH yalniz SERVICE_VERSION=0002 (biri _0001 adli) -> zincir bos, eski yol: uyari, "
+            "ad_kaynagi=turetildi_bos, SRG sorgulanmaz",
+            o.get("hukum") == "uyari" and o.get("ad_kaynagi") == "turetildi_bos"
+            and not any("I_MED_SRG" in q for q in db.sorgular), _oz(o))
+
+
+ZSRV = B + "_SRV"                        # sürüm eki TAŞIMAYAN hub servis kimliği (ayırt edici)
+
+
+def z10_srh_surum_kolonu():
+    # SRV_IDENTIFIER `_0001` ile bitmiyor, sürüm yalnız SERVICE_VERSION kolonunda ⇒ zincir okunur.
+    db = SahteDb(tadir=[_t("IWSG", ZSRV, "ZSD001_CLC"), _t("IWOM", ZSRV + "_BE", "ZSD001_CLC")],
+                 e071=[_e("IWSG", ZSRV), _e("IWOM", ZSRV + "_BE")],
+                 srh=[_srh(B, ZSRV, "1")], srg=[_srg(ZSRV, ZSRV + "_BE")])
+    o = CRS.hub_kaydi_olc(db, B, "0001")
+    kontrol("Z10 SRH SERVICE_VERSION='1' + ad sürüm ekisiz -> zincir okunur (kolon, ek DEGIL): tasinabilir",
+            o.get("hukum") == "tasinabilir" and o.get("ad_kaynagi") == "zincir"
+            and sorted(x["obj_name"] for x in o.get("nesneler", [])) == sorted([ZSRV, ZSRV + "_BE"]), _oz(o))
+
+
+def z11_srg_bos_aktiflik():
+    # IS_ACTIVE BOŞ (bilinmeyen) model $TMP + A model sağlıklı ⇒ boş değer SIKI yönde zorunlu ⇒ uyari.
+    db = SahteDb(tadir=[_t("IWSG", G, "ZSD001_CLC"), _t("IWOM", M, "ZSD001_CLC"), _t("IWOM", M2, "$TMP")],
+                 e071=[_e("IWSG", G), _e("IWOM", M), _e("IWOM", M2)],
+                 srh=[_srh(B, G)], srg=[_srg(G, M), _srg(G, M2, aktif="")])
+    o = CRS.hub_kaydi_olc(db, B, "0001")
+    kontrol("Z11 SRG IS_ACTIVE bos (bilinmeyen) model $TMP -> SIKI yon: zorunlu -> uyari",
+            o.get("hukum") == "uyari" and M2 in o.get("notice", ""), _oz(o))
+
+
+def z12_srg_iki_aktif_biri_yok():
+    # Z5'in kardeşi: iki A model zorunlu, TADIR'da yalnız biri (sağlıklı) var ⇒ eksik model ÖLÇÜLEMEDİ.
+    # Notice yalnız BULUNAMAYAN adı yazar (bulunan M aday listesi olarak tekrar edilmez).
+    db = SahteDb(tadir=[_t("IWSG", G, "ZSD001_CLC"), _t("IWOM", M, "ZSD001_CLC")],
+                 e071=[_e("IWSG", G), _e("IWOM", M)],
+                 srh=[_srh(B, G)], srg=[_srg(G, M), _srg(G, M2)])
+    o = CRS.hub_kaydi_olc(db, B, "0001")
+    n = o.get("notice", "")
+    kontrol("Z12 SRG iki A model, TADIR'da yalniz biri -> olculemedi (tasinabilir DEGIL), notice yalniz eksik adi yazar",
+            o.get("hukum") == "olculemedi" and f"IWOM={M2}" in n and f"{M}|" not in n and f"|{M2}" not in n, _oz(o))
+
+
+def z13_srg_tek_pasif_model():
+    # Tek model ve `I`: "hepsi I ise hepsi zorunlu" dalı. Model adı türetilenden FARKLI (ZMDL) ve $TMP'de;
+    # türetilen `…_0001_BE` yok ⇒ dal silinirse IWOM eski yola düşer, bulunamaz, hüküm olculemedi olur.
+    db = SahteDb(tadir=[_t("IWSG", G, "ZSD001_CLC"), _t("IWOM", ZMDL, "$TMP")],
+                 e071=[_e("IWSG", G), _e("IWOM", ZMDL)],
+                 srh=[_srh(B, G)], srg=[_srg(G, ZMDL, aktif="I")])
+    o = CRS.hub_kaydi_olc(db, B, "0001")
+    kontrol("Z13 SRG tek model IS_ACTIVE=I -> SIKI yon: yine zorunlu (okunan ad) -> uyari, ZMDL hukumde",
+            o.get("hukum") == "uyari" and ZMDL in [x["obj_name"] for x in o.get("nesneler", [])], _oz(o))
+
+
+def z9_srh_tirnakli_ad():
+    # SAP'den okunan ad da SQL'e literal girer: tırnaklı değer süzgeçten geçmez ⇒ zincir okunamadı.
+    kotu = "ZSD001_X'_0001"
+    db = SahteDb(tadir=kusurlu_db().tadir, srh=[_srh(B, kotu)], srg=[_srg(kotu, "ZSD001_Y_BE")])
+    o = CRS.hub_kaydi_olc(db, B, "0001")
+    kontrol("Z9 SRH'den tirnakli ad -> SQL'e GIRMEZ (hicbir sorguda yok), eski yol: uyari",
+            o.get("hukum") == "uyari" and o.get("ad_kaynagi") == "turetildi_okunamadi"
+            and not any("X'_" in q for q in db.sorgular), f"{_oz(o)} sorgular={len(db.sorgular)}")
 
 
 # =============================================================================
@@ -433,7 +682,7 @@ def a1_arac_kusur():
     kontrol("A1 ⭐ adt_publish_service OK + hub $TMP -> ok:true KALIR + hub_kaydi uyari + hub_kaydi_notice",
             r.get("ok") is True and r.get("published") is True
             and (r.get("hub_kaydi") or {}).get("hukum") == "uyari"
-            and "$TMP" in r.get("hub_kaydi_notice", "") and "publish_notice" not in r, _aoz(r))
+            and "yerel pakette ($TMP)" in r.get("hub_kaydi_notice", "") and "publish_notice" not in r, _aoz(r))
 
 
 def a2_arac_saglikli_kontrol():
@@ -525,6 +774,14 @@ def c3_cli_yayin_basarisiz():
             rc == 1 and len(db.sorgular) == 0, f"rc={rc} sorgu={len(db.sorgular)}")
 
 
+def c4_cli_zincir():
+    db = SahteDb(tadir=saglikli_db().tadir, e071=saglikli_db().e071, srh=[_srh(B, G)], srg=[_srg(G, M)])
+    rc, c = _cli(db)
+    kontrol("C4 CLI zincirli saglikli -> exit 0 + '[OK] hub kaydı' + 'ad kaynağı' satiri (SRH zincirinden OKUNDU)",
+            rc == 0 and "[OK] hub kaydı" in c and "ad kaynağı:" in c and "I_MED_SRH" in c,
+            f"rc={rc} cikti={c[-240:]!r}")
+
+
 def main() -> int:
     if KIP:
         print(f"[MUTASYON] {KIP} — reddedilen tasarim metin olarak enjekte edildi (gercek kaynak DEGISMEDI)")
@@ -535,9 +792,13 @@ def main() -> int:
                   h5_bulunamadi, h6_sql_hatasi, h7_iwom_eksik, h8_namespace, h8b_namespace_kontrol,
                   h8c_namespace_artik_paketli, h10_kolonsuz_govde,
                   h12_ad_suzgeci, h13_surum_ve_salt_okur,
+                  z1_zincir_z_saglikli, z2_zincir_z_farkli_model, z3_zincir_ns_saglikli, z4_zincir_ns_tmp,
+                  z5_srg_coklu_aktif, z6_srg_pasif_model, z7_zincir_okunamadi, z8_srh_baska_surum,
+                  z9_srh_tirnakli_ad, z10_srh_surum_kolonu, z11_srg_bos_aktiflik,
+                  z12_srg_iki_aktif_biri_yok, z13_srg_tek_pasif_model,
                   a1_arac_kusur, a2_arac_saglikli_kontrol, a3_arac_yayin_basarisiz,
                   a4_arac_sorgusuz_istemci_kontrol, a5_tek_kaynak, a6_arac_stdout_kirletmez,
-                  c1_cli_kusur, c2_cli_saglikli_kontrol, c3_cli_yayin_basarisiz):
+                  c1_cli_kusur, c2_cli_saglikli_kontrol, c3_cli_yayin_basarisiz, c4_cli_zincir):
         try:
             bolum()
         except BaseException as exc:                         # noqa: BLE001 — cokme != FAIL: adiyla FAIL

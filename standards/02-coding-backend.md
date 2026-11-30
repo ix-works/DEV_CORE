@@ -993,24 +993,30 @@ Test senaryo planlama — her geliştirme için:
 5. ICF Node aktif olmalı: /sap/opu/odata/sap/Z_MYAPP_SRV/
 ```
 
-> **SINIR — hub kaydı paketsiz kalabilir; yayından sonra ÖLÇÜLÜR (DEV_CORE #455, 2026-11-29):**
-> ADT publish (`adt_publish_service` · `create_rap_service.py --step publish`) SEVERITY=OK ve
-> `$metadata` 200 dönse de hub kaydını (TADIR R3TR `IWSG <SRVB>_<VER>` + `IWOM <SRVB>_<VER>_BE`)
-> `$TMP`'de ve hiçbir istekte olmadan bırakabilir. O durumda paketten kurulan taşıma servisi hedefe
-> götürmez; kusur ancak taşımada görünür. İki araç da yayından sonra TADIR + E071'i salt okur ölçer:
-> `hub_kaydi.hukum` = `tasinabilir` · `uyari` (`hub_kaydi_notice` / CLI `[UYARI]`) · `olculemedi`.
-> Uyarı gelirse hub nesneleri ürün paketine ve bir isteğe alınır. Paket değişikliği reddedilirse kayıt
-> burada (MAINT_SERVICE) yeniden yapılır.
-> - Bir tüketici sistemde ölçüldü: Z hub kayıtlarının 2/767'si `$TMP`'deydi; neden ÖLÇÜLMEDİ.
+> **SINIR — ADT yayını hub kaydını `$TMP`'ye yazar; pakete alma AYRI adımdır (DEV_CORE #455,
+> 2026-11-29; 2. faz B121 2026-11-30):** ADT publish (`adt_publish_service` ·
+> `create_rap_service.py --step publish`) SEVERITY=OK ve `$metadata` 200 dönse de hub kaydı (TADIR
+> R3TR `IWSG` + `IWOM`) `$TMP`'de ve hiçbir istekte olmadan kalır. Paketten kurulan taşıma servisi
+> hedefe götürmez; kusur ancak taşımada görünür.
+> - **Neden:** SAP tasarımı. `CL_RAP_SERVICE_BINDING_V2~publish_locally` paket/istek parametresi almaz
+>   ve kaydı `iv_package = '$TMP'` ile üretir (SAP yorumu: `for S4-dev we generate the customizing
+>   (frontend) artefact into $TMP`). İsteğe `corrNr`/paket eklemek işe yaramaz. Ayrıntı ve kaynak
+>   zinciri: `playbook/adt-rap.md` §32.6l SINIR.
+> - **Ne zaman:** her yayından sonra, servisi taşıyacak istek release edilmeden önce.
+> - **Elle yol:** Z adlı servis → SE03 ile mevcut IWSG/IWOM'u servisin paketine ve bir isteğe al
+>   (yeterli). Namespace'li servis (`/<NS>/`) → unpublish → burada (MAINT_SERVICE) `/<NS>/` teknik ad +
+>   model + paket (`/<NS>/<PAKET>`) + istek → TADIR/E071/`$metadata` ile doğrula. Yayınlıyken SRVB
+>   paketi değiştirilemez; unpublish ile yeniden kayıt arasında servis 403 ile kapalı kalır. Önceki Z
+>   adlı kayıt TADIR'da artık olarak kalabilir (bu ölçümde tek vakada kalmadı); kayıttan sonra bak.
+> - **Otomatik yol:** released ve paketli kayıt yolu bulunamadı. Non-released
+>   `/IWFND/CL_COF_FACADE->ACTIVATE_SERVICE` araştırıldı, denenmedi.
+> - İki araç da yayından sonra salt okur ölçer: `hub_kaydi.hukum` = `tasinabilir` · `uyari`
+>   (`hub_kaydi_notice` / CLI `[UYARI]`) · `olculemedi`. IWSG/IWOM adı `/IWFND/I_MED_SRH` →
+>   `/IWFND/I_MED_SRG` zincirinden okunur (iç tablolar, released değil — sürüm değişiminde kırılabilir;
+>   okunamazsa eski yol: Z adı türetilir, namespace'li IWOM ÖLÇÜLEMEDİ).
+> - Bir tüketici sistemde ölçüldü: Z hub kayıtlarının 2/767'si `$TMP`'deydi.
 > - OA2S aynı sistemde 30/30 `$TMP`'deydi, sağlıklı servislerde de. Bu yüzden hükme girmez.
-> - **Namespace'li servis (`/<NS>/`):** tek tüketici gözlemi (#455): ADT publish namespace'li binding'de
->   de Z adlı ve `$TMP`'de kayıt açtı; Z→NS paket değişikliği reddedildi. **Otomatik yol bilinmiyor
->   (açık araştırma kalemi).** Elle yol (Issue #455'te ölçüldü): unpublish → MAINT_SERVICE'te `/<NS>/`
->   teknik ad + model + paket + istek → TADIR/E071/`$metadata` ile doğrula.
->   Yan etkiler: unpublish ile yeniden kayıt arasında servis 403 ile kapalı kalır; Z adlı IWSG/IWOM TADIR artığı `$TMP`'de kalır (ölçüm onu `bilgi`de artık olarak gösterir).
->   Model (IWOM) adı servis adından türetilemez: emsallerde `/<NS>/…_MDL_<VER>_BE`. Bu yüzden ölçüm
->   namespace'li binding'de IWOM'u ÖLÇÜLEMEDİ der; IWSG'yi `/<NS>/` adıyla ölçer. Z adlı artık yalnız
->   doğru kayıt yoksa hükme girer.
+> - Namespace'li binding'de Z adlı kayıt bildirimde (#455) gözlendi; bu ölçümde yeniden üretilemedi.
 
 ### Fiori Launchpad — Target Mapping & Tile Configuration
 

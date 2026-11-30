@@ -1922,7 +1922,9 @@ def adt_publish_service(name: str, version: str = "0001") -> dict:
     #455: `published` True ise hub kaydı (TADIR IWSG/IWOM + E071) salt okur ölçülür →
     `hub_kaydi.hukum` tasinabilir | uyari (yerel paket ya da istekte değil ⇒ paketten kurulan
     taşıma servisi götürmez) | olculemedi. Uyarı `ok`'u DÜŞÜRMEZ; `hub_kaydi_notice` ile görünür.
-    OA2S yalnız bilgi (`hub_kaydi.bilgi`), hükme girmez.
+    OA2S yalnız bilgi (`hub_kaydi.bilgi`), hükme girmez. `hub_kaydi.ad_kaynagi`: IWSG/IWOM adı
+    `zincir` (/IWFND/I_MED_SRH → I_MED_SRG'den okundu) · `turetildi_bos` / `turetildi_okunamadi`
+    (zincir boş / okunamadı → addan türetildi) · `ad_gecersiz`.
 
     Returns:
         {ok, name, status_code, published, severity, sap_message, publish_probe,

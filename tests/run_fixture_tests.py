@@ -160,8 +160,9 @@ OZEL_TESTLER = [
      "`$TMP`/istekte degil -> uyari (`hub_kaydi_notice`, CLI [UYARI]; `ok` DUSMEZ), bulunamadi -> "
      "olculemedi (tasinabilir SAYILMAZ). TEK KAYNAK `create_rap_service.hub_kaydi_olc`, atom sarmalar. "
      "KONTROL omurga: saglikli servis + OA2S `$TMP` -> uyari YOK (H2/A2/C2) · sorgu ucu yoksa yayin ok degismez (A4) · "
-     "namespace'li dogru kayit + Z artigi -> uyari DEGIL, IWOM adi turetilemez -> olculemedi (H8b; PR #464 bug kapisi) "
-     "(22 vektor + 14 mutasyon, CORE-07 beklenen kume)"),
+     "namespace'li dogru kayit + Z artigi (zincirsiz) -> uyari DEGIL, IWOM adi turetilemez -> olculemedi (H8b; PR #464 bug kapisi) · "
+     "B121: IWSG/IWOM adi /IWFND/I_MED_SRH -> I_MED_SRG zincirinden OKUNUR (Z1-Z9, C4), zincir okunamaz/bossa eski yol (Z7 KONTROL), IS_ACTIVE A/I (I duser, bos SIKI, hepsi I ise hepsi), eksik model -> olculemedi, surum SERVICE_VERSION kolonundan "
+     "(36 vektor + 27 mutasyon, CORE-07 beklenen kume)"),
     ("d7_drift_imzasi",
      "Q212: AYNI olguyu (settings.json/hook_shim template-drift'i) olcen IKI kapi IKI "
      "AYRI tanim kullaniyordu -- `session_start` DAVRANISSAL imza, `ix_doctor` HAM sha "
