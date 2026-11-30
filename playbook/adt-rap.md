@@ -405,7 +405,7 @@ _Voyage`, `authorization dependent by _Voyage`, `association _Voyage`, kendi
 | Behavior class skeleton + (numbering/validation local handler) | ✅ source; CCIMP local handler = 9b | — |
 | **NR objesi `ZSD001_VN`** (number range) | ❌ dokunmaz — sadece FM ile **tüketir** | ✅ NR objesini **kullanıcı yaratır/yönetir** (domaini) |
 | Service Definition (SRVD) | ✅ tam otonom (ADT REST) | — |
-| **Service Binding (SRVB) + publish** | ✅ **TAM OTONOM** (2026-05-19 R2'de gap kapandı, §32.6l): `create_rap_service.py --step srvb → srvbactivate → publish` · ⚠ hub kaydının paket/istek durumu yayından sonra ölçülür, `$TMP` kalabilir (§32.6l SINIR, #455) | — (Eclipse el adımı ARTIK GEREKMİYOR) |
+| **Service Binding (SRVB) + publish** | ✅ **TAM OTONOM** (2026-05-19 R2'de gap kapandı, §32.6l): `create_rap_service.py --step srvb → srvbactivate → publish` · ⚠ hub kaydı (IWSG/IWOM) SAP tasarımı gereği `$TMP`'ye yazılır; pakete + isteğe alma her yayından sonra AYRI elle adımdır, araç durumu ölçer (§32.6l SINIR, #455) | — (Eclipse el adımı ARTIK GEREKMİYOR; hub kaydını pakete alma adımı GEREKİR) |
 | ADT logon dili / original language | ✅ raw REST shell `masterLanguage=TR` | ✅ Eclipse'te yarattığında **logon dili TR** olmalı; EN kaçarsa **SE03**'te düzelt (C-RAP-LANG-01) |
 | Freestyle UI5 (kod) | ✅ tüm webapp | — |
 | UI lokal koşum / görsel doğrulama | ❌ npm/browser koşamaz | ✅ `npm install`+`npm start`, tarayıcı basic-auth, ekran teyit |
@@ -593,27 +593,56 @@ namespace'li ad) sonuç "kapsam dışı" DEĞİL **ÖLÇÜLEMEDİ**dir
    does not exist" — yanıltıcı; gerçek sebep inactive binding.)
 4. `--step verify` → `/sap/opu/odata/sap/<SRVB>/$metadata` = 200.
 
-> **SINIR (DEV_CORE #455, 2026-11-29) — "TAM OTONOM" hub kaydının TAŞINABİLİR olduğunu söylemez:**
-> publish SEVERITY=OK + `$metadata` 200 iken hub kaydı (TADIR R3TR `IWSG <SRVB>_<VER>` +
-> `IWOM <SRVB>_<VER>_BE`) `$TMP`'de ve hiçbir istekte olmadan kalabilir. O zaman paketten kurulan
-> taşıma servisi götürmez.
-> - Adım 3 artık yayından sonra TADIR + E071'i salt okur ölçer (`create_rap_service.hub_kaydi_olc`,
->   MCP `adt_publish_service` aynı fonksiyonu sarmalar). Sonuç `[OK]` / `[UYARI]` / `[OLCULEMEDI]`
+> **SINIR (DEV_CORE #455, 2026-11-29; 2. faz B121 2026-11-30) — "TAM OTONOM" hub kaydının TAŞINABİLİR
+> olduğunu söylemez:** publish SEVERITY=OK + `$metadata` 200 iken hub kaydı (TADIR R3TR `IWSG` +
+> `IWOM`) `$TMP`'de ve hiçbir istekte olmadan kalır. O zaman paketten kurulan taşıma servisi götürmez.
+> - **`$TMP` SAP tasarımıdır (kusur değil, standart kaynak okundu, S/4 2025):** zincir
+>   `CL_ADT_ODATAV2_PUBLISH_RES` (publishjobs; query yalnız `servicename`/`serviceversion`/`srvd`) →
+>   `CL_ODATAV2_BINDING_TYPE_IMPL.publish_service` → `CL_RAP_SERVICE_BINDING_V2~publish_locally`.
+>   `publish_locally` imzasında paket ya da istek parametresi YOK; gövdede SAP'nin kendi yorumu
+>   `* b) for S4-dev we generate the customizing (frontend) artefact into $TMP` ve
+>   `iv_package = '$TMP'` (unpublish yolunda da aynısı). ⇒ İsteğe `corrNr`/paket eklemek işe yaramaz;
+>   **pakete alma ayrı bir adımdır.** Kontrol grubu: paketli görünen 30 servisin IWSG kaydı yayından
+>   sonra ayrı ve toplu bir istekle pakete alınmıştı.
+> - **NE ZAMAN:** her yayından (ilk yayın ve yeniden yayın) sonra, servisi taşıyacak istek
+>   release edilmeden ÖNCE.
+> - **Elle yol — iki seçenek:**
+>   - **Z adlı servis:** SE03 ile mevcut IWSG/IWOM'u servisin paketine ve bir isteğe al → TADIR/E071
+>     ile doğrula. Bu yeterlidir.
+>   - **Namespace'li servis (`/<NS>/`):** unpublish → `/IWFND/MAINT_SERVICE`'te `/<NS>/` teknik ad +
+>     model + paket (`/<NS>/<PAKET>`) + istek → TADIR/E071/`$metadata` ile doğrula. Yayınlıyken SRVB
+>     paketi değiştirilemez (`CL_SRVB_PKG_REASSIGN_HANDLER`), unpublish adımı bu yüzden gerekir.
+>     ⚠ Unpublish ile yeniden kayıt arasında servis **403** ile kapalı kalır.
+>   - ⚠ Önceki Z adlı kayıt TADIR'da artık olarak kalabilir (bu ölçümde tek vakada kalmadığı görüldü);
+>     yeniden kayıttan sonra TADIR'a bak.
+> - **Otomatik yol:** released ve paketli bir kayıt yolu BULUNAMADI. Non-released
+>   `/IWFND/CL_COF_FACADE->ACTIVATE_SERVICE` (`IV_PACKAGE`, `IV_TRANSPORT_DEV`) araştırıldı, DENENMEDİ.
+> - Adım 3 yayından sonra salt okur ölçer (`create_rap_service.hub_kaydi_olc`, MCP
+>   `adt_publish_service` aynı fonksiyonu sarmalar). Sonuç `[OK]` / `[UYARI]` / `[OLCULEMEDI]`
 >   (MCP: `hub_kaydi` + `hub_kaydi_notice`). Uyarı `ok`'u ve exit kodunu değiştirmez.
-> - Uyarıda: hub nesnelerini ürün paketine ve bir isteğe al; reddedilirse `/IWFND/MAINT_SERVICE` ile
->   yeniden kaydet (`standards/02-coding-backend.md` MAINT_SERVICE sınır notu).
+> - **Ad okunur, türetilmez:** `/IWFND/I_MED_SRH` (`OBJECT_NAME = <SRVB>` → `SRV_IDENTIFIER` = TADIR
+>   IWSG adı) → `/IWFND/I_MED_SRG` (`SRV_IDENTIFIER` → `MODEL_IDENTIFIER` = TADIR IWOM adı). Örnek:
+>   `ZSD001_UI_X_O2` → `ZSD001_UI_X_O2_0001` → `ZSD001_UI_X_O2_0001_BE`;
+>   `/<NS>/ZSD001_UI_X_O2` → `/<NS>/ZSD001_UI_X_O2_0001` → `/<NS>/ZSD001_UI_X_O2_MDL_0001_BE` (`_MDL`
+>   elle kayıtta verilen model adından gelir). Sürüm SRH `SERVICE_VERSION` kolonundan süzülür.
+>   `IS_ACTIVE` domain'i `/IWFND/MED_MDL_ACTIVE_FLAG`: `A` = Active, `I` = Inactive (DD07T; canlıda
+>   838/838 satır `A`). `I` olan model hükme girmez; boş/bilinmeyen değer zorunlu sayılır, bütün modeller `I` ise
+>   hepsi zorunlu. Birden çok model varsa hepsi pakette ve istekte olmalı; biri TADIR'da yoksa sonuç
+>   ÖLÇÜLEMEDİ. Çıktıdaki `ad_kaynagi` = `zincir` · `turetildi_bos`
+>   (zincir kayıt döndürmedi) · `turetildi_okunamadi` (zincir sorgusu düştü) · `ad_gecersiz`.
+>   ⚠ SRH/SRG SAP iç tablolarıdır, released değil: sürüm değişiminde kırılabilir. Zincir okunamaz ya
+>   da kayıt döndürmezse eski yol çalışır (Z: ad türetme `<SRVB>_<VER>` / `…_BE`; namespace'li:
+>   IWOM ÖLÇÜLEMEDİ).
 > - Kayıt bulunamazsa sonuç ÖLÇÜLEMEDİ'dir, "taşınabilir" değildir.
 > - OA2S hükme girmez: bir tüketici sistemde 30/30 `$TMP`'deydi, sağlıklı servislerde de.
-> - **Namespace'li (`/<NS>/`) binding:** Z adlı kaydı namespace paketine almak (Z→NS paket
->   değişikliği) reddedilir. Otomatik yol bilinmiyor (açık araştırma, #455 2. faz). Elle yol
->   (Issue #455'te ölçüldü): unpublish → `/IWFND/MAINT_SERVICE`'te `/<NS>/` teknik ad + model + paket +
->   istek → TADIR/E071/`$metadata` ile doğrula. Yan etkiler: unpublish ile yeniden kayıt arasında servis 403 ile kapalı kalır; Z adlı IWSG/IWOM TADIR artığı `$TMP`'de kalır (ölçüm onu `bilgi`de artık olarak gösterir).
->   Ölçüm IWSG'yi `/<NS>/X_<VER>` adıyla arar.
->   Namespace'siz Z adı (Issue'daki tek gözlem) yalnız doğru kayıt yoksa hükme girer; varsa
->   `bilgi`ye "artık" olarak düşer. IWOM adı türetilemez (emsal `…_MDL_<VER>_BE`), bu yüzden o eksen
->   ÖLÇÜLEMEDİ döner.
-> - **ÖLÇÜLMEDİ:** unpublish sonrası kalan Z adlı TADIR artığının temizlik yolu · OData V4 · bir yayının neden `$TMP`'ye
->   düştüğü.
+> - Namespace'li binding'de Z adlı (`X_<VER>`) kayıt bildirimde gözlendi; bu ölçümde **yeniden
+>   üretilemedi** (SAP kodu namespace'i servis adından çıkarır:
+>   `iv_namespace = rs_name_split_namespace( service_name )`). Ölçüm Z adlı adayı yine arar ve
+>   `bilgi`ye "artık" olarak yazar; doğru kayıt yoksa (zincirsiz eski yolda) hükme girer.
+> - **Canlı ölçüldü (salt okur):** `SERVICE_VERSION` 4 haneli (`0001`/`0002`); SRH/SRG sorgu metni Z ve
+>   namespace'li serviste doğru satırı döndürdü. Kod sürümü sayısal kıyaslar; kolon boşsa
+>   `SRV_IDENTIFIER` sonundaki `_<VER>` ekine düşer.
+> - **ÖLÇÜLMEDİ:** OData V4.
 
 **❌ DENENEN VE BAŞARISIZ:** srvb create sonrası direkt publish →
 "Service Binding does not exist" (version 0001). Düzeltme = araya
