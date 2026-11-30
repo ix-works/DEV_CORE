@@ -189,6 +189,13 @@ def publish_xml(binding):
 
 
 def activate(client, tok, name, obj_uri):
+    # ADR 0005-A ad kapısı (B119): aktivasyon yazmadır — istek GİTMEDEN (tek kaynak, activate_and_verify ile ortak).
+    from object_types import aktivasyon_ad_alani_hatasi
+    from sap_adt_lib import get_explicit_working_dir as _b119_kok
+    _ad_red = aktivasyon_ad_alani_hatasi(name, obj_uri, root=_b119_kok())
+    if _ad_red:
+        print(f"[BLOCK] {_ad_red}")
+        return False
     body = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<adtcore:objectReferences xmlns:adtcore="http://www.sap.com/adt/core">\n'
@@ -312,7 +319,17 @@ def activate_and_verify(client, tok, refs):
     """Çoklu obje aktivasyonu + ZORUNLU doğrulama. refs: [(uri, NAME), ...].
     activationExecuted!="true" VEYA type=E mesajı → RuntimeError (sahte 'OK' imkansiz).
     2026-06-11 dersi: POST 200 döndü ama activationExecuted=false → metadata eski kaldı.
-    Custom inline /activation POST yazma — BU helper'ı kullan (adt-rap §34-D)."""
+    Custom inline /activation POST yazma — BU helper'ı kullan (adt-rap §34-D).
+    ADR 0005-A ad kapısı (B119): parti İSTEK GİTMEDEN denetlenir; tek RED ⇒ hiçbir obje aktive
+    edilmez → RuntimeError (MCP `adt_activate` de bu helper'ı çağırır — onun guardrail'inin arkasında
+    ikinci katman)."""
+    from object_types import toplu_aktivasyon_ad_hatalari
+    from sap_adt_lib import get_explicit_working_dir as _b119_kok
+    _ad_red = toplu_aktivasyon_ad_hatalari(list(refs), root=_b119_kok())
+    if _ad_red:
+        print(f"[BLOCK] {_ad_red[0]}")
+        raise RuntimeError(f"AKTİVASYON YAPILMADI — parti YAZILMADI: {len(_ad_red)} ad müşteri ad "
+                           f"alanında değil (ADR 0005-A): {_ad_red[0]}")
     body = ('<?xml version="1.0" encoding="UTF-8"?>\n'
             '<adtcore:objectReferences xmlns:adtcore="http://www.sap.com/adt/core">\n'
             + "".join(f'  <adtcore:objectReference adtcore:uri="{u}" adtcore:name="{n.upper()}"/>\n'
@@ -1167,7 +1184,9 @@ def main():
     # ADR 0005-A ad kapısı (B119): adımın YAZDIĞI / aktive ettiği nesne adları istemci KURULMADAN
     # (tek kaynak object_types.push_ad_alani_hatasi). `all`'da biri RED ⇒ hiçbir adım koşmaz.
     # Başvurulan CDS (`--expose-root`) okumadır, denetlenmez; okuma adımları (discover · types ·
-    # probe · verify · e2e) kapsam dışı.
+    # probe · verify) kapsam dışı. `e2e` OKUMA DEĞİLDİR: sabit Z varlık kümesine (`ZSD001_C_ORDER`)
+    # OData POST deep-create yapar — ad bayrakla değişmez (SRVB yalnız servis yolunu seçer) ⇒ kapıya
+    # girmez. `cdsactivate` dört SABİT Z adını aktive eder ⇒ aynı gerekçe.
     _yazilan = {
         "srvd": [(SRVD_NAME, "servicedefinition")], "bdef": [(BDEF_NAME, "behaviordefinition")],
         "bclass": [(BCLASS_NAME, "class")], "ccimp": [(BCLASS_NAME, "class")],

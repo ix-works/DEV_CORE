@@ -843,6 +843,38 @@ def url_ad_alani_hatasi(object_url, *, root=None):
     return None
 
 
+def aktivasyon_ad_alani_hatasi(object_name, object_url, *, ad_da=True, root=None):
+    """ADR 0005-A, AKTIVASYON (aktivasyon da yazmadir — bekleyen inaktif surumu canliya alir):
+    aktive edilecek nesne musteri ad alaninda mi? -> hata metni | None. Karar `push_ad_alani_hatasi`.
+
+    Aktivasyon govdesi hem `adtcore:uri` hem `adtcore:name` tasir:
+      · URL cozulurse URL'deki ad(lar) denetlenir; `ad_da=True` ise verilen ad da URL'nin SON
+        nesnesinin tipiyle denetlenir (kilit `EZ…`, include `LZ…` dogru tipte karar alir).
+        `ad_da=False`: SAP'nin dondurdugu alt nesne referanslari — `name` alt nesne adidir
+        (ör. sinif metodu `CLAS/OM;name=<METOT>`), musteri adi degildir; yalniz URI denetlenir.
+      · URL cozulemezse (ör. URL yerine tip belirteci verilmis) ad tipsiz denetlenir; ad da
+        bossa RED (fail-closed).
+    Varlik sorgusu YOK (saf metin).
+    """
+    adlar = yazma_url_adlari(object_url) if object_url else None
+    if adlar is None:
+        return push_ad_alani_hatasi(object_name, None, root=root)
+    for ad, tip in adlar:
+        h = push_ad_alani_hatasi(ad, tip, root=root)
+        if h:
+            return h
+    if ad_da and object_name and adlar:
+        return push_ad_alani_hatasi(object_name, adlar[-1][1], root=root)
+    return None
+
+
+def toplu_aktivasyon_ad_hatalari(refs, *, ad_da=True, root=None):
+    """Parti aktivasyonu: `[(uri, ad), ...]` -> `aktivasyon_ad_alani_hatasi` hata metinleri
+    listesi (bos = hepsi musteri). Parti kurali cagiranda: tek hata ⇒ HICBIR nesne aktive edilmez."""
+    sonuc = (aktivasyon_ad_alani_hatasi(ad, uri, ad_da=ad_da, root=root) for uri, ad in refs)
+    return [h for h in sonuc if h]
+
+
 def ensure_source_url(object_url) -> str:
     """Kaynak ucunu garanti et: gerekiyorsa sonuna `/source/main` EKLE.
 

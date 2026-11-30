@@ -326,6 +326,52 @@ def bolum_l(L):
     ekle("L13 ⭐ delete_object MARA -> RED + 0 olay", ok, d)
     ok, d = _lib_gecer(L, "delete_object", "/sap/bc/adt/ddic/tables/zsd001_t_x", "H", "<TR>")
     ekle("L13k KONTROL delete_object Z -> gecer", ok, d)
+    # ── aktivasyon (kullanıcı kararı 2026-11-30: aktivasyon yazmadır) ──
+    _CLS = "/sap/bc/adt/oo/classes/"
+    ok, d = _lib_red(L, "activate_object", "CL_GUI_ALV_GRID", _CLS + "cl_gui_alv_grid")
+    ekle("L15 ⭐ lib activate_object standart sinif -> RED + 0 olay", ok, d)
+    ok, d = _lib_red(L, "activate_object", "ZCL_SD001_X", _CLS + "cl_gui_alv_grid")
+    ekle("L15u ⭐ lib activate_object Z ad + URL'den cozulen standart ad -> RED", ok, d)
+    ok, d = _lib_red(L, "activate_object", "CL_GUI_ALV_GRID", _CLS + "zcl_sd001_x")
+    ekle("L15n ⭐ lib activate_object standart ad + Z URL (govde adtcore:name tasir) -> RED", ok, d)
+    ok, d = _lib_gecer(L, "activate_object", "ZCL_SD001_X", _CLS + "zcl_sd001_x")
+    ekle("L15k KONTROL lib activate_object Z -> session'a varilir", ok, d)
+    ok, d = _lib_gecer(L, "activate_object", "EZSD001_X", "/sap/bc/adt/ddic/lockobjects/sources/ezsd001_x")
+    ekle("L15e KONTROL lib activate_object kilit EZ… (URL'nin tipiyle) -> gecer", ok, d)
+    ok, d = _lib_red(L, "activate_object", "CL_GUI_ALV_GRID", "bimpl")
+    ekle("L15c ⭐ lib activate_object URL cozulemez + standart ad -> ad tipsiz denetlenir, RED", ok, d)
+    ok, d = _lib_gecer(L, "activate_object", "ZBP_SD001_X", "bimpl")
+    ekle("L15b KONTROL lib activate_object URL yerine tip belirteci (create_behavior_implementation) -> ad tipsiz, gecer",
+         ok, d)
+    from utils import ad_politikasi as AP
+    eski = AP.musteri_namespaceleri
+    AP.musteri_namespaceleri = lambda root=None: ("/NSPC/",)
+    try:
+        ok, d = _lib_gecer(L, "activate_object", "/NSPC/CL_SD001_X", _CLS + "%2fnspc%2fcl_sd001_x")
+    finally:
+        AP.musteri_namespaceleri = eski
+    ekle("L15s KONTROL lib activate_object bildirilmis /NSPC/ -> gecer", ok, d)
+    # Toplu faz: faz-1 yanıtı SAP'nin inaktif listesi (ioc) — biri standart ⇒ toplu POST GİTMEZ
+    def _ioc(*refler):
+        g = "".join('<ioc:entry><ioc:object><ioc:ref adtcore:uri="%s" adtcore:type="%s" adtcore:name="%s"/>'
+                    '</ioc:object></ioc:entry>' % r for r in refler)
+        return ('<?xml version="1.0" encoding="utf-8"?><ioc:inactiveObjects xmlns:ioc="http://www.sap.com/'
+                'abapxml/inactiveCtsObjects" xmlns:adtcore="http://www.sap.com/adt/core">' + g +
+                '</ioc:inactiveObjects>')
+    _met = (_CLS + "zcl_sd001_x/source/main#type=CLAS%2FOM;name=HESAPLA", "CLAS/OM", "HESAPLA")
+    c, o = _lib_istemci(L, yanitlar=[_Yanit(200, _ioc((_CLS + "zcl_sd001_x", "CLAS/OC", "ZCL_SD001_X"), _met,
+                                                        (_CLS + "cl_gui_alv_grid", "CLAS/OC", "CL_GUI_ALV_GRID")))])
+    _, exc, _ = _dene(c.activate_object, "ZCL_SD001_X", _CLS + "zcl_sd001_x")
+    ekle("L16 ⭐ toplu faz: inaktif listede standart sinif -> RED, yalniz faz-1 gitti (toplu POST YOK)",
+         _adr_red(exc) and len(o.cagrilar) == 1, f"exc={exc!r} cagri={len(o.cagrilar)}")
+    c, o = _lib_istemci(L, yanitlar=[_Yanit(200, _ioc((_CLS + "zcl_sd001_x", "CLAS/OC", "ZCL_SD001_X"), _met))])
+    _, exc, _ = _dene(c.activate_object, "ZCL_SD001_X", _CLS + "zcl_sd001_x")
+    ekle("L16k KONTROL toplu faz: hepsi Z (metot alt nesnesi name=HESAPLA — Z/Y ile baslamaz) -> toplu POST gider",
+         not _adr_red(exc) and len(o.cagrilar) >= 2, f"exc={exc!r} cagri={len(o.cagrilar)}")
+    ok, d = _lib_red(L, "syntax_check_via_activation", "CL_GUI_ALV_GRID", _CLS + "cl_gui_alv_grid")
+    ekle("L17 ⭐ lib syntax_check_via_activation (temiz surumu AKTIVE eder) standart -> RED + 0 olay", ok, d)
+    ok, d = _lib_gecer(L, "syntax_check_via_activation", "ZCL_SD001_X", _CLS + "zcl_sd001_x")
+    ekle("L17k KONTROL lib syntax_check_via_activation Z -> session'a varilir", ok, d)
 
 
 # ── V: modül düzeyi validate_object_name ──────────────────────────────────────────────────────
@@ -391,6 +437,60 @@ def bolum_s(SC, L):
     r, exc, log = _dene(_sc(SC, lib).create_domain, "MATNR", "CHAR", 10, "d", _PKG, transport="<TR>")
     ekle("S4 delege eden SAPClient.create_domain MATNR -> lib kapisi (0 session olayi, ADR metni)",
          r is not True and not oturum.olaylar and "ADR 0005-A" in log, f"r={r} olay={oturum.olaylar[:3]} {log[-160:]}")
+    # ── aktivasyon (B119, kullanıcı kararı 2026-11-30) ──
+    for vid, a, k in (("S5", ("CL_GUI_ALV_GRID", "class"), {}),
+                      ("S6", ("LSVIMF01", "fugr_include"), {"group": "SVIM"})):
+        adt = _SahteAdt()
+        r, exc, log = _dene(_sc(SC, adt).activate_object, *a, **k)
+        ekle(f"{vid} ⭐ SAPClient.activate_object {a[0]} ({a[1]}) -> False + [BLOCK] + 0 SAP olayi (FUGR grup GET'i dahil)",
+             r is False and exc is None and "[BLOCK]" in log and "ADR 0005-A" in log and not adt.olaylar,
+             f"r={r} exc={exc!r} olaylar={adt.olaylar[:3]} {log[-160:]}")
+    for vid, a, k in (("S5k", ("ZCL_SD001_X", "class"), {}),
+                      ("S6k", ("LZSD001F01", "fugr_include"), {"group": "ZSD001"})):
+        adt = _SahteAdt()
+        r, exc, log = _dene(_sc(SC, adt).activate_object, *a, **k)
+        ekle(f"{vid} KONTROL SAPClient.activate_object {a[0]} -> SAP'ye varilir", bool(adt.olaylar) and "[BLOCK]" not in log,
+             f"olaylar={adt.olaylar[:3]} exc={exc!r}")
+    adt = _SahteAdt()
+    r, exc, log = _dene(_sc(SC, adt).syntax_check, "CL_GUI_ALV_GRID", "class")
+    ekle("S7 ⭐ SAPClient.syntax_check standart (aktivasyon ucu) -> valid None (OLCULMEDI, hata degil) + 0 olay",
+         isinstance(r, dict) and r.get("valid") is None and r.get("ad_kapisi") is True and not adt.olaylar,
+         f"r={r} exc={exc!r} olaylar={adt.olaylar[:3]}")
+    adt = _SahteAdt()
+    r, exc, log = _dene(_sc(SC, adt).syntax_check, "ZCL_SD001_X", "class")
+    ekle("S7k KONTROL SAPClient.syntax_check Z -> SAP'ye varilir", bool(adt.olaylar) and "[BLOCK]" not in log,
+         f"olaylar={adt.olaylar[:3]} exc={exc!r}")
+
+
+# ── R: create_rap_service aktivasyon yardımcıları (MCP `adt_activate` de çağırır) ─────────────
+def bolum_r():
+    import create_rap_service as CRS
+    _C = "/sap/bc/adt/oo/classes/"
+
+    class _Ist:
+        def __init__(self):
+            self.session = _SahteOturum()
+            self.url = "https://sahte.invalid"
+
+    c = _Ist()
+    _, exc, log = _dene(CRS.activate_and_verify, c, "T",
+                        [(_C + "zcl_sd001_x", "ZCL_SD001_X"), (_C + "cl_gui_alv_grid", "CL_GUI_ALV_GRID")])
+    ekle("R1 ⭐ activate_and_verify partide 1 standart ad -> RuntimeError 'parti YAZILMADI' + 0 olay (Z de aktive EDILMEZ)",
+         isinstance(exc, RuntimeError) and "parti YAZILMADI" in str(exc) and not c.session.olaylar,
+         f"exc={exc!r} olaylar={c.session.olaylar[:3]}")
+    c = _Ist()
+    _, exc, log = _dene(CRS.activate_and_verify, c, "T", [(_C + "zcl_sd001_x", "ZCL_SD001_X")])
+    ekle("R1k KONTROL activate_and_verify hepsi Z -> POST'a varilir", bool(c.session.olaylar) and "[BLOCK]" not in log,
+         f"exc={exc!r} olaylar={c.session.olaylar[:3]}")
+    c = _Ist()
+    r, exc, log = _dene(CRS.activate, c, "T", "CL_GUI_ALV_GRID", _C + "cl_gui_alv_grid")
+    ekle("R2 ⭐ create_rap_service.activate standart ad -> False + [BLOCK] + 0 olay",
+         r is False and exc is None and "[BLOCK]" in log and not c.session.olaylar,
+         f"r={r} exc={exc!r} olaylar={c.session.olaylar[:3]}")
+    c = _Ist()
+    r, exc, log = _dene(CRS.activate, c, "T", "ZCL_SD001_X", _C + "zcl_sd001_x")
+    ekle("R2k KONTROL create_rap_service.activate Z -> POST'a varilir", bool(c.session.olaylar) and "[BLOCK]" not in log,
+         f"exc={exc!r} olaylar={c.session.olaylar[:3]}")
 
 
 # ── B: çıplak session'lı betikler ALT SÜREÇTE ─────────────────────────────────────────────────
@@ -409,14 +509,32 @@ runpy.run_path(betik, run_name="__main__")
 '''
 
 
-def _betik(ad, argv):
-    surucu = Path(_KUM) / "_surucu.py"
+def _betik(ad, argv, kum=None):
+    kum = kum or _KUM
+    surucu = Path(kum) / "_surucu.py"
     surucu.write_text(_SURUCU, encoding="utf-8", newline="")
-    env = dict(os.environ, PYTHONIOENCODING="utf-8", CLAUDE_PROJECT_DIR=_KUM)
+    env = dict(os.environ, PYTHONIOENCODING="utf-8", CLAUDE_PROJECT_DIR=str(kum))
     p = subprocess.run([sys.executable, "-I", str(surucu), str(REPO / "scripts"), str(REPO / "scripts" / ad)] + argv,
-                       cwd=_KUM, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                       cwd=str(kum), env=env, capture_output=True, text=True, encoding="utf-8", errors="replace",
                        timeout=120)
     return p.returncode, (p.stdout or "") + (p.stderr or "")
+
+
+def _ns_kum():
+    """Namespace'i BİLDİRİLMİŞ ayrı kum: project.yaml + sahte `.conn_adt` (kabul bağlantı dizinini ister;
+    gerçek bağlantı dosyası OKUNMAZ, istemci sürücüde sahte kayıtçıdır)."""
+    d = Path(_KUM) / "ns_proje"
+    if not d.is_dir():
+        d.mkdir()
+        (d / "project.yaml").write_bytes(
+            b'sap_profile: s4_private\ncustomer_namespaces: ["/NSPC/", "/AB_I_C/"]\n')
+        (d / ".conn_adt").write_bytes(b"ADT_SAP_URL=https://sahte.invalid\nADT_SAP_CLIENT=000\n")
+    return d
+
+
+def _c_red(rc, o):
+    """Tekil aktivasyon CLI reddi: exit 2 + [BLOCK] + istemci kurulmadı + çökme yok."""
+    return rc == 2 and "[BLOCK]" in o and "ADR 0005-A" in o and "OLAY:" not in o and "Traceback" not in o
 
 
 def _csv(ad, metin):
@@ -495,21 +613,35 @@ def bolum_b():
                                              "--bclass-name", "ZBP_SD001_X"])
     ekle("B6dk KONTROL create_rap_service --step pbactivate Z BDEF (projeksiyon ZSD001_C_X) -> istemci kurulur",
          rc == 97 and "OLAY:" in o, f"rc={rc} {o[-200:]}")
-    # Projeksiyon adı `_I_`→`_C_` türetilir; önek korunduğu için bugünkü kuralda arayüz adıyla AYNI
-    # kararı alır (davranışsal vektörle ayırt EDİLEMEZ) ⇒ kablolama AST ile ölçülür: pbactivate kapı
-    # listesi aktive edilen projeksiyon adını tek tanımdan (`_projeksiyon_bdef_adi`) alıyor mu.
-    import ast as _ast
-    agac = _ast.parse((REPO / "scripts" / "create_rap_service.py").read_text(encoding="utf-8"))
-    pb_kapi = pb_adim = False
-    for d in _ast.walk(agac):
-        if isinstance(d, _ast.Dict):
-            for k, v in zip(d.keys, d.values):
-                if isinstance(k, _ast.Constant) and k.value == "pbactivate":
-                    pb_kapi = "_projeksiyon_bdef_adi(BDEF_NAME)" in _ast.unparse(v)
-        if isinstance(d, _ast.FunctionDef) and d.name == "step_pbactivate":
-            pb_adim = "_projeksiyon_bdef_adi(BDEF_NAME)" in _ast.unparse(d)
-    ekle("B6p pbactivate kapisi aktive edilen projeksiyon BDEF adini TEK tanimdan alir (AST: kapi + adim)",
-         pb_kapi and pb_adim, f"kapi={pb_kapi} adim={pb_adim}")
+    # Projeksiyon adı (`_I_`→`_C_`) DAVRANIŞLA ölçülür: ret çıktısı reddedilen HER adı basar
+    # (`Verilen: <ad>`) ⇒ projeksiyon adı kapı listesindeyse çıktıda görünür.
+    rc, o = _betik("create_rap_service.py", ["--step", "pbactivate", "--bdef-name", "S_I_X",
+                                             "--bclass-name", "ZBP_SD001_X"])
+    ekle("B6p ⭐ create_rap_service --step pbactivate S_I_X -> RED + ret ciktisinda projeksiyon S_C_X (kapi listesinde)",
+         _b_red(rc, o) and "Verilen: S_C_X" in o, f"rc={rc} {o[-300:]}")
+    # `_` içeren bildirilmiş namespace: `.replace('_I_','_C_')` ÖNEKİ de değiştirir
+    # (`/AB_I_C/SD_I_X` → `/AB_C_C/SD_C_X`, bildirimsiz namespace) ⇒ arayüz kabul, projeksiyon RED.
+    rc, o = _betik("create_rap_service.py", ["--step", "pbactivate", "--bdef-name", "/AB_I_C/SD_I_X",
+                                             "--bclass-name", "ZBP_SD001_X"], kum=_ns_kum())
+    ekle("B6n ⭐ bildirilmis /AB_I_C/ arayuz BDEF kabul, turetilen projeksiyon /AB_C_C/SD_C_X (onek bozuldu) -> RED",
+         _b_red(rc, o) and "/AB_C_C/SD_C_X" in o and "Verilen: /AB_I_C/SD_I_X" not in o, f"rc={rc} {o[-300:]}")
+    # ── aktivasyon CLI'ları (B119, kullanıcı kararı 2026-11-30: aktivasyon yazmadır) ──
+    rc, o = _betik("activate_object.py", ["--name", "CL_GUI_ALV_GRID", "--type", "class"])
+    ekle("B7 ⭐ activate_object.py standart sinif -> exit 2 + [BLOCK], istemci KURULMAZ", _c_red(rc, o),
+         f"rc={rc} {o[-200:]}")
+    rc, o = _betik("activate_object.py", ["--name", "ZCL_SD001_X", "--type", "class"])
+    ekle("B7k KONTROL activate_object.py Z sinif -> istemci kurulur", rc == 97 and "OLAY:" in o, f"rc={rc} {o[-200:]}")
+    rc, o = _betik("activate_object.py", ["--name", "/NSPC/CL_SD001_X", "--type", "class"], kum=_ns_kum())
+    ekle("B7n KONTROL activate_object.py bildirilmis /NSPC/ sinif -> istemci kurulur", rc == 97 and "OLAY:" in o,
+         f"rc={rc} {o[-200:]}")
+    rc, o = _betik("syntax_check.py", ["--name", "CL_GUI_ALV_GRID", "--type", "class"])
+    ekle("B8 ⭐ syntax_check.py standart sinif (aktivasyon ucu) -> exit 2, istemci KURULMAZ", _c_red(rc, o),
+         f"rc={rc} {o[-200:]}")
+    rc, o = _betik("syntax_check.py", ["--name", "ZCL_SD001_X", "--type", "class"])
+    ekle("B8k KONTROL syntax_check.py Z sinif -> istemci kurulur", rc == 97 and "OLAY:" in o, f"rc={rc} {o[-200:]}")
+    rc, o = _betik("syntax_check.py", ["--name", "MATNR", "--type", "domain"])
+    ekle("B8d KONTROL syntax_check.py DDIC (salt okuma yolu) standart ad -> kapi uygulanmaz",
+         rc == 97 and "OLAY:" in o and "[BLOCK]" not in o, f"rc={rc} {o[-200:]}")
 
 
 def main() -> int:
@@ -518,7 +650,8 @@ def main() -> int:
     import sap_client as SC
     from utils import ad_politikasi as AP
     for ad, fn in (("U", lambda: bolum_u(OT)), ("K", lambda: bolum_k(OT, AP)), ("L", lambda: bolum_l(L)),
-                   ("V", lambda: bolum_v(L)), ("S", lambda: bolum_s(SC, L)), ("B", bolum_b)):
+                   ("V", lambda: bolum_v(L)), ("S", lambda: bolum_s(SC, L)), ("R", bolum_r),
+                   ("B", bolum_b)):
         try:
             fn()
         except Exception as exc:   # noqa: BLE001 — çöken bölüm FAIL'dir, sessiz düşmez (Z0)
@@ -533,6 +666,7 @@ def main() -> int:
 
 _LIB = "scripts/sap_adt_lib.py"
 _OT = "scripts/object_types.py"
+_SC = "scripts/sap_client.py"
 _PM_KOSUL = "    if args.delete is not None or not args.verify_only:\n"
 _L4 = {"L4a", "L4b", "L4c", "L4d", "L4e", "L4f", "L4g", "L4h"}
 MUTASYONLAR = {
@@ -545,7 +679,7 @@ MUTASYONLAR = {
                             "        adlar = []\n", {"U1", "U3", "U3b", "K4"}),
     # ek koleksiyon tablosu boşalırsa: textelements/lock/bdef… kilitleri RED (FP) — kontrol vektörleri düşer
     "--mutasyon-ek-koleksiyon": (_OT, "    yield from _YAZMA_EK_KOLEKSIYONLARI.items()\n", "    yield from ()\n",
-                                 {"U6", "U7", "K6"}),
+                                 {"U6", "U7", "K6", "L15e"}),
     "--mutasyon-validate": (_LIB, "        if not referans:\n            _ad_kapisi(name)\n", "", _L4 | {"S4"}),
     "--mutasyon-referans": (_LIB, "        if not referans:\n            _ad_kapisi(name)\n",
                             "        _ad_kapisi(name)\n", {"L5"}),
@@ -583,9 +717,9 @@ MUTASYONLAR = {
     "--mutasyon-sc-kilit-tipi": ("scripts/sap_client.py", "ad_red = push_ad_alani_hatasi(name, 'lock', root=get_explicit_working_dir())",
                                  "ad_red = push_ad_alani_hatasi(name, None, root=get_explicit_working_dir())", {"S3k"}),
     "--mutasyon-parti": (_OT, "    hatalar = toplu_ad_alani_hatalari(adlar, root=root)\n",
-                         "    hatalar = []\n", {"B1", "B2", "B3", "B4", "B4d", "B4vd", "B5", "B6", "B6b", "B6c", "B6d"}),
+                         "    hatalar = []\n", {"B1", "B2", "B3", "B4", "B4d", "B4vd", "B5", "B6", "B6b", "B6c", "B6d", "B6p", "B6n"}),
     "--mutasyon-parti-ilk": (_OT, "        if h:\n            hatalar.append(h)\n    return hatalar\n",
-                             "        if h:\n            hatalar.append(h)\n        break\n    return hatalar\n", {"B1", "B2", "B5", "B6b"}),
+                             "        if h:\n            hatalar.append(h)\n        break\n    return hatalar\n", {"B1", "B2", "B5", "B6b", "B6p", "B6n"}),
     "--mutasyon-pd": ("scripts/populate_domains.py", "if not parti_ad_kapisi([(r['name'], 'domain') for r in rows], root=_b119_kok()):",
                       "if not parti_ad_kapisi([], root=_b119_kok()):", {"B1"}),
     "--mutasyon-pt": ("scripts/populate_tables.py", "if not parti_ad_kapisi([(t, 'table') for t in tables], root=_b119_kok()):",
@@ -599,14 +733,43 @@ MUTASYONLAR = {
     "--mutasyon-pb": ("scripts/push_bo_atomic.py", "                            for ad, _ in _parse_pairs(pairs)], root=_b119_kok()):",
                       "                            for ad, _ in _parse_pairs(pairs)][:1], root=_b119_kok()):", {"B5"}),
     "--mutasyon-rap": ("scripts/create_rap_service.py", "    if _yazilan:\n        from object_types import parti_ad_kapisi",
-                       "    if False:\n        from object_types import parti_ad_kapisi", {"B6", "B6b", "B6c", "B6d"}),
+                       "    if False:\n        from object_types import parti_ad_kapisi",
+                       {"B6", "B6b", "B6c", "B6d", "B6p", "B6n"}),
     "--mutasyon-rap-aktive": ("scripts/create_rap_service.py",
                               '        "bactivate": [(BDEF_NAME, "behaviordefinition"), (BCLASS_NAME, "class")],\n',
                               '        "bactivate": [(BCLASS_NAME, "class")],\n', {"B6c"}),
     "--mutasyon-rap-proj": ("scripts/create_rap_service.py",
                             '                       (_projeksiyon_bdef_adi(BDEF_NAME), "behaviordefinition"), (BCLASS_NAME, "class")],\n',
-                            '                       (BCLASS_NAME, "class")],\n', {"B6p"}),
+                            '                       (BCLASS_NAME, "class")],\n', {"B6p", "B6n"}),
     "--mutasyon-retry": (_LIB, "            except SAPValidationError:\n", "            except ():\n", {"L14"}),
+    # ── aktivasyon kapısı (B119, kullanıcı kararı 2026-11-30): kapı noktası başına bir mutasyon ──
+    "--mutasyon-akt-ad": (_OT, "    if ad_da and object_name and adlar:\n        return push_ad_alani_hatasi(object_name, adlar[-1][1], root=root)\n",
+                          "", {"L15n"}),
+    "--mutasyon-akt-cozulemez": (_OT, "    if adlar is None:\n        return push_ad_alani_hatasi(object_name, None, root=root)\n",
+                                 "    if adlar is None:\n        return None\n", {"L15c"}),
+    "--mutasyon-akt-parti": (_OT, "for uri, ad in refs)\n    return [h for h in sonuc if h]\n",
+                             "for uri, ad in refs[:1])\n    return [h for h in sonuc if h]\n", {"L16", "R1"}),
+    "--mutasyon-lib-akt": (_LIB, "        _aktivasyon_kapisi([(object_url, object_name)])\n        sonuc = self._activate_object_iki_faz",
+                           "        sonuc = self._activate_object_iki_faz", {"L15", "L15u", "L15n", "L15c"}),
+    "--mutasyon-lib-toplu": (_LIB, "        _aktivasyon_kapisi([(a['uri'], a['name']) for a in ref_attrs], ad_da=False)\n",
+                             "", {"L16"}),
+    "--mutasyon-lib-toplu-ad": (_LIB, "for a in ref_attrs], ad_da=False)\n", "for a in ref_attrs], ad_da=True)\n", {"L16k"}),
+    "--mutasyon-lib-sc": (_LIB, "        _aktivasyon_kapisi([(object_url, object_name)])\n        # Determine object type from URL\n",
+                          "        # Determine object type from URL\n", {"L17"}),
+    "--mutasyon-sc-akt": (_SC, "            if _aktivasyon_ad_reddi(object_name, object_url):   # B119: aktivasyon yazmadır\n",
+                          "            if False:\n", {"S5"}),
+    "--mutasyon-sc-akt-fugr": (_SC, "            if _aktivasyon_ad_reddi(object_name, object_url):   # B119: grup GET'inden de ÖNCE\n",
+                               "            if False:\n", {"S6"}),
+    "--mutasyon-sc-syntax": (_SC, "        ad_red = _aktivasyon_ad_reddi(object_name, object_url)\n        if ad_red:\n            return {'valid': None",
+                             "        ad_red = None\n        if ad_red:\n            return {'valid': None", {"S7"}),
+    "--mutasyon-cli-akt": ("scripts/activate_object.py", "    if _b119_red:\n", "    if False:\n", {"B7"}),
+    "--mutasyon-cli-syntax": ("scripts/syntax_check.py", "    if args.type.lower() not in _DDIC_TIPLERI:\n", "    if False:\n", {"B8"}),
+    "--mutasyon-cli-syntax-ddic": ("scripts/syntax_check.py", "    if args.type.lower() not in _DDIC_TIPLERI:\n", "    if True:\n",
+                                   {"B8d"}),
+    "--mutasyon-crs-toplu": ("scripts/create_rap_service.py", "    if _ad_red:\n        print(f\"[BLOCK] {_ad_red[0]}\")\n",
+                             "    if False:\n        print(f\"[BLOCK] {_ad_red[0]}\")\n", {"R1"}),
+    "--mutasyon-crs-tekil": ("scripts/create_rap_service.py", "    if _ad_red:\n        print(f\"[BLOCK] {_ad_red}\")\n        return False\n",
+                             "    if False:\n        print(f\"[BLOCK] {_ad_red}\")\n        return False\n", {"R2"}),
 }
 KIPLER = list(MUTASYONLAR)
 

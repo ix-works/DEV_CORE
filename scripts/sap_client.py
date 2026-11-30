@@ -282,6 +282,17 @@ def _hata_ayrintisi_ekle(result: Dict[str, Any], exc: BaseException, adt: Any = 
         pass
 
 
+def _aktivasyon_ad_reddi(object_name, object_url):
+    """ADR 0005-A aktivasyon ad kapısı (B119): `SAPClient.activate_object` · `syntax_check`.
+    Karar `object_types.aktivasyon_ad_alani_hatasi` (tek kaynak); red ⇒ `[BLOCK]` basılır, metin döner
+    (SAP'ye istek GİTMEZ — FUGR grup GET'i dahil). None = müşteri adı."""
+    from object_types import aktivasyon_ad_alani_hatasi  # lazy: tek kaynak
+    ad_red = aktivasyon_ad_alani_hatasi(object_name, object_url, root=get_explicit_working_dir())
+    if ad_red:
+        print(f"[BLOCK] {ad_red}")
+    return ad_red
+
+
 class SAPClient:
     """High-level SAP ABAP Development Client"""
 
@@ -2131,6 +2142,11 @@ class SAPClient:
         """
         object_url = get_object_url(object_name, object_type)
         type_desc = get_type_description(object_type)
+        # B119: aktivasyon ucu temiz inaktif sürümü AKTİVE EDER ⇒ yazmadır. Red = ÖLÇÜLMEDİ (valid None),
+        # "sözdizimi hatası" (valid False) DEĞİL.
+        ad_red = _aktivasyon_ad_reddi(object_name, object_url)
+        if ad_red:
+            return {'valid': None, 'errors': [], 'warnings': [], 'error': ad_red, 'ad_kapisi': True}
 
         print(f"Checking syntax: {object_name} ({type_desc})")
 
@@ -2396,6 +2412,8 @@ class SAPClient:
             object_url = get_fugr_include_url(group, object_name)   # grup yoksa ValueError
             type_desc = 'Function Group Include (FUGR/I)'
             object_name = object_name.upper()
+            if _aktivasyon_ad_reddi(object_name, object_url):   # B119: grup GET'inden de ÖNCE
+                return False
             # Q383 bug-gate F1: grup KANITI aktivasyondan ONCE (programs/includes tek FUGR/* contextRef:
             # FUGR/I ana program · namespace'li grupta FUGR/F grup — Q393; ⚠ onceki metin containerRef diyordu, YANLISTI: SAP URL grubunu yansitir, olcum 2026-11-08);
             # yanlis grubun iki fazli aktivasyonu baska grubun inaktiflerini toplar -> fail-closed.
@@ -2407,6 +2425,8 @@ class SAPClient:
         else:
             object_url = get_object_url(object_name, object_type)
             type_desc = get_type_description(object_type)
+            if _aktivasyon_ad_reddi(object_name, object_url):   # B119: aktivasyon yazmadır
+                return False
 
         print(f"\nActivating {type_desc}: {object_name}")
 

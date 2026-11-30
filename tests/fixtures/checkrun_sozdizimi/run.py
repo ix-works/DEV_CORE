@@ -281,8 +281,15 @@ def bolum_s():
     def _gov(src):
         a = ast.parse(src)
         f = next(f for f in ast.walk(a) if isinstance(f, ast.FunctionDef) and f.name == "syntax_check")
+        # B119 (2026-11-30): ADR 0005-A aktivasyon ad kapısı gövdenin başına iki deyim ekledi
+        # (`ad_red = _aktivasyon_ad_reddi(...)` + `if ad_red: return {...}`). Bu kontrolün değişmezi
+        # "push ön-kontrolü aktivasyon yolunda kaldı"dır; ad kapısı o yolu değiştirmez ⇒ YALNIZ bu iki
+        # deyim çıkarılarak kıyaslanır (başka her fark yine düşer; kapının kendisi lib_ad_kapisi S7'de).
+        f.body = [d for d in f.body
+                  if not (isinstance(d, ast.Assign) and "_aktivasyon_ad_reddi" in ast.dump(d))
+                  and not (isinstance(d, ast.If) and isinstance(d.test, ast.Name) and d.test.id == "ad_red")]
         return ast.dump(f)
-    ekle("S2 ⭐ sap_client.syntax_check govdesi taban 6b6c11d ile AST-BIREBIR",
+    ekle("S2 ⭐ sap_client.syntax_check govdesi taban 6b6c11d ile AST-BIREBIR (B119 ad kapisi deyimleri haric)",
          _gov(metin) == _gov(taban), "")
 
 

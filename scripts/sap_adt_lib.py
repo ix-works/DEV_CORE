@@ -919,6 +919,19 @@ def _url_ad_kapisi(object_url):
         raise SAPValidationError(hata, field='object_url', value=object_url)
 
 
+def _aktivasyon_kapisi(refs, *, ad_da=True):
+    """ADR 0005-A aktivasyon ad kapısı (B119, kullanıcı kararı 2026-11-30: aktivasyon da yazmadır).
+
+    `refs` = `[(uri, ad), ...]`; karar `object_types.aktivasyon_ad_alani_hatasi` (tek kaynak).
+    Parti kuralı: tek RED ⇒ hiçbir nesne aktive edilmez (istek gitmeden SAPValidationError).
+    """
+    from object_types import toplu_aktivasyon_ad_hatalari  # lazy: object_types deseni
+    hatalar = toplu_aktivasyon_ad_hatalari(refs, ad_da=ad_da, root=_explicit_working_dir)
+    if hatalar:
+        ek = f" (+{len(hatalar) - 1} ad daha; parti AKTIVE EDILMEDI)" if len(hatalar) > 1 else ""
+        raise SAPValidationError(hatalar[0] + ek, field='name', value=[a for _, a in refs])
+
+
 def validate_package_name(package):
     """
     Validate SAP package name.
@@ -4539,6 +4552,8 @@ class SAPADTClient:
             lock_handle if successful
 
         Raises:
+            SAPValidationError: ADR 0005-A ad kapısı (B119) — ilk denemede, yeniden denenmez,
+                SAP'ye istek gitmez.
             Exception with details if lock fails after all retries
         """
     
@@ -4648,6 +4663,8 @@ class SAPADTClient:
             generation-only body, flagless body, inactiveObjects list. None is NOT
             "valid" and NOT "syntax errors" -- it means "not measured".
         """
+        # ADR 0005-A ad kapısı (B119): bu çağrı temiz inaktif sürümü AKTİVE EDER (yukarıda) ⇒ yazmadır.
+        _aktivasyon_kapisi([(object_url, object_name)])
         # Determine object type from URL
         object_type = self._extract_object_type(object_url)
         parent_uri = self._extract_parent_uri(object_url)
@@ -5009,7 +5026,14 @@ class SAPADTClient:
         Returns:
             dict with 'success' (bool), 'errors' (list), 'warnings' (list), 'response' (str),
             'aktivasyon_hukmu' (True|False|None), 'aktivasyon_dogrulama' (varsa)
+
+        Raises:
+            SAPValidationError: ADR 0005-A ad kapısı (B119) — nesne müşteri ad alanında değil;
+                SAP'ye istek gitmez. Toplu fazda SAP'nin döndürdüğü alt nesnelerden biri müşteri
+                ad alanında değilse toplu faz da durur (`_activate_object_iki_faz`).
         """
+        # ADR 0005-A ad kapısı (B119): aktivasyon yazmadır — istek GİTMEDEN, ad + URL tek kaynaktan.
+        _aktivasyon_kapisi([(object_url, object_name)])
         sonuc = self._activate_object_iki_faz(object_name, object_url, object_type=object_type)
         return self._aktivasyon_hukmunu_kesinlestir(sonuc, object_name, object_url)
 
@@ -5227,6 +5251,10 @@ class SAPADTClient:
             f'{batch}'
             f'</adtcore:objectReferences>'
         )
+        # ADR 0005-A ad kapısı (B119), TOPLU faz: referanslar SAP'nin inaktif listesinden gelir ⇒
+        # her URI denetlenir (`name` alt nesne adı olabilir ⇒ ad_da=False); tek RED ⇒ toplu faz
+        # GİTMEZ (parti kuralı). Faz 1 yalnız müşteri tohumuyla koştu (activate_object kapısı).
+        _aktivasyon_kapisi([(a['uri'], a['name']) for a in ref_attrs], ad_da=False)
 
         r2 = self._request_with_csrf_retry(
             'post', f"{self.url}/sap/bc/adt/activation",
