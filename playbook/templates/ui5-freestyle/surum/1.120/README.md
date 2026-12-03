@@ -6,8 +6,10 @@ type: template
 ---
 # Sürüm parçası — UI5 1.120 hattı (backend UI5 >= 1.120)
 
-`app/` kopyalandıktan sonra bu klasörün `webapp/` içeriği **üstüne** kopyalanır
-(iki dosya: `webapp/index.html` + `webapp/util/SurumParca.js`). Ortak gövde bu parçayı `util/SurumParca` adıyla çağırır.
+`app-bagimsiz/` kopyalandıktan sonra bu klasörün `webapp/` içeriği **üstüne** kopyalanır
+(iki dosya: `webapp/index.html` + `webapp/util/SurumParca.js`). Kütüphanesiz gövde bu parçayı `util/SurumParca` adıyla çağırır.
+Kütüphane tüketicisi `app/`'e **UYGULANMAZ**: `app/` kendi `index.html`'ini (kütüphane resource-root'u ile) ve bu
+parçanın `SurumParca.js` kopyasını taşır; üstüne kopyalamak kütüphane resource-root'unu ezer.
 
 `index.html` bootstrap öznitelikleri **kebab** yazılır (`data-sap-ui-on-init`, `-resource-roots`,
 `-compat-version`, `-frame-options`; std/03 biçimi): 1.120.52 tireli adı camelize eder ve küçük harf
@@ -40,6 +42,12 @@ yorumu "Ascending was the default value of sortOrder before sorted was deprecate
 | `yapistirmaBagla(oMI, fnSatir, fnBitti)` | özel `_validateOnPaste` olayı + `preventDefault` | `MultiInput.prototype.onpaste` → `fireEvent("_validateOnPaste", {texts}, true)` |
 | `siraliMi(oCol)` | `oCol.getSortOrder() !== "None"` | `sap/ui/table/Column-dbg.js:136` `sortOrder` varsayılan `None`; `:130` `sorted` deprecated (1.120) |
 | `dogrulayiciMetni(sText)` | validator metnindeki kaçışı geri alır (`\{` `\}` `\\` → `{` `}` `\`) | `sap/m/MultiInput-dbg.js:1992` `addValidateToken({text: ManagedObject.escapeSettingsValue(sValue)})`; kaçış = `BindingParser-dbg.js:51,618-619` `replace(/([\\\{\}])/g, "\\$1")` (`complex` sözdizimi: `BindingInfo-dbg.js:201` uyumluluk sürümü ≥ 1.26 ⇒ `complex`; şablon `compat-version="edge"` verir) |
+
+`satirModu` yalnız **toplamsız** grid içindir. Ortak kütüphanenin toplamını (`ToplamYoneticisi`) taşıyan grid'de
+çağrılmaz — orada `visibleRowCountMode="Auto"` kullanılır, çünkü 1.120.23'te `rowMode` genel toplam satırının
+sabitlenmesini yok sayar (std/03 §10.0.2 madde 5). Geçerlilik: kütüphaneli (≥ 1.120) her Toplam'lı grid'de;
+gerekçe 1.120.23'te ölçüldü — sonraki sürümde `rowMode` davranışı ölçülüp reçete §8'e
+(`playbook/howto-ui5-ortak-kutuphane.md`) işlenene kadar geçerli.
 
 `_validateOnPaste` **public API değildir** (alt çizgili olay). Ortak gövdede durmamasının nedeni budur:
 sürüm yükseltmesinde kırılırsa düzeltme tek dosyada kalır. Yükseltmeden sonra kontrol: yeni sürümün

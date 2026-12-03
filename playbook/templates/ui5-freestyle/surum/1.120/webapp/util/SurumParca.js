@@ -6,7 +6,7 @@ sap.ui.define([
   "use strict";
 
   // ============================================================================================
-  // SÜRÜM PARÇASI — UI5 >= 1.120 (ölçülen hedef: 1.120.52; bant gerekçesi: surum/1.120/README.md "Ne zaman"). Ortak gövde (app/) bu dosyayı ADIYLA çağırır;
+  // SÜRÜM PARÇASI — UI5 >= 1.120 (ölçülen hedef: 1.120.52; bant gerekçesi: surum/1.120/README.md "Ne zaman"). Gövde (app-bagimsiz/ + bu parça; app/ bu dosyanın aynı kopyasını taşır) bu dosyayı ADIYLA çağırır;
   // sürüme bağlı API'ler YALNIZ burada yaşar. Kardeşi: surum/1.71/webapp/util/SurumParca.js (aynı imzalar).
   //  · satirModu  : rowMode aggregation + sap.ui.table.rowmodes.Auto (@since 1.119; visibleRowCountMode 1.119'da deprecated)
   //  · bosDurum   : noData = sap.m.IllustratedMessage (@since 1.98) + CTA Button (additionalContent)

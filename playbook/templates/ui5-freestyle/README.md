@@ -10,19 +10,40 @@ Yeni bir freestyle uygulama **bu şablondan kopyalanarak** başlar (std/03 + `pl
 kurallarının çalışan hâli). Şablonun içindeki her parça, çalışan uygulamalardan alınıp jenerikleştirildi;
 hangi sürüm API'sine dayandığı aşağıdaki §4'te kanıtıyla yazılıdır.
 
+**İki gövde vardır — seçim §1 adım 0'daki tabloyla yapılır:**
+
+- **`app/` — ORTAK KÜTÜPHANE TÜKETİCİSİ** (rapor ekranının varsayılanı; backend UI5 ≥ 1.120). Varyant penceresi,
+  kolon filtresi, toplam / ara toplam ve Excel **projenin ortak kütüphanesinden** gelir (manifest
+  `sap.ui5.dependencies.libs`); uygulamaya util kopyası konmaz. Projede kütüphane yoksa (backend ≥ 1.120 — bu
+  gövdenin koşulu) önce `library/`'den kurulur. Kurulum + tüketim reçetesi: `playbook/howto-ui5-ortak-kutuphane.md` ·
+  kural: std/03 §10.0.2 · §8.
+- **`app-bagimsiz/` — KÜTÜPHANESİZ GÖVDE** — iki kullanım: **(1) rapor ekranı, backend UI5 < 1.120** · **(2) işlem
+  ekranı, her sürümde** (rapor ↔ işlem ayrımı: std/03 §10.0.2 KAPSAM). Backend ≥ 1.120'de kütüphanesi olmayan
+  projenin rapor ekranı bu gövdeye DÜŞMEZ — önce kütüphane kurulur (std/03 §10.0.2 madde 2). Varyant + kolon filtresi
+  uygulamanın kendi `util/`'indedir, toplam / ara toplam YOKTUR — rapor ekranında (kullanım 1) toplam ve varyant
+  kararı FS'te gerekçesiyle yazılır. §0–§6 bu gövdeyi anlatır.
+
 ```
 ui5-freestyle/
-├── app/                     ORTAK GÖVDE — her sürümde aynı (sürüme bağlı API KULLANMAZ)
+├── app/                     ORTAK KÜTÜPHANE TÜKETİCİSİ (UI5 >= 1.120) — kendi index.html + util/SurumParca (1.120 parçası)
+│   ├── package.json (build-lib) · ui5.yaml (fiori-tools-servestatic) · ui5-deploy.yaml
+│   └── webapp/  manifest (libs + "ortak" modeli) · controller/ · view/ (Toplam'lı grid) · util/Config · i18n/
+├── app-bagimsiz/            KÜTÜPHANESİZ GÖVDE — her sürümde aynı (sürüme bağlı API KULLANMAZ)
 │   ├── package.json · ui5.yaml · ui5-deploy.yaml
 │   └── webapp/  Component.js · manifest.json · controller/ · view/ · util/ · i18n/ · model/ · css/
-├── surum/                   SÜRÜM PARÇASI — iki dosya: webapp/index.html + webapp/util/SurumParca.js
+├── surum/                   SÜRÜM PARÇASI (yalnız app-bagimsiz/ için) — webapp/index.html + webapp/util/SurumParca.js
 │   ├── 1.120/webapp/        backend UI5 >= 1.120 (bootstrap öznitelikleri kebab: on-init, resource-roots …)
 │   └── 1.71/webapp/         backend UI5 < 1.120, ölçülen 1.71.x (bootstrap öznitelikleri tek kelime: oninit …)
-├── backend-referans/        varyant servisi (RAP) kaynak kopyası + sözleşme
-└── library/                UI5 REUSE LIBRARY build/deploy yapılandırması (package.json · ui5.yaml · ui5-deploy.yaml) — §7
+├── library/                 ORTAK EKRAN KÜTÜPHANESİ (UI5 reuse library) — tam, çalışan, jenerik gövde — §7
+│   ├── package.json · ui5.yaml · ui5-deploy.yaml
+│   └── src/com/example/sd/reuse/  .library · library.js · util/ · fragment/ · themes/ · messagebundle*.properties
+└── backend-referans/        varyant servisi (RAP) kaynak kopyası + sözleşme (iki gövde de aynı servisi kullanır)
 ```
 
 ## 0. Bilinen sınırlar — ilk kullanımda ZORUNLU doğrulama
+
+> §0–§6 **kütüphanesiz gövdeyi** (`app-bagimsiz/` + `surum/`) anlatır. Kütüphane tüketicisinin (`app/`) sınırları
+> ve ölçümü §8'de, kütüphanenin kendisi §7'de.
 
 ⛔ **Bu şablon gerçek bir backend'de tarayıcıda açılarak DENENMEDİ.** Kanıtı: üç UI5 validator'ı + şablon
 testi (`tests/fixtures/ui5_freestyle_sablon/run.py`) + modüllerin ui5.sap.com'da (1.71.85 · 1.120.52) var
@@ -78,9 +99,21 @@ Issue aç — `playbook/howto-cekirdek-bulgu-bildirimi.md`):
 
 ## 1. Kopyalama (sıra önemli)
 
+0. **Gövdeyi seç** (ekran türü + backend sürümü + projede kütüphane var mı):
+
+   | Ekran | Backend UI5 | Gövde | Toplam / varyant |
+   |---|---|---|---|
+   | Rapor (grid liste) | ≥ 1.120 | `app/` (+ projede yoksa önce `library/` kurulumu) — §8 | kütüphaneden; toplam: tutar/miktar kolonu varsa yöntem A, yoksa FS kararı (std/03 §10.0.2) |
+   | Rapor (grid liste) | 1.114 – 1.119 | `app-bagimsiz/` + `surum/1.71` | kütüphane ÇALIŞMAZ: taban ≥ 1.120 (1.114.10: `sap/ui/core/Lib` var ama `Lib.getResourceBundleFor` YOK — kütüphane bunu 4 modülde çağırır); 1.115–1.119 CDN'de yok ⇒ FS'te gerekçeli karar |
+   | Rapor (grid liste) | < 1.114 (ECC / 1.71 dahil) | `app-bagimsiz/` + `surum/1.71` | kütüphane yüklenemez (`sap/ui/core/Lib` 1.71.85 + 1.108.57'de 404) ⇒ FS'te gerekçeli karar |
+   | İşlem ekranı (giriş / onay / değişiklik) | her sürüm | `app-bagimsiz/` + `surum/<v>` | kapsam dışı (kullanıcı kararı, std/03 §10.0.2) |
+
+   `app/` seçildiyse aşağıdaki adımlar yerine **§8**'i izle (adım 3'teki sürüm parçası `app/`'e UYGULANMAZ — `app/`
+   kendi `index.html`'ini ve 1.120 parçasının bayt kopyası `util/SurumParca.js`'i taşır).
+
 1. Backend UI5 sürümünü **ölç**: `GET https://<DEV_HOST>:<PORT>/sap/public/bc/ui5_ui5/resources/sap-ui-version.json`
    → `version`. Tahmin etme; bootstrap backend'den yapılır (std/03 §2.5), uygulama o sürümle koşar.
-2. `app/` içeriğini `<source_root>/<MODÜL>/<PAKET>/ui/<uygulama>/` altına kopyala.
+2. `app-bagimsiz/` içeriğini `<source_root>/<MODÜL>/<PAKET>/ui/<uygulama>/` altına kopyala.
 3. Sürüme uyan `surum/<v>/webapp/` içeriğini kopyanın `webapp/` dizininin **üstüne** kopyala
    (iki dosya: `index.html` + `util/SurumParca.js`). Bu adım atlanırsa `index.html` hiç olmaz ve uygulama
    `util/SurumParca` modülünü bulamaz — açılmaz. `index.html` sürüme bağlıdır çünkü bootstrap öznitelik
@@ -107,7 +140,11 @@ Issue aç — `playbook/howto-cekirdek-bulgu-bildirimi.md`):
 | `<DEV_HOST>` · `<PORT>` · `<CLIENT>` | `ui5.yaml`, `ui5-deploy.yaml` | `.conn_adt` ile birebir aynı host (std/03 §2.4) |
 | `<BSP_ADI>` · `<SAP_PAKET>` · `<TRANSPORT_NO>` · `<UYGULAMA_ACIKLAMASI>` | `ui5-deploy.yaml`, `package.json` | deploy hedefi (deploy yalnız `deploy_ui.py` ile). `<BSP_ADI>` doldurulmadan kalırsa ad çözülmez: `deploy_ui.py --all` / `verify_ui_static_assets.py --all` app'i atlamaz, `[FAIL]` sayar (çıkış 1) |
 | `ZSD001_*` adları | `util/Config.js`, `view/*.xml`, `controller/List.controller.js` | demo entity/VH adları — servisin gerçek adlarıyla değişir |
-| `ZSD000_UI_VARIANT_O2` · `ZSD000_C_UI_VARIANT` | `util/Config.js` `VARIANT` | varyant servisi (`backend-referans/`) |
+| `ZSD000_UI_VARIANT_O2` · `ZSD000_C_UI_VARIANT` | `app-bagimsiz`: `util/Config.js` `VARIANT` · kütüphane: `library/src/<ns-yolu>/util/Config.js` `VARYANT_SERVISI` | varyant servisi (`backend-referans/`) |
+| `com.example.sd.reuse` / `com/example/sd/reuse` | `library/` her dosya · `app/` manifest + index.html + `define` yolları | **kütüphane** kimliği (projede tek; adlandırma std/03 §2). İki biçimin İKİSİ de değiştirilir |
+| `Example Company` | `library/src/<ns-yolu>/.library` `<vendor>` + `<copyright>` | kurum adı |
+| `<KUTUPHANE_BSP_KUCUK>` | `app/webapp/index.html` resource-roots · `app/ui5.yaml` servestatic `path` | kütüphane BSP adı **küçük harf** (ICF yolu `/sap/bc/ui5_ui5/sap/<bsp>/`) |
+| `<KUTUPHANE_DIZINI_GORELI>` | `app/ui5.yaml` servestatic `src` · `app/package.json` `build-lib` | tüketici app dizininden kütüphane dizinine göreli yol (ör. `../../../<KUTUPHANE_PAKETI>/ui/ui_lib`) |
 
 Değiştirme sonrası kontrol: kopyada `<[A-Z_]+>` ve `com.example` araması **0 sonuç** vermeli.
 
@@ -124,14 +161,14 @@ backend sürümleri ÖLÇÜLMEDİ — kural iki durumu da kapsar.
 
 ## 4. Sürüm yüzeyi — hangi API nerede (kanıt)
 
-Kural: **ortak gövde (`app/`) yalnız 1.71.85'te DE var olan public API'yi kullanır.** Sürüme bağlı ya da
+Kural: **kütüphanesiz gövde (`app-bagimsiz/`) yalnız 1.71.85'te DE var olan public API'yi kullanır.** Sürüme bağlı ya da
 UI5-özel (alt çizgili) API `surum/<v>/webapp/util/SurumParca.js`'te yaşar.
 Ölçüm kaynağı: `https://ui5.sap.com/<sürüm>/resources/<modül>-dbg.js` (1.71.85 ve 1.120.52, 2026-11-02).
 
 | API | 1.71.85 | 1.120.52 | Yer |
 |---|---|---|---|
 | `sap.ui.table.rowmodes.Auto` · `Table.rowMode` | modül 404; aggregation `hidden` | var (`@since 1.119`) | `SurumParca.satirModu` |
-| `Table.visibleRowCountMode` + `minAutoRowCount` | var | deprecated (1.119) | `SurumParca.satirModu` (yalnız 1.71) |
+| `Table.visibleRowCountMode` + `minAutoRowCount` | var | deprecated (1.119) | `SurumParca.satirModu` (yalnız 1.71); kütüphane tüketicisi `app/`'in Toplam'lı grid'i 1.120'de de bunu view'da yazar (§8, std/03 §10.0.2 madde 5) |
 | `sap.m.IllustratedMessage` | 404 | var (`@since 1.98`) | `SurumParca.bosDurum` |
 | `sap.ui.core.IAsyncContentCreation` | yok (core `library-dbg.js` 0 eşleşme) | var (`@since 1.89`) | `SurumParca.bilesenArayuzleri` |
 | `MultiInput.addValidateToken` (public) | yok (yalnız iç `_tokenizer._addValidateToken`) | var | **kullanılmaz** — ortak gövde `addValidator` + `addToken` |
@@ -203,17 +240,31 @@ python core/scripts/check_ui_odata_refs.py --app <source_root>/<MODÜL>/<PAKET>/
 İlk üçü proje kökünü `CLAUDE_PROJECT_DIR`'den alır ve **kaç dosya taradığını** yazar — `0 dosya` görürsen
 kopya yanlış yerdedir, sonuç okunamaz. Dördüncüsü canlı servisin `$metadata`'sına karşı entity/alan
 adlarını doğrular (SAP bağlantısı ister). Checklist: `playbook/checklists/ui-freestyle-creation.md`.
-Şablonun kendi testi: `tests/fixtures/ui5_freestyle_sablon/run.py` (iki sürüm parçasıyla sentetik projeye
-kopyalar, üç validator'ı koşar, sürüm yüzeyi kuralını zorlar).
+Şablonun kendi testleri: `tests/fixtures/ui5_freestyle_sablon/run.py` (kütüphanesiz gövdeyi iki sürüm parçasıyla
+sentetik projeye kopyalar, üç validator'ı koşar, sürüm yüzeyi kuralını zorlar) · `tests/fixtures/ui5_ortak_kutuphane_sablonu/run.py`
+(kütüphane + tüketici app; §8).
 
-## 7. UI5 reuse library (ortak ekran kodu) — build + deploy notu
+## 7. Ortak ekran kütüphanesi (`library/`) — UI5 reuse library
 
-`library/` yalnız **yapılandırmadır** (kaynak kodu yoktur; library kodu projenin kendi `src/<ns-yolu>/`'sında
-yaşar: `.library` · `library.js` · `util/` · `fragment/` · `i18n/`). Library kendi ui-root'unda tek başına durur
-(`<paket>/<ui-root>/<lib-dizini>/`), `webapp/` taşımaz. Yer tutucular §2 ile aynı; `com.example.alan.ortak`
-library namespace'idir.
+`library/` projenin **ortak ekran kütüphanesinin tam, çalışan, jenerik gövdesidir** (B120, 2026-11-30): çalışan bir
+kurulumun 1.3.0 sürümünden alınıp arındırıldı, sürümü `1.0.0`'a çekildi. Kütüphane kendi ui-root'unda tek başına
+durur (`<paket>/<ui-root>/<lib-dizini>/`), `webapp/` taşımaz; kaynak `src/<ns-yolu>/` altındadır.
 
-Ölçülmüş üç fark (2026-11-27, @ui5/cli 4.0.61 · @sap/ux-ui5-tooling 1.30.0):
+| Modül (`src/<ns-yolu>/util/`) | Görev |
+|---|---|
+| `TablePersonalizer` | kolon penceresi + düzen varyantları (kişisel / **genel**, varyant servisinde) + kolon filtresi menü öğesi · varsayılan varyant tarayıcıda (`<persoKey>_defVar`) · servis yoksa varyant işlemleri kapanır + ileti (sessiz yerel yedek YOK) |
+| `KolonFiltrePenceresi` · `ColumnFilterParser` · `Sayi` · `Tarih` | kolon filtresi penceresi + kutu ayrıştırma; sayı/tarih oturum dilinin biçimiyle |
+| `ToplamYoneticisi` · `Toplam` · `TumSatir` · `PanelVeri` · `ToplamMenusu` · `ToplamPaneli` | toplam / ara toplam (yöntem A satır arası + B panel); kipler OData / yükleniyor / JSON / panel · `fragment/ToplamPopover` · `fragment/ToplamPaneli` |
+| `ExcelAktar` | kapsam sorusu · filtreye uyan tüm satırlar · toplam görünürken düzey özeti · "Uygulanan Filtre" sayfası |
+| `Config` | `VARYANT_SERVISI` · `TOPLAM_TAVAN` · `PANEL_GRUP_MAX` · `SEVIYE_MAX` (proje başına bir kez ayarlanır) |
+| `Surum` | `SURUM` — her yayında artırılır (`.library` + `library.js` + `package.json` ile aynı; fixture K2) |
+
+Metinler `messagebundle(_tr).properties` (113 anahtar); tüketici bunları manifest `ortak` modeliyle okur. Yorumlardaki
+`K-…` / `H…` / `F…` / `TS §…` etiketleri kaynak kurulumun karar ve tasarım kayıtlarıdır — yeni projede karşılığı yoktur,
+gerekçe metni yanlarında yazılıdır. Yorumlardaki ve `messagebundle*.properties` başlığındaki `1.3.0` sürüm notları
+kaynak kurulumun tarihçesidir.
+
+Build + deploy (ölçülmüş üç fark, 2026-11-27, @ui5/cli 4.0.61 · @sap/ux-ui5-tooling 1.30.0):
 
 1. **Build `--output-style Flat` İLE** (`package.json` `build`). `deploy_ui.py` `fiori deploy`u koşar ve o
    CLI `dist/`'i olduğu gibi yükler; varsayılan Namespace düzeni (`dist/resources/<ns-yolu>/`) BSP'ye
@@ -225,6 +276,47 @@ library namespace'idir.
    `verify_ui_static_assets.py` kaynak kökü olarak `src/<ns-yolu>`'yu, PULL-BEFORE-EDIT kapısı
    `<lib>/src/<ns-yolu>/**`'yi kullanır (komut: `fetch_ui_source.py … --karsilastir "<lib>/src/<ns-yolu>" --damgala`).
 
-Deploy yine **yalnız** `python core/scripts/deploy_ui.py --app <lib-dizini> --ui-root <ui-root>` ile
-(std/03 §2.4.1). ÖLÇÜLMEDİ: gerçek BSP'ye library deploy'u ve tüketen uygulamanın library'yi yüklemesi —
-ilk kullanımda canlı turla doğrulanır. Test: `tests/fixtures/ui5_library_kipi/run.py`.
+Deploy yine **yalnız** `python core/scripts/deploy_ui.py --app <lib-dizini> --ui-root <ui-root>` ile (std/03 §2.4.1).
+Şablonun kendisi `ui5 build` ile derlendi (fixture E1, `UI5_CLI` verildiğinde); gerçek BSP'ye yayın ve launchpad'de
+yükleme kaynak kurulumda ölçüldü (S/4HANA, UI5 1.120.23) — **bu şablondan kurulan yeni bir kütüphanede ilk yayın canlı
+turla yeniden doğrulanır** (reçete §2). Testler: `tests/fixtures/ui5_library_kipi/run.py` (araç zinciri) ·
+`tests/fixtures/ui5_ortak_kutuphane_sablonu/run.py` (şablon tutarlılığı).
+
+## 8. Kütüphane tüketicisi (`app/`) — rapor ekranı
+
+Tam akış (kütüphane kurulumu dahil): `playbook/howto-ui5-ortak-kutuphane.md`. Özet:
+
+1. Backend UI5 sürümünü ölç (§1 adım 1) — **≥ 1.120 değilse `app/` KULLANILMAZ** (§1 adım 0 tablosu).
+2. Projede kütüphane var mı: `<source_root>/**/ui/*/src/**/.library`. Yoksa önce `library/`'den kur (reçete §2).
+3. `app/` içeriğini `<source_root>/<MODÜL>/<PAKET>/ui/<uygulama>/` altına kopyala; **`surum/` parçası UYGULANMAZ**.
+4. Yer tutucuları değiştir (§2): uygulama ns'i + kütüphane ns'i (projedeki kütüphanenin GERÇEK kimliği) +
+   `<KUTUPHANE_BSP_KUCUK>` + `<KUTUPHANE_DIZINI_GORELI>`.
+5. Kolonları yaz; toplanacak kolonları `List.controller.js` `TOPLANAN` tablosunda işaretle (tutar → para birimi kolonu,
+   miktar → ölçü birimi kolonu, birimsiz adet → `"-"`). Tutar/miktar kolonu yoksa ya da FS "toplam yok" dediyse
+   tabloyu boşalt ve Toplam düğmesini + `ToplamYoneticisi`/`ToplamMenusu`'nu kaldır (varyant + kolon filtresi kalır).
+   Grid artık toplamsızdır, satır modu da değişir: view'dan `visibleRowCountMode` + `minAutoRowCount` kalkar,
+   `onInit`'te `SurumParca.satirModu` çağrılır (reçete §3.1 "Toplam yok kararı" — std/03 §2.6).
+
+| Sözleşme maddesi | Dosya |
+|---|---|
+| `sap.ui5.dependencies.libs["<kütüphane>"] = {}` (lazy DEĞİL) + `ortak` ResourceModel (`<kütüphane>.messagebundle`) | `webapp/manifest.json` |
+| resource-roots kütüphane kökü (`/sap/bc/ui5_ui5/sap/<bsp-küçük>/`) — yoksa kütüphane CDN'de aranır, uygulama açılmaz | `webapp/index.html` |
+| Yerelde kütüphane: `fiori-tools-servestatic` proxy bloğundan SONRA + `beforeMiddleware: fiori-tools-proxy`; önce `npm run build-lib` | `ui5.yaml` · `package.json` |
+| Yaşam döngüsü: `TablePersonalizer` → `ToplamYoneticisi` → `perso.setToplam` → `setModel(…, "tm")` → `ToplamMenusu`; girişte `baslat()`, başka rotada `durdur()`, `onExit` üçünü de `destroy` | `controller/List.controller.js` |
+| `rowsUpdated=".onUpdateFinished"` → `rowsGuncellendi()` (tüketici yükümlülüğü) | `view/List.view.xml` · `List.controller.js` |
+| ⭐ **Toplam'lı grid'de satır modu `visibleRowCountMode="Auto"`** — `rowMode` / `SurumParca.satirModu` DEĞİL (aşağıda); "toplam yok" kararında `SurumParca.satirModu` (adım 5) | `view/List.view.xml` |
+| Σ satırı (`_rt` = `SUB`/`GT`) vurgusu + gezinme yok | `view/List.view.xml` `rowSettingsTemplate` · `List.controller.js` `onOpen` |
+
+**Toplam'lı grid satır modu (ölçüldü, UI5 1.120.23):** Genel Toplam satırı `fixedBottomRowCount` ile tablonun altına
+sabitlenir. Grid `rowMode` (`sap.ui.table.rowmodes.Auto`) ile kurulursa 1.120.23 bu sabitlemeyi yok sayar ⇒ GT satırı
+yalnız kaydırınca görünür. Bu yüzden `app/` view'da `visibleRowCountMode="Auto"` + `minAutoRowCount` yazar ve
+`SurumParca.satirModu`'yu ÇAĞIRMAZ (1.120 parçası `rowMode` kurar). `visibleRowCountMode` 1.119'da deprecated'dır
+ama 1.120'de çalışır. Kütüphanesiz gövde (`app-bagimsiz/`) satır modunu `SurumParca.satirModu` ile kurmaya devam
+eder — o gövdede toplam satırı YOKTUR, çatışma yoktur. **Geçerlilik:** kütüphaneli (≥ 1.120) her Toplam'lı grid'de;
+gerekçe 1.120.23'te ölçüldü — sonraki sürümde `rowMode` davranışı ölçülüp reçete §8'e
+(`playbook/howto-ui5-ortak-kutuphane.md`) işlenene kadar geçerli (std/03 §10.0.2 madde 5).
+
+Ölçüm: §6'daki üç validator + `tests/fixtures/ui5_ortak_kutuphane_sablonu/run.py`. Sınır: `app/` şablonu tarayıcıda
+açılarak DENENMEDİ (statik kanıt: validator'lar + `ui5 build` + bağımlılık çözümü); aynı tüketim deseni kaynak
+kurulumda rapor uygulamalarında kullanıcı testinden geçti. İlk uygulamada §0 adım 2 tarayıcı turu + Toplam menüsü
+(ara toplam aç/kapat, GT satırı kaydırmadan görünür, çok birimli kolonda birim başına Σ) koşulur.

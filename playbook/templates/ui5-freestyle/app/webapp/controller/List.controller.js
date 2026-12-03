@@ -1,21 +1,19 @@
 sap.ui.define([
   "com/example/alan/uygulama/controller/BaseController",
-  "com/example/alan/uygulama/util/TablePersonalizer",
   "com/example/alan/uygulama/util/Config",
   "com/example/alan/uygulama/util/SurumParca",
+  // ORTAK KÜTÜPHANE (projenin reuse library'si — manifest sap.ui5.dependencies.libs). Varyant penceresi + kolon filtresi +
+  // toplam / ara toplam + Excel BURADAN gelir; uygulamaya util KOPYASI konmaz (std/03 §10.0.2, howto-ui5-ortak-kutuphane).
+  "com/example/sd/reuse/util/TablePersonalizer",
+  "com/example/sd/reuse/util/ToplamYoneticisi",
+  "com/example/sd/reuse/util/ToplamMenusu",
+  "com/example/sd/reuse/util/ExcelAktar",
   "sap/ui/model/Filter",
   "sap/ui/model/FilterOperator",
-  "sap/ui/model/Sorter",
-  "sap/m/MessageToast",
-  "sap/m/MessageBox",
-  "sap/ui/export/Spreadsheet",
-  "sap/ui/export/library",
-  "sap/base/Log"
-], function (BaseController, TablePersonalizer, Config, SurumParca, Filter, FilterOperator, Sorter,
-             MessageToast, MessageBox, Spreadsheet, exportLibrary, Log) {
+  "sap/m/MessageBox"
+], function (BaseController, Config, SurumParca, TablePersonalizer, ToplamYoneticisi, ToplamMenusu, ExcelAktar,
+             Filter, FilterOperator, MessageBox) {
   "use strict";
-
-  var EdmType = exportLibrary.EdmType;
 
   // VH koşul operatörü → FilterOperator (dahil / hariç). Yazılı ve VH token'ı aynı tablodan geçer.
   var OP_MAP = {
@@ -42,7 +40,15 @@ sap.ui.define([
     return new Filter(sProp, sOp, v1);   // caseSensitive parametresi YOK (FE-32)
   }
 
-  // Kolon meta'sı — List.view.xml kolon id'leriyle (colId) birebir. type: string | numeric | date
+  // TOPLANACAK KOLONLAR: <ölçü kolonu key> → <birim / para birimi kolonu key> ya da "-" (birimsiz aile, ör. adet).
+  //  · Tutar → para birimi kolonu, miktar → ölçü birimi kolonu. Birim kolonunun KENDİSİ toplanmaz (sum almaz).
+  //  · Farklı birimler ayrı Σ satırı alır (aile × birim; kütüphane util/Toplam). Birimi boş satır ayrı "birimsiz" Σ alır
+  //    (birimsizAtla verilmez) — boş birimli satırları toplama hiç katmamak isteniyorsa ToplamYoneticisi'ne birimsizAtla: true.
+  //  · Toplam istenmeyen rapor (tutar/miktar kolonu yok ya da FS'te gerekçeli "toplam yok" kararı) bu tabloyu boş bırakır ve
+  //    ToplamYoneticisi/ToplamMenusu/Toplam düğmesini kaldırır — varyant + kolon filtresi yine kütüphaneden gelir.
+  var TOPLANAN = { NetAmount: "Currency", OrderQuantity: "OrderQuantityUnit", ItemCount: "-" };
+
+  // Kolon meta'sı — List.view.xml kolon id'leriyle (colId) birebir. type: string | numeric | date | time | boolean
   function columnsMeta(t) {
     return [
       ["SalesOrder",        "cSalesOrder",   "fld.salesOrder",   "string"],
@@ -51,18 +57,26 @@ sap.ui.define([
       ["CustomerName",      "cCustomerName", "fld.customerName", "string"],
       ["Material",          "cMaterial",     "fld.material",     "string"],
       ["DocumentDate",      "cDocumentDate", "fld.date",         "date"],
-      ["NetAmount",         "cNetAmount",    "fld.netAmount",    "numeric"]
+      ["NetAmount",         "cNetAmount",    "fld.netAmount",    "numeric"],
+      ["Currency",          "cCurrency",     "fld.currency",     "string"],
+      ["OrderQuantity",     "cOrderQty",     "fld.quantity",     "numeric"],
+      ["OrderQuantityUnit", "cOrderQtyUnit", "fld.quantityUnit", "string"],
+      ["ItemCount",         "cItemCount",    "fld.itemCount",    "numeric"]
     ].map(function (r) {
-      return { key: r[0], path: r[0], colId: r[1], text: t(r[2]), type: r[3] };
+      var o = { key: r[0], path: r[0], colId: r[1], text: t(r[2]), type: r[3] };
+      if (TOPLANAN[r[0]]) { o.sum = TOPLANAN[r[0]]; }
+      if (r[0] === "ItemCount") { o.int = true; }          // tam sayı kolonu: kolon filtresi kesirli değeri reddeder
+      return o;
     });
   }
 
   return BaseController.extend("com.example.alan.uygulama.controller.List", {
 
     onInit: function () {
+      var that = this;
       var oTable = this.byId("listTable");
-      // Sürüme bağlı parçalar (surum/<v>/webapp/util/SurumParca.js) — ortak gövde bu iki API'yi DOĞRUDAN kullanmaz.
-      SurumParca.satirModu(oTable, 10);
+      // Satır modu view'da: visibleRowCountMode="Auto" (Toplam'lı grid rowMode KULLANMAZ — std/03 §10.0.2).
+      // SurumParca.satirModu BURADA ÇAĞRILMAZ: 1.120 parçası rowMode kurar ve Genel Toplam satırının sabitlenmesini bozar.
       SurumParca.bosDurum(oTable, {
         title: this.i18n("list.emptyTitle"),
         description: this.i18n("list.emptyText"),
@@ -70,32 +84,53 @@ sap.ui.define([
         onCta: function () { this.navTo("filter"); }.bind(this)
       });
 
+      var aMeta = columnsMeta(this.i18n.bind(this));
+      // Varyant servisi kütüphane varsayılanıdır (kütüphane util/Config VARYANT_SERVISI) — burada tekrar yazılmaz.
+      // Ezmek gerekirse: variantService: { serviceUrl, entitySet } (alan alan ezer). Servis yoksa varyant işlemleri
+      // kapanır + mesaj; tarayıcıya sessiz yedek YOK.
       this._perso = new TablePersonalizer({
         table: oTable,
         persoKey: Config.PERSO_KEY,
-        columns: columnsMeta(this.i18n.bind(this)),
-        bundle: this.getResourceBundle(),
-        baseFilters: this._buildFilters.bind(this),
-        variantService: Config.VARIANT
+        columns: aMeta,
+        baseFilters: this._buildFilters.bind(this)
       });
+      // `rows` bağlamasını (OData ↔ JSON) YÖNETİCİ kurar — view'da rows binding'i YOK.
+      this._toplam = new ToplamYoneticisi({
+        table: oTable,
+        perso: this._perso,
+        columns: aMeta,
+        entityPath: Config.ENTITY,
+        orderBy: Config.ORDER_BY,                            // anahtar sırası: tam yüklemede sayfa kayması olmasın
+        anaModel: function () { return that.getOwnerComponent().getModel(); },
+        baslikYaz: function (iDetay) {
+          that.getModel("ui").setProperty("/listTitle", that.i18n("list.count", [iDetay]));
+        },
+        // Liste okuma hatasının iletisi uygulamada (_onRequestFailed, gerçek SAP mesajı) — yöneticinin toast'ı geri çekilir
+        // (aynı HTTP hatasına iki ileti çıkmasın).
+        onListeHatasi: function () { /* ileti _onRequestFailed'da */ }
+      });
+      this._perso.setToplam(this._toplam);
+      this.getView().setModel(this._toplam.getModel(), "tm");
+      this._toplamMenu = new ToplamMenusu({ view: this.getView(), toplam: this._toplam });
 
       this.getRouter().getRoute("list").attachPatternMatched(this._onMatched, this);
+      this.getRouter().attachRouteMatched(this._onRouteMatched, this);
 
-      // Grid veri isteği backend'de patlarsa V2 grid SESSİZCE boş kalır → ana entity isteğinin hatası gösterilir.
       var oModel = this.getOwnerComponent().getModel();
       if (oModel && oModel.attachRequestFailed) { oModel.attachRequestFailed(this._onRequestFailed, this); }
     },
 
     onExit: function () {
+      this.getRouter().detachRouteMatched(this._onRouteMatched, this);
+      if (this._toplamMenu) { this._toplamMenu.destroy(); this._toplamMenu = null; }
+      if (this._toplam) { this._toplam.destroy(); this._toplam = null; }
       if (this._perso) { this._perso.destroy(); }
       var oModel = this.getOwnerComponent().getModel();
       if (oModel && oModel.detachRequestFailed) { oModel.detachRequestFailed(this._onRequestFailed, this); }
     },
 
-    // YALNIZ grid'in kendi okuma isteği: GET <servis>/<ENTITY> + (sorgu | son). Aynı entity'nin anahtarlı okuması
-    // ("<ENTITY>('1')", değişiklik ekranı), alt yolu ("<ENTITY>/to_X") ve yazma istekleri (POST/MERGE/DELETE) kendi
-    // ekranlarında raporlanır — burada yakalanırsa kaydetme hatası liste hatası diye İKİNCİ kutuda görünür.
-    // Olay parametreleri url + method (V2 ODataModel _createEventInfo; 1.71.85 ve 1.120.52'de aynı). 200 + 0 kayıt hata DEĞİLDİR.
+    // YALNIZ grid'in kendi okuma isteği: GET <servis>/<ENTITY> + (sorgu | son). Değişiklik ekranının anahtarlı okuması ve
+    // yazma istekleri kendi ekranlarında raporlanır. 200 + 0 kayıt hata DEĞİLDİR.
     _gridIstegiMi: function (o) {
       var sYol = String(o.url || "").split("?")[0];
       var sSet = Config.ENTITY.replace(/^\//, "");
@@ -117,33 +152,25 @@ sap.ui.define([
       });
     },
 
-    // Rebind sıralamayı TAŞIMAZ (kolon göstergesi "Descending" derken veri sırasız kalır) → kolonlardan topla.
-    // "Kolon sıralı mı" sorusu SÜRÜME BAĞLIDIR (sortOrder varsayılanı 1.71'de "Ascending", 1.120'de "None") →
-    // SurumParca.siraliMi. Doğrudan sortOrder karşılaştırması 1.71'de HER kolonu sıralı sayar.
-    _collectSorters: function (oTable) {
-      var aCols = oTable.getSortedColumns().slice();
-      oTable.getColumns().forEach(function (oCol) {
-        if (aCols.indexOf(oCol) !== -1) { return; }
-        if (!SurumParca.siraliMi(oCol) || !oCol.getSortProperty()) { return; }
-        aCols.push(oCol);
-      });
-      return aCols.map(function (oCol) {
-        return new Sorter(oCol.getSortProperty(), oCol.getSortOrder() === "Descending");
-      });
+    // Liste ekranına (yeniden) giriş: güncel seçim süzgeçleriyle başla. `baslat()` HER girişte çağrılır (çıkışta durdur()).
+    _onMatched: function () {
+      this._perso.resetColumnFilters();                     // önceki aramanın bayat kolon filtreleri taşınmasın
+      if (this._toplam) { this._toplam.baslat(); }
     },
 
-    _onMatched: function () {
-      var oTable = this.byId("listTable");
-      this._perso.resetColumnFilters();                     // önceki aramanın bayat kolon filtreleri taşınmasın
-      oTable.bindRows({
-        path: Config.ENTITY,
-        parameters: { countMode: "Inline" },
-        filters: this._buildFilters(),                      // seçim ekranı $filter'ı bind anında (tek istek)
-        sorter: this._collectSorters(oTable),
-        // Kayıt sayısı başlığı: binding'in dataReceived olayı (iki sürümde de var; V2 ODataListBinding uzunluğu
-        // olaydan ÖNCE yazar). Hata yanıtında da ateşlenir → başlık bayat sayıda kalmaz.
-        events: { dataReceived: this._onDataReceived.bind(this) }
-      });
+    // Başka ekrana geçiş: süren tam yükleme iptal, bellek bırakılır.
+    _onRouteMatched: function (oEvent) {
+      if (this._toplam && oEvent.getParameter("name") !== "list") { this._toplam.durdur(); }
+    },
+
+    // Tablonun rowsUpdated olayı (view): Σ etiketleri + satır vurgusu yönetici çağrısıyla gelir (TÜKETİCİ YÜKÜMLÜLÜĞÜ).
+    onUpdateFinished: function () {
+      if (this._toplam) {
+        this._toplam.rowsGuncellendi();
+        if (this._toplam.jsonModu()) { return; }            // JSON modunda başlığı yönetici yazar (yalnız detay satırı sayısı)
+      }
+      var oBinding = this.byId("listTable").getBinding("rows");
+      this.getModel("ui").setProperty("/listTitle", this.i18n("list.count", [oBinding ? oBinding.getLength() : 0]));
     },
 
     _tokensToFilter: function (sProp) {
@@ -161,8 +188,8 @@ sap.ui.define([
       return aParts.length === 1 ? aParts[0] : new Filter({ filters: aParts, and: true });
     },
 
-    // Base $filter = seçim ekranı alanları (AND) + tarih aralığı (BT). Tarih sınırlarının İKİSİ de seçilen takvim
-    // gününün UTC gece yarısıdır (BaseController.utcGun, FE-45) — yerel gece yarısı bir önceki günü gönderir.
+    // Seçim ekranı süzgeçleri (AND). Kütüphane bunları kolon filtreleriyle VE ile birleştirir (perso.tumSuzgec()).
+    // Tarih sınırlarının İKİSİ de seçilen takvim gününün UTC gece yarısıdır (BaseController.utcGun, FE-45).
     _buildFilters: function () {
       var aF = [];
       Object.keys(Config.FIELDS).forEach(function (sId) {
@@ -175,85 +202,41 @@ sap.ui.define([
       return aF;
     },
 
-    _onDataReceived: function () {
-      var oBinding = this.byId("listTable").getBinding("rows");
-      this.getModel("ui").setProperty("/listTitle", this.i18n("list.count", [oBinding ? oBinding.getLength() : 0]));
-    },
-
     onRefresh: function () {
-      var oBinding = this.byId("listTable").getBinding("rows");
-      if (oBinding) { oBinding.refresh(); }
+      if (this._toplam) { this._toplam.yenile(); }
     },
 
     onColumns: function () { this._perso.openColumns(); },
 
+    // Toplam / ara toplam menüsü — gövde kütüphanede (util/ToplamMenusu); durum modeli view'da "tm" adıyla durur.
+    onToplam: function (oEvent) { this._toplamMenu.ac(oEvent.getSource()); },
+
     onOpen: function (oEvent) {
       var oCtx = oEvent.getSource().getBindingContext();
-      if (oCtx) { this.navTo("change", { key: encodeURIComponent(oCtx.getProperty(Config.CHANGE.key)) }); }
+      if (!oCtx || oCtx.getProperty("_rt")) { return; }    // Σ (SUB/GT) satırı belge değildir — gezinme yok
+      this.navTo("change", { key: encodeURIComponent(oCtx.getProperty(Config.CHANGE.key)) });
     },
 
-    // Excel: filtreye uyan TÜM satırlar (binding'den), kapsam sorulur (Görünür / Tüm kolonlar) — std/03 §16 madde 4.
+    // Excel — gövde kütüphanede (util/ExcelAktar): kapsam sorusu, filtreye uyan tüm satırlar, toplam görünürken yalnız detay
+    // (düzey özeti açıksa ekrandaki toplam satırları), "Uygulanan Filtre" sayfası.
     onExportExcel: function () {
-      var oRowBinding = this.byId("listTable").getBinding("rows");
-      if (!oRowBinding) { return; }
       var that = this;
-      MessageBox.show(this.i18n("exp.scopeMsg"), {
-        icon: MessageBox.Icon.QUESTION,
-        title: this.i18n("btn.excel"),
-        actions: [this.i18n("exp.visible"), this.i18n("exp.all"), MessageBox.Action.CANCEL],
-        onClose: function (sAction) {
-          if (!sAction || sAction === MessageBox.Action.CANCEL) { return; }
-          that._doExport(oRowBinding, sAction === that.i18n("exp.all"));
-        }
+      ExcelAktar.aktar({
+        table: this.byId("listTable"), perso: this._perso, toplam: this._toplam, dosyaAdi: Config.EXPORT_FILE,
+        secimFiltreleri: function () { return that._secimFiltreleri(); }
       });
     },
 
-    _doExport: function (oRowBinding, bAll) {
-      var mEdm = { numeric: EdmType.Number, date: EdmType.Date, string: EdmType.String };
-      var aCols = this._perso.getColumnsForExport(bAll).map(function (c) {
-        return { label: c.label, property: c.property, type: mEdm[c.kind] || EdmType.String };
-      });
-      // dataSource bir ListBinding OLAMAZ: 1.71.85 Spreadsheet yalnız URL dizgisi / dizi / {dataUrl} nesnesi kabul
-      // eder (sap/ui/export/Spreadsheet-dbg.js:431-444); binding dalı 1.73'te geldi (1.120.52 processDataSource
-      // "@since 1.73"). İki sürümde geçerli biçim = 1.120'nin binding'den kendi kurduğu nesne (1.120.52 :567-589):
-      // getDownloadUrl → servis URL'i + model URL parametreleri (sap-client) + $format + AKTİF $orderby/$filter
-      // (seçim ekranı + kolon başlığı filtreleri — 1.71.85 ODataListBinding-dbg.js:1128-1150 · 1.120.52 :1473-1501).
-      var sUrl = oRowBinding.getDownloadUrl("json");
-      if (!sUrl) {
-        // 1.120.52 ODataListBinding-dbg.js:1477-1479 Filter.NONE'da null · :1500 çözülmemiş yolda boş — sessiz dönüş YOK.
-        Log.warning("Excel aktarımı: getDownloadUrl boş döndü (binding yolu çözülmedi ya da filtre tüm satırları dışlıyor).",
-          String(oRowBinding.getPath && oRowBinding.getPath()), "ui5-freestyle-sablon.List");
-        MessageToast.show(this.i18n("exp.noUrl"));
-        return;
-      }
-      var oSheet = new Spreadsheet({
-        workbook: { columns: aCols },
-        dataSource: {
-          type: "odata",
-          dataUrl: sUrl,
-          serviceUrl: this.getOwnerComponent().getManifestEntry("/sap.app/dataSources/mainService/uri"),
-          headers: oRowBinding.getModel().getHeaders(),
-          // count yalnız uzunluk KESİNSE verilir. 1.120'nin kendi kuralı (1.120.52 ExportUtils-dbg.js:1408-1425
-          // getCountFromBinding) ÖNCE binding.getCount()'a bakar; V2 ODataListBinding.getCount (1.120.52
-          // ODataListBinding-dbg.js:2259-2266) isLengthFinal() değilse undefined, kesinse getLength() − inaktif yaratılmış
-          // satır döner. getCount 1.71.85'te YOK (ListBinding.getCount `@since 1.93.0`; 1.71.85 ListBinding-dbg.js ve V2
-          // ODataListBinding-dbg.js 0 eşleşme) ⇒ ortak gövde isLengthFinal() ? getLength() kullanır;
-          // şablon inaktif satır yaratmadığı için iki değer aynıdır. Kesin değilken getLength tahmindir (+eşik). 1.71.85
-          // sap/ui/export/js/XLSXExportUtils.js count'u okuma ÜST SINIRI sayar (min(count, 1e6)); count yoksa boş
-          // sayfa gelene kadar okur ve öncesinde satır sayısı bilinmediği için uyarı penceresi açar.
-          count: oRowBinding.isLengthFinal() ? oRowBinding.getLength() : undefined,
-          useBatch: false
-        },
-        fileName: Config.EXPORT_FILE,
-        worker: false
-      });
-      var that = this;
-      oSheet.build().then(function () {
-        MessageToast.show(that.i18n("msg.exportOk"));
-        oSheet.destroy();
-      }, function () {
-        oSheet.destroy();
-      });
+    // Excel "Uygulanan Filtre" sayfası: seçim ekranında DOLU alanlar [{ etiket, deger }] (listeyi süzen küme ile aynı kaynak).
+    _secimFiltreleri: function () {
+      var f = this.getModel("ui").getProperty("/filter") || {};
+      var aOut = [];
+      Object.keys(Config.FIELDS).forEach(function (sId) {
+        var c = Config.FIELDS[sId];
+        var aT = ((f.ranges || {})[c.prop] || []).map(function (oR) { return oR.text; }).filter(Boolean);
+        if (aT.length) { aOut.push({ etiket: this.i18n(c.lbl), deger: aT.join(", ") }); }
+      }, this);
+      return aOut;
     }
   });
 });

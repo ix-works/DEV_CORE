@@ -21,6 +21,17 @@ server:
             url: https://<DEV_HOST>:<PORT>
             client: "<CLIENT>"
             authenticationType: basic
+    # Yerel kütüphane servisi: index.html'deki kütüphane resource-root'u (/sap/bc/ui5_ui5/sap/<bsp>) yukarıdaki /sap proxy'si
+    # yüzünden backend'deki YAYINLI kütüphaneye gider ⇒ yerel kütüphane değişikliği görünmez. servestatic aynı yolu yerel Flat
+    # build çıktısından karşılar. Blok proxy bloğundan SONRA yazılır + beforeMiddleware: fiori-tools-proxy (önce yazılınca
+    # "Could not find middleware fiori-tools-proxy" ile sunucu başlamadı — gözlem). Önce `npm run build-lib` (dist gitignore'lu).
+    # YALNIZ yerel geliştirme — ui5-deploy.yaml'a GİRMEZ (server: bölümü build'e girmez).
+    - name: fiori-tools-servestatic
+      beforeMiddleware: fiori-tools-proxy
+      configuration:
+        paths:
+          - path: /sap/bc/ui5_ui5/sap/<KUTUPHANE_BSP_KUCUK>
+            src: "<KUTUPHANE_DIZINI_GORELI>/dist"
     - name: fiori-tools-appreload
       afterMiddleware: compression
       configuration:

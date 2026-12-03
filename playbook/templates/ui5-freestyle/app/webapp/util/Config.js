@@ -10,18 +10,13 @@ sap.ui.define([], function () {
     // Ana liste entity set'i (manifest "mainService" içinde).
     ENTITY: "/ZSD001_C_LIST",
 
-    // Rapor kimliği: TablePersonalizer'ın localStorage anahtarı + varyant servisindeki ReportId.
-    // Varyant tablosunda alan CHAR40 (`backend-referans/`), uygulama başına TEKİL olmalı.
-    PERSO_KEY: "ZSD001_LIST",
+    // Anahtar sırası ($orderby): ToplamYoneticisi tam yüklemesi sayfalıdır, sıra olmadan sayfa kayar.
+    ORDER_BY: "SalesOrder",
 
-    // DB varyant servisi (backend-referans/README.md). Servis yoksa / okunamazsa TablePersonalizer
-    // localStorage'a düşer ve bunu Log.warning ile yazar (sessiz düşme yok). Servis HİÇ kurulmayacaksa
-    // VARIANT: null yap — o zaman da açılışta bir kez Log.warning yazılır.
-    VARIANT: {
-      serviceUrl: "/sap/opu/odata/sap/ZSD000_UI_VARIANT_O2/",
-      entitySet: "/ZSD000_C_UI_VARIANT",
-      nameMaxLen: 14                     // VariantName = CHAR14 (backend-referans tablo tanımı)
-    },
+    // Rapor kimliği: ortak kütüphane TablePersonalizer'ının localStorage anahtar öneki + varyant servisindeki ReportId.
+    // Varyant tablosunda alan CHAR40 (`backend-referans/`), uygulama başına TEKİL olmalı.
+    // Varyant servisi burada YAZILMAZ: kütüphanenin util/Config VARYANT_SERVISI varsayılanıdır (projede tek servis).
+    PERSO_KEY: "ZSD001_LIST",
 
     // Seçim ekranı alanları (SELECT-OPTIONS pariteli; std/03 §10.0.1). Anahtar = Filter.view'daki MultiInput id'si.
     //   prop  : ana entity'deki $filter alanı · set/key/text: VH değer kümesi (set yoksa yalnız "Koşulları tanımla")

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><UYGULAMA_BASLIGI></title>
+  <style>
+    html, body, body > div, #container, #container-uiarea { height: 100%; }
+  </style>
+  <!--
+    ORTAK KÜTÜPHANE TÜKETİCİSİ (UI5 >= 1.120 hattı): surum/1.120/webapp/index.html ile aynı + kütüphane resource-root'u.
+    Kütüphane sap/ui/core/Lib + Lib.getResourceBundleFor kullanır (modül 1.71.85 ve 1.108.57'de YOK; 1.114.10'da modül var ama
+    getResourceBundleFor YOK; 1.120.52'de ikisi de VAR — CDN ölçümü) ⇒ bu
+    dosyanın 1.71 karşılığı YOKTUR; < 1.120 backend kütüphanesiz gövdeyi (app-bagimsiz/ + surum/1.71) kullanır.
+    Kütüphane resource-root'u ŞARTTIR: yoksa kütüphane ui5.sap.com CDN'inde aranır ve bulunmaz. Yol = kütüphane BSP'sinin
+    ICF yolu (BSP adı KÜÇÜK harf). Yerelde ui5.yaml fiori-tools-servestatic aynı yolu yerel kütüphane build'inden karşılar.
+    std/03 §2.5: UI5 backend'in KENDİ kopyasından, kök-göreli yolla yüklenir (CDN pin'i YOK; patch'ler takvimle silinir).
+    data-sap-ui-theme: README §3'teki ölçüm kuralıyla seçilir (sap_horizon YA DA sap_fiori_3) — <TEMA> yer tutucusu.
+    data-sap-ui-libs YOK (kütüphaneler manifest'te).
+  -->
+  <script
+    id="sap-ui-bootstrap"
+    src="/sap/public/bc/ui5_ui5/resources/sap-ui-core.js"
+    data-sap-ui-theme="<TEMA>"
+    data-sap-ui-language="tr"
+    data-sap-ui-resource-roots='{ "com.example.alan.uygulama": "./", "com.example.sd.reuse": "/sap/bc/ui5_ui5/sap/<KUTUPHANE_BSP_KUCUK>/" }'
+    data-sap-ui-on-init="module:sap/ui/core/ComponentSupport"
+    data-sap-ui-compat-version="edge"
+    data-sap-ui-async="true"
+    data-sap-ui-frame-options="trusted"
+  ></script>
+</head>
+<body class="sapUiBody sapUiSizeCompact" id="content">
+  <div
+    data-sap-ui-component
+    data-name="com.example.alan.uygulama"
+    data-id="container"
+    data-settings='{"id" : "com.example.alan.uygulama"}'
+    data-handle-validation="true"
+  ></div>
+</body>
+</html>

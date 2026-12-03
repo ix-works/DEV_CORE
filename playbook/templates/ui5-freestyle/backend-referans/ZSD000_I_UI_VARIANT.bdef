@@ -5,15 +5,24 @@ define behavior for ZSD000_I_UI_VARIANT alias Variant
 persistent table zsd000_t_uivar
 lock master
 authorization master ( global )
+etag master ChangedAt
 {
   create;
   update;
   delete;
 
   field ( numbering : managed, readonly ) VariantUuid;
-  field ( readonly ) Username, CreatedBy, CreatedAt, ChangedAt;
+  field ( readonly ) Username, CreatedBy, CreatedAt, ChangedAt, ChangedBy, IsOwner;
 
   determination setAdmin on save { create; update; }
+
+  // Genel varyant kuralları. Sahip = Username.
+  // Kaydeden dışındakiler genel varyantta yalnız Config'i değiştirir; özel varyanta dokunamaz.
+  validation valOwnerChange on save { create; update; }
+  // Silme yalnız kaydeden (silme doğrulaması: validation … on save { delete; }).
+  validation valOwnerDelete on save { delete; }
+  // Ad tekilliği aynı ReportId içinde, harf duyarsız.
+  validation valNameUnique on save { create; field VariantName, IsShared, ReportId; }
 
   mapping for zsd000_t_uivar
   {
@@ -26,5 +35,7 @@ authorization master ( global )
     CreatedBy   = created_by;
     CreatedAt   = created_at;
     ChangedAt   = changed_at;
+    IsShared    = is_shared;
+    ChangedBy   = changed_by;
   }
 }

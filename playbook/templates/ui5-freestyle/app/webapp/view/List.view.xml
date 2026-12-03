@@ -8,29 +8,44 @@
   <Page id="listPage" title="{i18n>list.title}" showNavButton="true" navButtonPress=".onNavBack">
     <content>
       <!-- Liste = GRID sap.ui.table.Table (std/03 §10.0, ADR 0008; check_list_view_grid).
-           Sort/filtre grid'in NATIVE kolon menüsünden (sortProperty/filterProperty).
-           SÜRÜME BAĞLI iki parça BURADA YAZILMAZ — controller onInit'te surum/<v>/webapp/util/SurumParca.js uygular:
-             · satır modu  : 1.120 → rowMode + sap.ui.table.rowmodes.Auto · 1.71 → visibleRowCountMode="Auto"
-             · boş durum   : 1.120 → sap.m.IllustratedMessage + CTA · 1.71 → noData = Text + CTA Button
-           Kayıt sayısı başlığı tablonun olayından değil satır BINDING'inin dataReceived olayından güncellenir
-           (List.controller _onMatched) — tablonun public satır-güncelleme olayı 1.86'dan beri var, 1.71'de yok. -->
+           Sort/filtre grid'in NATIVE kolon menüsünden (sortProperty/filterProperty); "Filtre…" öğesini ORTAK KÜTÜPHANE ekler.
+           `rows` binding'i BİLEREK view'da YOK — ToplamYoneticisi (OData ↔ JSON mod makinesi) kurar.
+           SATIR MODU: visibleRowCountMode="Auto" + minAutoRowCount — rowMode / sap.ui.table.rowmodes.Auto DEĞİL:
+           Toplam'lı grid'de rowMode, Genel Toplam satırının sabitlenmesini (fixedBottomRowCount) yok sayar (UI5 1.120.23'te
+           ölçüldü: GT yalnız kaydırınca görünür). visibleRowCountMode 1.119'da deprecated'dır ama 1.120'de çalışır; kütüphanesiz
+           gövde (app-bagimsiz) satır modunu SurumParca.satirModu ile kurar — o yol Toplam'sızdır.
+           rowsUpdated=".onUpdateFinished" ZORUNLU: Σ etiketleri ve satır vurgusu ToplamYoneticisi.rowsGuncellendi() ile gelir. -->
       <table:Table id="listTable"
+                   visibleRowCountMode="Auto"
+                   minAutoRowCount="5"
                    selectionMode="None"
                    enableColumnReordering="true"
                    enableColumnFreeze="true"
                    threshold="200"
+                   busyIndicatorDelay="0"
+                   rowsUpdated=".onUpdateFinished"
                    ariaLabelledBy="listTitle">
         <table:extension>
           <OverflowToolbar>
             <Title id="listTitle" text="{ui>/listTitle}" level="H2"/>
+            <Text text="{tm>/ilerleme}" visible="{tm>/yukleniyor}" wrapping="false"/>
             <ToolbarSpacer/>
+            <!-- Toplam menüsü: metinler kütüphanenin "ortak" modelinden (manifest sap.ui5.models.ortak) -->
+            <Button icon="sap-icon://sum" text="{ortak>tot.btn}" tooltip="{ortak>tot.menuTitle}" press=".onToplam"/>
             <Button icon="sap-icon://action-settings" text="{i18n>btn.cols}" press=".onColumns"/>
             <Button icon="sap-icon://excel-attachment" text="{i18n>btn.excel}" press=".onExportExcel"/>
             <Button icon="sap-icon://refresh" tooltip="{i18n>btn.refresh}" press=".onRefresh"/>
           </OverflowToolbar>
+          <!-- Satır sayısı toplam tavanını aşınca (satır arası toplam yapılmaz) bilgi şeridi -->
+          <MessageStrip text="{tm>/asiriMetin}" visible="{tm>/asiri}" type="Information" showIcon="true"
+                        class="sapUiTinyMarginBeginEnd sapUiTinyMarginTopBottom"/>
         </table:extension>
+        <!-- Ara toplam (_rt = SUB) ve genel toplam (_rt = GT) satırları vurgulanır -->
+        <table:rowSettingsTemplate>
+          <table:RowSettings highlight="{= ${_rt} === 'SUB' ? 'Information' : (${_rt} === 'GT' ? 'Success' : 'None') }"/>
+        </table:rowSettingsTemplate>
         <table:columns>
-          <!-- Kolon id'leri util/TablePersonalizer `colId` ile eşleşir (List.controller COLUMNS). Anahtar alanlar başta. -->
+          <!-- Kolon id'leri List.controller columnsMeta `colId` ile eşleşir. Anahtar alanlar başta. -->
           <table:Column id="cSalesOrder" width="8rem" sortProperty="SalesOrder" filterProperty="SalesOrder">
             <Label text="{i18n>fld.salesOrder}"/>
             <table:template>
@@ -60,11 +75,30 @@
                     text="{ path: 'DocumentDate', type: 'DateTime', constraints: { displayFormat: 'Date' } }"/>
             </table:template>
           </table:Column>
-          <table:Column id="cNetAmount" width="8rem" hAlign="End" sortProperty="NetAmount" filterProperty="NetAmount">
+          <!-- Toplanan kolonlar (List.controller TOPLANAN): tutar → para birimi, miktar → ölçü birimi, adet → birimsiz ("-") -->
+          <table:Column id="cNetAmount" width="9rem" hAlign="End" sortProperty="NetAmount" filterProperty="NetAmount">
             <Label text="{i18n>fld.netAmount}"/>
             <table:template>
               <Text wrapping="false" text="{ path: 'NetAmount', type: 'Decimal' }"/>
             </table:template>
+          </table:Column>
+          <table:Column id="cCurrency" width="5rem" sortProperty="Currency" filterProperty="Currency">
+            <Label text="{i18n>fld.currency}"/>
+            <table:template><Text text="{Currency}" wrapping="false"/></table:template>
+          </table:Column>
+          <table:Column id="cOrderQty" width="8rem" hAlign="End" sortProperty="OrderQuantity" filterProperty="OrderQuantity">
+            <Label text="{i18n>fld.quantity}"/>
+            <table:template>
+              <Text wrapping="false" text="{ path: 'OrderQuantity', type: 'Decimal' }"/>
+            </table:template>
+          </table:Column>
+          <table:Column id="cOrderQtyUnit" width="5rem" sortProperty="OrderQuantityUnit" filterProperty="OrderQuantityUnit">
+            <Label text="{i18n>fld.quantityUnit}"/>
+            <table:template><Text text="{OrderQuantityUnit}" wrapping="false"/></table:template>
+          </table:Column>
+          <table:Column id="cItemCount" width="6rem" hAlign="End" sortProperty="ItemCount" filterProperty="ItemCount">
+            <Label text="{i18n>fld.itemCount}"/>
+            <table:template><Text text="{ItemCount}" wrapping="false"/></table:template>
           </table:Column>
         </table:columns>
       </table:Table>

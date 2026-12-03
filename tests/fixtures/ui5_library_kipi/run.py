@@ -666,7 +666,7 @@ if not UI5_CLI:
 else:
     EL = KUM / "gercek" / "lib"
     yaz(EL / "src" / NSY, SRC)
-    (EL / "ui5.yaml").write_bytes((SABLON / "ui5.yaml").read_bytes().replace(b"com.example.alan.ortak", NS.encode()))
+    (EL / "ui5.yaml").write_bytes((SABLON / "ui5.yaml").read_bytes().replace(b"com.example.sd.reuse", NS.encode()))
     (EL / "package.json").write_bytes(json.dumps({"name": NS, "version": "0.0.1", "private": True}).encode())
     komut = ["node", UI5_CLI] if UI5_CLI.endswith((".cjs", ".js")) else [UI5_CLI]
 

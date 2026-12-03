@@ -10,8 +10,20 @@ Gate: `check_ui5_freestyle_traps.py`.
 
 ## 1. LİSTE = GRID (ADR 0008)
 Liste/rapor ekranı **`sap.ui.table.Table`** (`sap.m.Table` değil). Native sort/filter menüsü +
-DB varyant + kolon göster/gizle + Excel. Kanonik şablonu KOPYALA, sıfırdan yazma —
-kaynak: `core/playbook/templates/ui5-freestyle/` (proje-içi eski app/util kopyası DEĞİL).
+DB varyant + kolon göster/gizle + Excel. Sıfırdan yazma — kaynak: `core/playbook/templates/ui5-freestyle/`
+(README §1 adım 0 gövde seçimi; proje-içi eski app/util kopyası DEĞİL).
+**RAPOR ekranı (std/03 §10.0.2):** varyant penceresi + kolon filtresi + Excel **projenin ortak kütüphanesini
+BAĞLA** (manifest `libs` + `ortak` modeli + index.html resource-root; util KOPYALAMA) — **projede kütüphane yoksa
+ve backend UI5 ≥ 1.120 ise önce çekirdek kütüphane şablonundan kur** (`templates/ui5-freestyle/library/`, reçete
+`core/playbook/howto-ui5-ortak-kutuphane.md`); altındaysa aşağıdaki sürüm tabanı. Tutar/miktar kolonu varsa toplam/ara toplam **yöntem A** (birim
+kolonuna bağlı); yoksa ya da B seçilecekse karar FS'te gerekçeyle. FS taslağına toplam + varyant kararını yaz. Mevcut kopya util'li rapor bu kural yüzünden zorla taşınmaz (taşınmıyorsa toplam FS'te "yok" + gerekçe); revizyon tetikleyicileri std/03 §10.0.2 KAPSAM + NE ZAMAN.
+Toplam'lı grid: `visibleRowCountMode="Auto"`, `rowMode` DEĞİL (GT satırı sabitlenmez) — kütüphaneli (≥ 1.120) her
+Toplam'lı grid'de; gerekçe 1.120.23'te ölçüldü — sonraki sürümde `rowMode` davranışı ölçülüp reçete §8'e
+(`core/playbook/howto-ui5-ortak-kutuphane.md`) işlenene kadar geçerli.
+**Sürüm tabanı:** kütüphane UI5 ≥ 1.120 ister (1.114.10'da `Lib.getResourceBundleFor` yok; std/03 §10.0.2).
+Daha eski backend (ECC / 1.71 dahil) → kütüphanesiz gövde `app-bagimsiz/` + FS'te toplam/varyant için gerekçeli
+karar — muafiyet değil yönlendirme. **İşlem ekranları** (giriş/onay/değişiklik) bu maddenin kapsamı DIŞI
+(kullanıcı kararı) → `app-bagimsiz/`; rapor ↔ işlem ayrımının ölçütü: std/03 §10.0.2 KAPSAM. Hatırlatma maddeleri: bug-checklist FE-58 · doc-checklist DOC-FS-09.
 UI5 sürümü (`minUI5Version`) + tema backend'den ölçülür; sürüme bağlı kontroller (boş durum,
 satır modu…) o sürüme göre seçilir — eşikler tek yerde: `core/standards/03-coding-ui-fiori.md` §2.6.
 Gate: `check_list_view_grid.py`.

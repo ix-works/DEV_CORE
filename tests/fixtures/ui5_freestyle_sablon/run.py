@@ -3,7 +3,9 @@
 """UI5 FREESTYLE SABLONU (Issue #381) — kopyalanan şablon gate'lerden geçer + sürüm yüzeyi kuralı.
 
 === NEYI OLCER ===
-`playbook/templates/ui5-freestyle/` bir kopyalama şablonudur: `app/` ORTAK gövde + `surum/<v>/` sürüm
+`playbook/templates/ui5-freestyle/` bir kopyalama şablonudur. Bu koşucu KÜTÜPHANESİZ gövdeyi ölçer
+(B120, 2026-11-30: `app/` → `app-bagimsiz/`; yeni `app/` ortak kütüphane tüketicisidir ve
+`tests/fixtures/ui5_ortak_kutuphane_sablonu/run.py` ölçer): `app-bagimsiz/` ORTAK gövde + `surum/<v>/` sürüm
 parçası (tek dosya `webapp/util/SurumParca.js`). Bu koşucu şablonu iki sürüm parçasıyla ayrı ayrı
 SENTETİK bir projeye kopyalar (`<kum>/SOURCE_CODES/SD/ZSD001_CLC/ui/sablon_<v>/`) ve:
 
@@ -140,7 +142,7 @@ def dur(neden: str) -> None:
     sys.exit(2)
 
 
-if not (SABLON / "app" / "webapp" / "manifest.json").is_file():
+if not (SABLON / "app-bagimsiz" / "webapp" / "manifest.json").is_file():
     dur(f"şablon yok: {SABLON}")
 for _v in SURUMLER:
     if not (SABLON / "surum" / _v / "webapp" / "util" / "SurumParca.js").is_file():
@@ -165,7 +167,7 @@ def kur(kum: Path, surum: str, alt: str = "ui", bindir: bool = True) -> Path:
     """Şablonu sentetik projeye kopyalar; uygulama kökünü (webapp'in üstü) döndürür."""
     (kum / "project.yaml").write_text("source_root: SOURCE_CODES\n", encoding="utf-8")
     hedef = kum / "SOURCE_CODES" / "SD" / "ZSD001_CLC" / alt / f"sablon_{surum.replace('.', '_')}"
-    shutil.copytree(SABLON / "app", hedef)
+    shutil.copytree(SABLON / "app-bagimsiz", hedef)
     if bindir:
         shutil.copytree(SABLON / "surum" / surum / "webapp", hedef / "webapp", dirs_exist_ok=True)
     return hedef

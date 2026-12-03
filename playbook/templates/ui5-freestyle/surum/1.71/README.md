@@ -6,8 +6,10 @@ type: template
 ---
 # Sürüm parçası — UI5 1.71 hattı
 
-`app/` kopyalandıktan sonra bu klasörün `webapp/` içeriği **üstüne** kopyalanır
-(iki dosya: `webapp/index.html` + `webapp/util/SurumParca.js`). Ortak gövde bu parçayı `util/SurumParca` adıyla çağırır.
+`app-bagimsiz/` kopyalandıktan sonra bu klasörün `webapp/` içeriği **üstüne** kopyalanır
+(iki dosya: `webapp/index.html` + `webapp/util/SurumParca.js`). Kütüphanesiz gövde bu parçayı `util/SurumParca` adıyla çağırır.
+Kütüphane tüketicisi `app/`'e **UYGULANMAZ**: `app/` yalnız UI5 ≥ 1.120 içindir ve kendi `index.html`'ini (kütüphane
+resource-root'u ile) taşır; üstüne kopyalamak kütüphane resource-root'unu ezer.
 
 `index.html` bootstrap öznitelikleri **tek kelime küçük harf** yazılır (`data-sap-ui-oninit`,
 `-resourceroots`, `-compatversion`, `-frameoptions`): 1.71.85 öznitelik adını yalnız küçük harfe çevirir,

@@ -1,0 +1,33 @@
+<core:FragmentDefinition
+  xmlns="sap.m"
+  xmlns:core="sap.ui.core">
+  <!-- Toplam menüsü (FS KR-020, Ekran 2; kütüphane TS'i §4.5.4, §5.7) — tüm tüketicilerde ORTAK. Durum modeli "tm" (ToplamYoneticisi.getModel(),
+       tüketici view'a "tm" adıyla koyar); metinler "ortak" ResourceModel'inden (kütüphane bundle'ı; tüketici manifest'inde kurulur — K-T11);
+       işleyiciler util/ToplamMenusu'ndadır (denetleyici = modülün kendisi). Seçenekler her açılışta GÖRÜNÜR + sıralanabilir + toplanmayan kolonlardan kurulur.
+       "Görünüm" (düzey özeti, §5.5.1): Detayları göster / Yalnız 1. düzey toplamlar / Yalnız 2. düzey toplamlar; etkinlik tm>/dzEtkin, tm>/dz2Etkin. -->
+  <ResponsivePopover id="totPopover" title="{ortak>tot.menuTitle}" placement="Bottom" contentWidth="22rem">
+    <content>
+      <VBox class="sapUiSmallMargin" renderType="Bare">
+        <CheckBox id="totGt" text="{ortak>tot.grand}" selected="{tm>/gt}" select=".onTotGt" />
+        <Label text="{ortak>tot.level1}" labelFor="totL1" class="sapUiSmallMarginTop" />
+        <Select id="totL1" width="100%" selectedKey="{tm>/l1}" items="{tm>/secenek1}" change=".onTotSeviye1">
+          <core:Item key="{tm>key}" text="{tm>text}" />
+        </Select>
+        <Label text="{ortak>tot.level2}" labelFor="totL2" class="sapUiSmallMarginTop" />
+        <Select id="totL2" width="100%" selectedKey="{tm>/l2}" items="{tm>/secenek2}" enabled="{tm>/l2Etkin}" change=".onTotSeviye2">
+          <core:Item key="{tm>key}" text="{tm>text}" />
+        </Select>
+        <Label id="totDuzeyEtiket" text="{ortak>tot.duzey}" class="sapUiSmallMarginTop" />
+        <RadioButtonGroup id="totDuzey" columns="1" selectedIndex="{tm>/dz}" ariaLabelledBy="totDuzeyEtiket" select=".onTotDuzey">
+          <buttons>
+            <RadioButton id="totDuzey0" text="{ortak>tot.duzey0}" enabled="{tm>/dzEtkin}" />
+            <RadioButton id="totDuzey1" text="{ortak>tot.duzey1}" enabled="{tm>/dzEtkin}" />
+            <RadioButton id="totDuzey2" text="{ortak>tot.duzey2}" enabled="{tm>/dz2Etkin}" />
+          </buttons>
+        </RadioButtonGroup>
+        <Button text="{ortak>tot.remove}" press=".onTotKaldir" class="sapUiSmallMarginTop" />
+        <!-- (tavan bilgisi: liste üstündeki MessageStrip — tm>/asiriMetin, `tot.panelInfo` / `tot.noPanel`) -->
+      </VBox>
+    </content>
+  </ResponsivePopover>
+</core:FragmentDefinition>

@@ -12,5 +12,8 @@ define root view entity ZSD000_C_UI_VARIANT
       Config,
       CreatedBy,
       CreatedAt,
-      ChangedAt
+      ChangedAt,
+      IsShared,
+      ChangedBy,
+      IsOwner
 }

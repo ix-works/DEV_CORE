@@ -6,23 +6,38 @@ type: template
 ---
 # Varyant servisi — backend referansı (RAP, S/4HANA)
 
-`app/webapp/util/TablePersonalizer.js` düzen varyantlarını (kolon görünürlüğü + genişlik + sıra) bir
-OData V2 servisinde kullanıcı başına saklar. Bu klasör, o servisin **çalışan bir kurulumundan alınmış**
-kaynak kopyasıdır (demo adlandırma `ZSD000_*`). Yeni bir sistemde objeler **kopyalanmaz**, bu dosyalar
+Ortak kütüphanenin `library/src/<ns-yolu>/util/TablePersonalizer.js`'i (ve kütüphanesiz gövdenin
+`app-bagimsiz/webapp/util/TablePersonalizer.js`'i) düzen varyantlarını (kolon görünürlüğü + genişlik + sıra +
+kolon filtreleri + toplam/ara toplam düzeni) bir OData V2 servisinde saklar. Bu klasör, o servisin **çalışan bir
+kurulumundan alınmış** kaynak kopyasıdır (demo adlandırma `ZSD000_*`; B120 ile kişisel + **genel (paylaşılan)**
+varyant kurallarını taşıyan son hâline tazelendi, 2026-11-30). Yeni bir sistemde objeler **kopyalanmaz**, bu dosyalar
 referans alınarak o sistemin paketinde ve adlandırmasında yaratılır (ADR 0005-D: etiketler projenin
 `master_language`'inde, tam).
 
 | Dosya | Obje | Not |
 |---|---|---|
-| `ZSD000_T_UIVAR.tabl.abap` | şeffaf tablo | anahtar `variant_uuid` (`sysuuid_x16`); `config` = `abap.string(0)` (JSON düzen) |
-| `ZSD000_I_UI_VARIANT.ddls.cds` | kök view entity | `where username = $session.user` ⇒ kullanıcı yalnız kendi varyantını görür |
-| `ZSD000_I_UI_VARIANT.bdef` | managed BDEF | `numbering : managed` · `determination setAdmin on save` · `mapping` |
+| `ZSD000_T_UIVAR.tabl.abap` | şeffaf tablo | anahtar `variant_uuid` (`sysuuid_x16`); `config` = `abap.string(0)` (JSON düzen); `is_shared` (genel varyant) + `changed_by` |
+| `ZSD000_I_UI_VARIANT.ddls.cds` | kök view entity | `where username = $session.user or is_shared = 'X'` ⇒ kullanıcı kendi varyantlarını + herkesin genel varyantlarını görür · `ChangedAt` ETag alanı (`@Semantics.systemDateTime.lastChangedAt`) · `IsOwner` yalnız gösterim (`case when username = $session.user`) |
+| `ZSD000_I_UI_VARIANT.bdef` | managed BDEF | `numbering : managed` · `etag master ChangedAt` · `determination setAdmin on save` · üç doğrulama (aşağıda) · `mapping` |
 | `ZSD000_C_UI_VARIANT.ddls.cds` + `.bdef` | projeksiyon | `use create/update/delete` |
-| `ZCL_SD000_UI_VARIANT.clas.abap` + `.ccimp.abap` | davranış sınıfı | `setAdmin`: oluşturmada kullanıcı + zaman damgaları; `mt_done` koruması determinasyonun kendi `MODIFY`'ıyla yeniden tetiklenmesini keser |
+| `ZCL_SD000_UI_VARIANT.clas.abap` + `.ccimp.abap` | davranış sınıfı | `setAdmin`: oluşturmada kullanıcı + zaman damgaları, güncellemede `ChangedBy`; `mt_done` koruması determinasyonun kendi `MODIFY`'ıyla yeniden tetiklenmesini keser · `valOwnerChange` · `valOwnerDelete` · `valNameUnique` |
+
+### Sahiplik ve ad kuralları (sunucu tarafı — UI'a güvenilmez)
+
+| Kural | Doğrulama | Davranış |
+|---|---|---|
+| Başkasının **özel** varyantına dokunulmaz | `valOwnerChange on save { create; update; }` | eski değer DB'den, yeni değer tampondan; sahip değilse hata |
+| Başkasının **genel** varyantında yalnız `Config` değişir | aynı | ad / genel bayrağı / varsayılan / rapor değişirse hata ("Yalnız kaydeden … değiştirebilir") |
+| Silme yalnız kaydeden | `valOwnerDelete on save { delete; }` | silinen satır tampondan okunamaz → sahip DB'den |
+| Ad tekilliği (aynı `ReportId` içinde, harf duyarsız) | `valNameUnique on save { create; field VariantName, IsShared, ReportId; }` | özel ad: sahibin kendi özelleri + tüm genellerle; genel ad: o rapordaki TÜM varyantlarla çakışmaz. Ad anahtarı dil ayarından bağımsız (`to_upper` + `İıi → I`) |
+
+Hatalar `reported` + `failed` ile döner (HTTP 400, gövdede ileti) — kütüphane iletiyi kullanıcıya gösterir.
+**Varsayılan varyant** sunucuda değil tarayıcıda tutulur (kullanıcı başına, `<persoKey>_defVar`): genel varyantı
+herkes kendine varsayılan yapabilir, başkasının satırını değiştirmeden.
 
 ## UI ile sözleşme
 
-| UI tarafı (`util/Config.js` → `VARIANT`) | Backend |
+| UI tarafı (kütüphane `util/Config.js` → `VARYANT_SERVISI`; kütüphanesiz gövdede `app-bagimsiz` `util/Config.js` → `VARIANT`) | Backend |
 |---|---|
 | `serviceUrl` = `/sap/opu/odata/sap/<SRVB_ADI>/` | servis bağlaması (OData V2, UI) |
 | `entitySet` = `/<C_VIEW_ADI>` | projeksiyon view adı |
@@ -59,5 +74,14 @@ uçtan uca kurulum ÖLÇÜLMEDİ):**
   Adlar ve yayınlama adımı **DOĞRULANMADI**; yaratırken `playbook/` altındaki RAP servis reçetesine bakılır.
 - **ECC / UI5 1.71:** RAP ve CDS view entity S/4HANA ister (sürüm sınırı: yukarıdaki §Backend sürüm sınırı —
   1909'da kaynaklar uyarlamasız derlenmez). 1.71 UI'ı ECC üzerinde koşuyorsa varyant servisi
-  başka yolla (ör. SEGW) kurulmalıdır — bu yol **DOĞRULANMADI**. Servis hiç yoksa `TablePersonalizer`
-  açılışta `Log.warning` yazar ve varyantları tarayıcının `localStorage`'ında tutar (cihaza özel).
+  başka yolla (ör. SEGW) kurulmalıdır — bu yol **DOĞRULANMADI**.
+- **Servis yokken davranış iki gövdede FARKLIDIR:** ortak kütüphanenin `TablePersonalizer`'ı varyant işlemlerini
+  kapatır ve iletiyle söyler (`var.err.noService`) — tarayıcıya sessiz yedek YOKTUR. Kütüphanesiz gövde
+  (`app-bagimsiz/`) açılışta `Log.warning` yazar ve varyantları tarayıcının `localStorage`'ında tutar (cihaza özel).
+- **Genel varyant kurallarında ölçülen / ölçülmeyen:** kaynakların alındığı kurulumda canlı ölçülen = ad tekilliği
+  (harf duyarsız; aynı ad ikinci kez 400 + ileti) · görünürlük süzgeci (başkasının özel varyantı görünmez) · ETag.
+  **Sahip OLMAYAN ikinci gerçek kullanıcıyla** değiştirme/silme senaryoları orada **ÖLÇÜLMEDİ** (ikinci test
+  kullanıcısı yoktu; kullanıcı testine bırakıldı) ⇒ yeni sistemde kurulum sırasında iki kullanıcıyla denenir.
+- **ETag:** I-BDEF `etag master ChangedAt` taşır, projeksiyon BDEF'inde `use etag` **YOKTUR** ⇒ servisin `$metadata`'sında
+  `ConcurrencyMode` yok, eşzamanlı güncellemede son kaydeden geçer. Kütüphanenin 412/428 dalı yalnız projeksiyonda
+  `use etag` açılırsa çalışır (kaynak kurulumda kapalı bırakıldı).
