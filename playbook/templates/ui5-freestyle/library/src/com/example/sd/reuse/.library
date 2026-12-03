@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<library xmlns="http://www.sap.com/sap.ui.library.xsd">
+  <name>com.example.sd.reuse</name>
+  <vendor>Example Company</vendor>
+  <version>1.0.0</version>
+  <copyright>Example Company — Ortak Ekran Kütüphanesi</copyright>
+  <title>Ortak Ekran Kütüphanesi</title>
+  <documentation>Ortak Ekran Kütüphanesi — rapor uygulamalarının paylaştığı ortak util, fragment ve metinler.</documentation>
+  <dependencies>
+    <dependency>
+      <libraryName>sap.ui.core</libraryName>
+    </dependency>
+    <dependency>
+      <libraryName>sap.m</libraryName>
+    </dependency>
+    <dependency>
+      <libraryName>sap.ui.table</libraryName>
+    </dependency>
+    <dependency>
+      <libraryName>sap.ui.layout</libraryName>
+    </dependency>
+    <dependency>
+      <libraryName>sap.ui.unified</libraryName>
+    </dependency>
+    <dependency>
+      <libraryName>sap.ui.export</libraryName>
+    </dependency>
+  </dependencies>
+</library>

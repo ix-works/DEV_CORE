@@ -1,0 +1,25 @@
+<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core" xmlns:table="sap.ui.table">
+  <!-- Toplamlar paneli (FS FR-021, KR-022; ilk tüketici TS'i B4.5 §2.8, kütüphane TS'i §4.5.6): yalnız ToplamYoneticisi PANEL modunda (satır sayısı > tavan) görünür.
+       Kolonlar KOD ile üretilir (ToplamPaneli: ana kolonlardan klon; kırılım + görünür toplanan kolonlar + birimleri); satırlar JSON
+       model (`/satirlar`, tablo düzeyinde model). Hata: tablo boş + Error şeridi (kısmi sonuç gösterilmez); liste ayakta kalır.
+       Metinler "ortak" ResourceModel'inden (K-T11); durum modeli "tm". -->
+  <Panel id="totPanel" visible="{tm>/panelGorunur}" headerText="{tm>/panelBaslik}"
+         expandable="true" expanded="true" class="ortakTotPanel">
+    <layoutData><FlexItemData growFactor="0" shrinkFactor="0" /></layoutData>
+    <MessageStrip text="{ortak>tot.panelFailed}" visible="{tm>/panelHata}" type="Error" showIcon="true"
+                  class="sapUiTinyMarginBottom" />
+    <MessageStrip text="{tm>/panelKesildiMetin}" visible="{tm>/panelKesildi}" type="Warning" showIcon="true"
+                  class="sapUiTinyMarginBottom" />
+    <MessageStrip text="{tm>/panelIstemciMetin}" visible="{tm>/panelIstemciNot}" type="Information" showIcon="true"
+                  class="sapUiTinyMarginBottom" />
+    <table:Table id="totTable" rows="{/satirlar}"
+                 visibleRowCountMode="Fixed" visibleRowCount="8"
+                 selectionMode="None" enableColumnReordering="false"
+                 busy="{tm>/panelYukleniyor}" busyIndicatorDelay="0">
+      <table:rowSettingsTemplate>
+        <table:RowSettings highlight="{= ${_rt} === 'SUB' ? 'Information' : (${_rt} === 'GT' ? 'Success' : 'None') }" />
+      </table:rowSettingsTemplate>
+    </table:Table>
+    <Text text="{ortak>tot.panelNote}" visible="{tm>/panelKesildi}" class="sapUiTinyMarginTop" />
+  </Panel>
+</core:FragmentDefinition>

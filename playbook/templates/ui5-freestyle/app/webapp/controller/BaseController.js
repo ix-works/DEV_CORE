@@ -2,7 +2,7 @@ sap.ui.define([
   "sap/ui/core/mvc/Controller",
   "sap/ui/core/UIComponent",
   "sap/ui/core/routing/History",
-  "com/example/alan/uygulama/util/Tarih"
+  "com/example/sd/reuse/util/Tarih"
 ], function (Controller, UIComponent, History, Tarih) {
   "use strict";
 
@@ -22,10 +22,10 @@ sap.ui.define([
     },
 
     // Tarih-yalnız alan (Edm.DateTime + display-format=Date, arkada DATS) — bug-checklist FE-45. Tek kaynak
-    // util/Tarih.js (gerekçe orada): DatePicker/DateRangeSelection YEREL gece yarısı verir, V2 UTC gönderir ⇒
+    // ORTAK KÜTÜPHANENİN util/Tarih.js'i (gerekçe orada): DatePicker/DateRangeSelection YEREL gece yarısı verir, V2 UTC gönderir ⇒
     // seçilen takvim günü UTC gece yarısına taşınır; backend'den okunan (zaten UTC gece yarısı) değer korunur.
     // Şablonda tarih şu yollardan gider — hepsi util/Tarih'ten geçer: seçim ekranı tarih aralığı
-    // (List._buildFilters) · grid kolon başlığı tarih filtresi (TablePersonalizer, Tarih.metindenGun) ·
+    // (List._buildFilters) · grid kolon başlığı tarih filtresi (kütüphane TablePersonalizer, Tarih.metindenGun) ·
     // değişiklik ekranı gövdesi (Change._pick). Yeni bir tarih yolu (function import parametresi vb.)
     // eklersen o da buradan geçer; ham metin ya da yerel gece yarısı gönderme.
     utcGun: function (d) {

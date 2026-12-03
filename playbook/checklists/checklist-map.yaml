@@ -956,6 +956,13 @@ maddeler:
     seviye: uyari
     yazan_kanali: null
     not: "tek ev BE-89; FE tarafı işaretçi (DEV_CORE #425)"
+  - id: FE-58
+    sinif: C
+    uygulanir: ["**/webapp/manifest.json", "**/webapp/**/*.js", "**/webapp/**/*.view.xml"]
+    kontrol: null
+    seviye: bilgi
+    yazan_kanali: claude/rules/ui5-freestyle.md
+    not: "hatırlatma (ADR 0019 yeni gate yok): yeni rapor ekranı ①②③ · mevcut rapora tutar/miktar kolonu ②③ · mevcut rapora toplam ②③ — bu iki dalda ① yalnız diff'in eklediği kütüphane adlı kopyada (mevcut kopya util zorla taşınmaz, yeni kopya eklenemez — std/03 §10.0.2 KAPSAM) · kütüphaneye taşıma ①②③ · toplam A + Toplam'lı grid visibleRowCountMode; işlem ekranı, UI5 < 1.120 ve tetikleyicisiz bakım diff'i (toplam / kütüphane bağına dokunmayan) uygulanmaz (B120)"
   - id: DOC-KD-01
     sinif: C
     uygulanir: ["**/KD-*.md", "**/KD-*.html", "**/KD-*.htm"]
@@ -1112,6 +1119,13 @@ maddeler:
     kontrol: null
     seviye: bilgi
     yazan_kanali: null
+  - id: DOC-FS-09
+    sinif: C
+    uygulanir: ["**/FS-*.md", "**/EK-*.md"]
+    kontrol: null
+    seviye: bilgi
+    yazan_kanali: standards/04-documentation-fs-ts.md
+    not: "hatırlatma (ADR 0019 yeni gate yok): rapor FS'inde toplam + varyant karar satırı, öğeleri tam (std/03 §10.0.2 madde 4: toplam = yöntem + A/B'de kolonlar + birim · varyant = mekanizma + rapor kimliği); revizyon FS'inde yalnız tutar/miktar kolonu ekleyen · toplam ekleyen · raporu kütüphaneye taşıyan revizyonda; işlem ekranı FS'i uygulanmaz (B120). Yazım kanalı std/04 §2.3: FS/EK düzenlenince post_validate onu ÖNCE OKU der; claude/rules/ui5-freestyle.md paths: yalnız webapp dosyasında yüklenir (FS yazımında değil)"
   - id: DOC-TS-01
     sinif: C
     uygulanir: ["**/TS-*.md"]

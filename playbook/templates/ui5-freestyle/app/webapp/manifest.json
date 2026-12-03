@@ -34,7 +34,8 @@
         "sap.ui.comp": {},
         "sap.ui.layout": {},
         "sap.ui.table": {},
-        "sap.ui.export": {}
+        "sap.ui.export": {},
+        "com.example.sd.reuse": {}
       }
     },
     "contentDensities": { "compact": true, "cozy": false },
@@ -46,6 +47,14 @@
         "type": "sap.ui.model.resource.ResourceModel",
         "settings": {
           "bundleName": "com.example.alan.uygulama.i18n.i18n",
+          "supportedLocales": ["", "tr"],
+          "fallbackLocale": ""
+        }
+      },
+      "ortak": {
+        "type": "sap.ui.model.resource.ResourceModel",
+        "settings": {
+          "bundleName": "com.example.sd.reuse.messagebundle",
           "supportedLocales": ["", "tr"],
           "fallbackLocale": ""
         }

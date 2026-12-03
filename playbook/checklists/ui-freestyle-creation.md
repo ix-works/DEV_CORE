@@ -57,7 +57,7 @@ applies_to: [s4_private]
 |---|---|---|---|
 | UI-VH-01 | Value-help confirm'de değer **kontrole DİREKT** yazılıyor (setValue+setDescription), sadece binding'e güvenilmiyor | BLOCKER | §C1 |
 | UI-VH-02 | Value-helped alanlarda kod+ad: `<X>Name` CDS projeksiyonda expose + `description` bind | WARNING | §C2 |
-| UI-PERSO-01 | **Liste ekranı = ZORUNLU ALV standardı (ADR 0008):** kanonik `TablePersonalizer.js` çekirdek şablonundan (`playbook/templates/ui5-freestyle/`) kopyalandı — proje-içi eski kopyadan DEĞİL → kolon-başlığı sort/filtre + aktif filtre çubuğu + **Kolonlar göster/gizle** + Excel (kapsam sorulu). `P13nDialog`/`TablePersoController` KULLANILMADI. Sıfırdan filtre/sort/export YAZILMADI | BLOCKER | §E · ADR 0008 |
+| UI-PERSO-01 | **Liste ekranı = ZORUNLU ALV standardı (ADR 0008):** kanonik `TablePersonalizer.js` — rapor ekranında (UI5 ≥ 1.120) projenin ortak kütüphanesinden BAĞLANDI (manifest `libs`, util kopyası YOK; std/03 §10.0.2), kütüphanesiz gövdede çekirdek şablonundan (`playbook/templates/ui5-freestyle/app-bagimsiz/`) kopyalandı — proje-içi eski kopyadan DEĞİL → kolon-başlığı sort/filtre + aktif filtre çubuğu + **Kolonlar göster/gizle** + Excel (kapsam sorulu). `P13nDialog`/`TablePersoController` KULLANILMADI. Sıfırdan filtre/sort/export YAZILMADI | BLOCKER | §E · ADR 0008 |
 
 ## Faz 6 — Kapanış
 

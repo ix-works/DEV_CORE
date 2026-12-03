@@ -1,0 +1,468 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""UI5 ORTAK KÜTÜPHANE ŞABLONU (B120, 2026-11-30) — kütüphane şablonu tutarlı + tüketici app onu BAĞLAR (kopyalamaz).
+
+=== NEYI OLCER ===
+`playbook/templates/ui5-freestyle/library/` projenin ortak ekran kütüphanesinin (UI5 reuse library) arındırılmış tam
+şablonudur; `app/` onu tüketen rapor uygulamasıdır. Bu koşucu ikisini SENTETİK bir projeye kopyalar
+(`<kum>/SOURCE_CODES/SD/ZSD001_CLC/ui/{ui_lib,rapor}/`) ve:
+
+  K1  KİMLİK      kütüphane kimliği altı yerde AYNI: `.library` <name> · library.js `name:` · src ns yolu ·
+                  ui5.yaml / ui5-deploy.yaml metadata.name · package.json name
+  K2  SÜRÜM       `.library` <version> == library.js `version:` == util/Surum `SURUM` == package.json version
+  K3  METİN       messagebundle.properties ↔ _tr aynı anahtar kümesi; kütüphane kodunun/fragment'ının andığı her
+                  anahtar (`"tot.x"` dizgisi · `{ortak>x}` · dinamik önek `"kfp.op." +`) iki dilde VAR
+  K4  MODÜL       kütüphane içi her define bağımlılığı (`./X`, `<ns-yolu>/…`) ve fragment adı dosyaya çözülür
+  K5  BAĞIMLILIK  `.library` <dependencies> == library.js `dependencies` ve kodun kullandığı her `sap/<lib>/…`
+                  modülünün kütüphanesi bildirilmiş
+  A1  MANIFEST    app manifest `sap.ui5.dependencies.libs` kütüphane kimliğini içerir · `ortak` ResourceModel
+                  bundleName = `<kimlik>.messagebundle`
+  A2  BOOTSTRAP   app index.html resource-roots kütüphane kimliğini içerir (yoksa kütüphane CDN'de aranır) · kebab
+  A3  YEREL       app ui5.yaml servestatic yolu == index.html kütüphane kökü; proxy bloğundan SONRA + beforeMiddleware
+                  proxy · package.json `build-lib` betiği var
+  A4  ⭐ KOPYA YOK app webapp'ta kütüphane util/fragment modülüyle AYNI ADLI dosya YOK (kopya util = kütüphane atlanmış;
+                  Config.js hariç — app'in kendi ayar noktası)
+  A5  ÇÖZÜM       app'in her `<kütüphane-ns-yolu>/…` bağımlılığı kütüphane src'de dosya · her `<app-ns-yolu>/…`
+                  bağımlılığı app'te dosya · view controllerName → dosya · view ".onX" → controller/BaseController
+  A6  PARÇA       app util/SurumParca.js == surum/1.120/webapp/util/SurumParca.js (satır sonu normalize) — tek tanım
+  A7  ⭐ TOPLAM    List.view grid'i `visibleRowCountMode="Auto"` taşır, `rowMode`/`rowmodes` YOK, `rowsUpdated` bağlı;
+                  List.controller `SurumParca.satirModu` ÇAĞIRMAZ ve `rowsGuncellendi()` çağırır (rowMode Genel Toplam
+                  satırının sabitlenmesini bozar — std/03 §10.0.2)
+  A8  METİN       app'in kullandığı i18n anahtarları iki dilde var; iki dosya aynı küme; `{ortak>x}` kütüphanede var
+  I1  ⭐ KİMLİK İZİ şablon dosyalarında (library · app · backend-referans) örnek dışı ad alanı (`com.<x>.` x≠example),
+                  demo dışı ZSD0NN adı (NN 02–99), transport no deseni, örnek dışı https host YOK (desenler jeneriktir —
+                  gerçek ad listesi PUBLIC çekirdeğe yazılmaz; ad taraması lider/precommit işidir)
+  V1  GATE        üç UI validator'ı GERÇEK giriş noktasından (alt süreç, CLAUDE_PROJECT_DIR=kum) exit 0 + kapsam N > 0
+  E1  BUILD       ui5 CLI varsa: kütüphane şablonunun KENDİ build komutu (package.json) exit 0 + Flat dist
+                  (`library-preload.js` · `resources.json` · `messagebundle_tr.properties` kökte) · E2 app `ui5 build` exit 0.
+                  CLI yoksa [ATLA] (ÖLÇÜLMEDİ) — ortam: `UI5_CLI=<…>/node_modules/@ui5/cli/bin/ui5.cjs` ya da PATH'te `ui5`
+
+=== MUTASYON KIPLERI (kum kopyasını bozar; İLAN edilen kontrol(ler) düşmeli, başkası DÜŞMEMELİ) ===
+  --mutasyon-kopya-util      app webapp/util'e kütüphanenin TablePersonalizer.js'i kopyalanır → A4
+  --mutasyon-libs-yok        app manifest libs'ten kütüphane çıkarılır → A1
+  --mutasyon-resource-root   app index.html resource-roots'tan kütüphane kökü çıkarılır → A2 + A3
+  --mutasyon-vrcm-yok        YALNIZ view'dan visibleRowCountMode="Auto" silinir → A7 (tek değişken)
+  --mutasyon-satirmodu-cagri YALNIZ List.controller SurumParca.satirModu çağırır (view aynen) → A7 (tek değişken)
+  --mutasyon-rowmode-ekle    YALNIZ view grid'ine <table:rowMode> aggregation eklenir (vrcm duruyor) → A7 (tek değişken)
+  --mutasyon-ns-ayrisik      kütüphane ui5.yaml metadata.name başka ad → K1
+  --mutasyon-bundle-anahtar  kütüphane messagebundle_tr'den kullanılan bir anahtar silinir → K3
+  --mutasyon-kimlik-izi      app manifest'e örnek dışı ad alanı (`com.acme.sd.reuse`) yazılır → I1 + A1
+  --mutasyon-parca-ayrisik   app util/SurumParca.js'e satır eklenir → A6
+Çıkış: 0 taban yeşil · 1 mutasyon İLAN edilen kümeyle düştü · 2 SAPMA (fazla/eksik düşen) · 3 KURULAMADI.
+TAMAMEN ÇEVRİMDIŞI (SAP / CDN isteği YOK). Yazma yalnız tempfile.mkdtemp altına.
+Koşum: python tests/fixtures/ui5_ortak_kutuphane_sablonu/run.py [--mutasyon-...]
+"""
+from __future__ import annotations
+
+import atexit
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+for _s in (sys.stdout, sys.stderr):
+    try:
+        _s.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[attr-defined]
+    except Exception:
+        pass
+
+ILAN = {
+    "--mutasyon-kopya-util": {"A4"},
+    "--mutasyon-libs-yok": {"A1"},
+    "--mutasyon-resource-root": {"A2", "A3"},
+    "--mutasyon-vrcm-yok": {"A7"},
+    "--mutasyon-satirmodu-cagri": {"A7"},
+    "--mutasyon-rowmode-ekle": {"A7"},
+    "--mutasyon-ns-ayrisik": {"K1"},
+    "--mutasyon-bundle-anahtar": {"K3"},
+    "--mutasyon-kimlik-izi": {"I1", "A1"},
+    "--mutasyon-parca-ayrisik": {"A6"},
+}
+for _a in sys.argv[1:]:
+    if _a not in ILAN:
+        print(f"[DURDU] bilinmeyen kip: {_a!r} — gecerli: {sorted(ILAN)}")
+        sys.exit(3)
+KIP = set(sys.argv[1:])
+
+CORE = Path(__file__).resolve().parents[3]
+SABLON = CORE / "playbook" / "templates" / "ui5-freestyle"
+VALIDATORS = CORE / "scripts" / "validators"
+LIB_ID = "com.example.sd.reuse"
+LIB_YOL = LIB_ID.replace(".", "/")
+APP_ID = "com.example.alan.uygulama"
+APP_YOL = APP_ID.replace(".", "/")
+
+SONUC: list[tuple[str, bool, str]] = []
+ATLANAN: list[tuple[str, str]] = []
+
+
+def kontrol(ad: str, kosul: bool, detay: str = "") -> None:
+    SONUC.append((ad, bool(kosul), detay))
+
+
+def dur(neden: str) -> None:
+    print(f"[DURDU] KURULAMADI: {neden}")
+    sys.exit(3)
+
+
+def oku(p: Path) -> str:
+    return p.read_bytes().decode("utf-8")
+
+
+def yaz(p: Path, s: str) -> None:
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_bytes(s.encode("utf-8"))
+
+
+def degistir(p: Path, eski: str, yeni: str) -> None:
+    s = oku(p)
+    if s.count(eski) != 1:
+        dur(f"mutasyon çapası {p.name} içinde {s.count(eski)} kez: {eski[:70]!r}")
+    yaz(p, s.replace(eski, yeni))
+
+
+def yorumsuz_js(s: str) -> str:
+    s = re.sub(r"/\*.*?\*/", "", s, flags=re.S)
+    return re.sub(r"(^|\s)//[^\n]*", r"\1", s)
+
+
+def define_bagimliliklari(js: str) -> list[str]:
+    m = re.search(r"sap\.ui\.define\(\s*\[(.*?)\]", js, flags=re.S)
+    return re.findall(r"""["']([^"']+)["']""", yorumsuz_js(m.group(1))) if m else []
+
+
+def anahtarlar(p: Path) -> set[str]:
+    out = set()
+    for ln in oku(p).splitlines():
+        t = ln.strip()
+        if t and not t.startswith("#") and "=" in t:
+            out.add(t.split("=", 1)[0].strip())
+    return out
+
+
+for _gerekli in (SABLON / "library" / "src" / LIB_YOL / ".library", SABLON / "app" / "webapp" / "manifest.json",
+                 SABLON / "surum" / "1.120" / "webapp" / "util" / "SurumParca.js"):
+    if not _gerekli.is_file():
+        dur(f"şablon dosyası yok: {_gerekli}")
+
+KOK = Path(tempfile.mkdtemp(prefix="ui5ortak_"))
+atexit.register(shutil.rmtree, KOK, True)
+KUM = KOK / "proje"
+UI = KUM / "SOURCE_CODES" / "SD" / "ZSD001_CLC" / "ui"
+LIB = UI / "ui_lib"
+APP = UI / "rapor"
+_HARIC = shutil.ignore_patterns("node_modules", "dist")
+shutil.copytree(SABLON / "library", LIB, ignore=_HARIC)
+shutil.copytree(SABLON / "app", APP, ignore=_HARIC)
+LS = LIB / "src" / LIB_YOL
+W = APP / "webapp"
+
+# ── mutasyonlar (yalnız kum kopyası) ─────────────────────────────────────────────────────────
+if "--mutasyon-kopya-util" in KIP:
+    shutil.copy2(LS / "util" / "TablePersonalizer.js", W / "util" / "TablePersonalizer.js")
+if "--mutasyon-libs-yok" in KIP:
+    degistir(W / "manifest.json", f',\n        "{LIB_ID}": {{}}', "")
+if "--mutasyon-resource-root" in KIP:
+    s = oku(W / "index.html")
+    yeni = re.sub(r',\s*"' + re.escape(LIB_ID) + r'":\s*"[^"]*"', "", s)
+    if yeni == s:
+        dur("resource-root çapası yok")
+    yaz(W / "index.html", yeni)
+# A7'nin üç bağımsız ayağı ayrı kiplerle: her kip TEK değişken bozar (bir kip iki ayağı birden bozarsa
+# ayaklardan birinin kontrolü ölü olsa da kip yine düşer — ölü ayak görünmez).
+if "--mutasyon-vrcm-yok" in KIP:
+    degistir(W / "view" / "List.view.xml", '                   visibleRowCountMode="Auto"\n', "")
+if "--mutasyon-satirmodu-cagri" in KIP:
+    degistir(W / "controller" / "List.controller.js", "      SurumParca.bosDurum(oTable, {",
+             "      SurumParca.satirModu(oTable, 10);\n      SurumParca.bosDurum(oTable, {")
+if "--mutasyon-rowmode-ekle" in KIP:
+    degistir(W / "view" / "List.view.xml", "        <table:extension>",
+             '        <table:rowMode><rowmodes:Auto xmlns:rowmodes="sap.ui.table.rowmodes" minRowCount="5"/></table:rowMode>\n'
+             "        <table:extension>")
+if "--mutasyon-ns-ayrisik" in KIP:
+    degistir(LIB / "ui5.yaml", f"  name: {LIB_ID}", "  name: com.example.sd.baska")
+if "--mutasyon-bundle-anahtar" in KIP:
+    p = LS / "messagebundle_tr.properties"
+    _once = oku(p)
+    _sonra = "\n".join(ln for ln in _once.splitlines() if not ln.startswith("tot.grandLabel=")) + "\n"
+    if _sonra.count("\n") == _once.count("\n"):
+        dur("bundle mutasyonu: tot.grandLabel satırı yok")
+    yaz(p, _sonra)
+if "--mutasyon-kimlik-izi" in KIP:
+    degistir(W / "manifest.json", f'"{LIB_ID}": {{}}', '"com.acme.sd.reuse": {}')
+if "--mutasyon-parca-ayrisik" in KIP:
+    p = W / "util" / "SurumParca.js"
+    yaz(p, oku(p) + "// ayrisik\n")
+
+# ── K: kütüphane şablonu ─────────────────────────────────────────────────────────────────────
+dotlib = oku(LS / ".library")
+libjs = oku(LS / "library.js")
+pkg = json.loads(oku(LIB / "package.json"))
+
+
+def _ad(y: Path):
+    m = re.search(r"^metadata:\s*\n\s+name:\s*(\S+)", oku(y), flags=re.M)
+    return m.group(1) if m else None
+
+
+def _ilk(rx: str, s: str):
+    m = re.search(rx, s)
+    return m.group(1) if m else None
+
+
+kimlikler = {
+    ".library": _ilk(r"<name>([^<]+)</name>", dotlib),
+    "library.js": _ilk(r'name:\s*"([^"]+)"', libjs),
+    "src-yolu": ".".join(LS.relative_to(LIB / "src").parts),
+    "ui5.yaml": _ad(LIB / "ui5.yaml"),
+    "ui5-deploy.yaml": _ad(LIB / "ui5-deploy.yaml"),
+    "package.json": pkg.get("name"),
+}
+kontrol("K1 kütüphane kimliği altı yerde aynı", set(kimlikler.values()) == {LIB_ID}, repr(kimlikler))
+
+surumler = {
+    ".library": _ilk(r"<version>([^<]+)</version>", dotlib),
+    "library.js": _ilk(r'version:\s*"([^"]+)"', libjs),
+    "Surum.js": _ilk(r'SURUM:\s*"([^"]+)"', oku(LS / "util" / "Surum.js")),
+    "package.json": pkg.get("version"),
+}
+kontrol("K2 sürüm dört yerde aynı", len(set(surumler.values())) == 1 and None not in surumler.values(), repr(surumler))
+
+b_en, b_tr = anahtarlar(LS / "messagebundle.properties"), anahtarlar(LS / "messagebundle_tr.properties")
+lib_anahtar, lib_onek = set(), set()
+for p in list(LS.rglob("*.js")) + list(LS.rglob("*.xml")):
+    s = oku(p)
+    if p.suffix == ".js":
+        s = yorumsuz_js(s)
+    for k in re.findall(r"""["']((?:flt|kfp|tot|var|exp|cols)\.[A-Za-z0-9_.]*)["']""", s):
+        (lib_onek if k.endswith(".") else lib_anahtar).add(k)
+    lib_anahtar |= set(re.findall(r"\{ortak>([A-Za-z0-9_.]+)\}", s))
+eksik = sorted(k for k in lib_anahtar if k not in b_en or k not in b_tr)
+onek_eksik = sorted(o for o in lib_onek if not any(k.startswith(o) for k in b_tr) or not any(k.startswith(o) for k in b_en))
+kontrol(f"K3 messagebundle iki dil aynı küme ({len(b_tr)}) + kütüphanenin andığı {len(lib_anahtar)} anahtar ve "
+        f"{len(lib_onek)} önek iki dilde var",
+        b_en == b_tr and len(lib_anahtar) > 50 and not eksik and not onek_eksik,
+        f"fark={sorted(b_en ^ b_tr)[:5]} eksik={eksik[:5]} önek={onek_eksik}")
+
+cozulmeyen = []
+for p in LS.rglob("*.js"):
+    s = oku(p)
+    for d in define_bagimliliklari(s):
+        if d.startswith("./"):
+            hedef = p.parent / (d[2:] + ".js")
+        elif d.startswith(LIB_YOL + "/"):
+            hedef = LS / (d[len(LIB_YOL) + 1:] + ".js")
+        else:
+            continue
+        if not hedef.is_file():
+            cozulmeyen.append(f"{p.name}:{d}")
+    for f in re.findall(r'name:\s*"' + re.escape(LIB_ID) + r'\.fragment\.([A-Za-z0-9_]+)"', s):
+        if not (LS / "fragment" / f"{f}.fragment.xml").is_file():
+            cozulmeyen.append(f"{p.name}:fragment.{f}")
+kontrol("K4 kütüphane içi define bağımlılıkları + fragment adları dosyaya çözülür", not cozulmeyen, repr(cozulmeyen[:5]))
+
+dot_dep = set(re.findall(r"<libraryName>([^<]+)</libraryName>", dotlib))
+_dep_m = re.search(r"dependencies:\s*\[([^\]]*)\]", libjs)
+js_dep = set(re.findall(r'"([a-z.]+)"', _dep_m.group(1) if _dep_m else ""))
+ONEK_LIB = (("sap/m/", "sap.m"), ("sap/ui/table/", "sap.ui.table"), ("sap/ui/layout/", "sap.ui.layout"),
+            ("sap/ui/unified/", "sap.ui.unified"), ("sap/ui/export/", "sap.ui.export"), ("sap/ui/core/", "sap.ui.core"),
+            ("sap/ui/model/", "sap.ui.core"), ("sap/ui/base/", "sap.ui.core"), ("sap/base/", "sap.ui.core"))
+kullanilan = set()
+for p in LS.rglob("*.js"):
+    for d in define_bagimliliklari(oku(p)):
+        for on, lib in ONEK_LIB:
+            if d.startswith(on):
+                kullanilan.add(lib)
+                break
+kontrol("K5 .library bağımlılıkları == library.js dependencies ⊇ kodun kullandığı kütüphaneler",
+        bool(dot_dep) and dot_dep == js_dep and kullanilan <= dot_dep,
+        f".library={sorted(dot_dep)} js={sorted(js_dep)} kullanilan={sorted(kullanilan)}")
+
+# ── A: tüketici app ──────────────────────────────────────────────────────────────────────────
+try:
+    man = json.loads(oku(W / "manifest.json"))
+except ValueError as e:
+    dur(f"app manifest JSON değil: {e}")
+libs = man.get("sap.ui5", {}).get("dependencies", {}).get("libs", {})
+ortak = man.get("sap.ui5", {}).get("models", {}).get("ortak", {})
+kontrol("A1 manifest libs kütüphaneyi içerir + ortak model bundleName kütüphanenin messagebundle'ı",
+        LIB_ID in libs and ortak.get("settings", {}).get("bundleName") == LIB_ID + ".messagebundle"
+        and ortak.get("type") == "sap.ui.model.resource.ResourceModel",
+        f"libs={sorted(libs)} ortak={ortak}")
+
+idx = oku(W / "index.html")
+rr_m = re.search(r"data-sap-ui-resource-roots='([^']*)'", idx)
+try:
+    rr = json.loads(rr_m.group(1)) if rr_m else {}
+except ValueError:
+    rr = {}
+lib_kok = rr.get(LIB_ID, "")
+kontrol("A2 index.html resource-roots kütüphane kökünü taşır (/sap/bc/ui5_ui5/sap/<bsp>/) + kebab öznitelikler",
+        lib_kok.startswith("/sap/bc/ui5_ui5/sap/") and lib_kok.endswith("/") and APP_ID in rr
+        and "data-sap-ui-on-init=" in idx and "data-sap-ui-compat-version=" in idx,
+        f"resource-roots={rr}")
+
+y = oku(APP / "ui5.yaml")
+ss_m = re.search(r"- name: fiori-tools-servestatic\s*\n\s+beforeMiddleware: fiori-tools-proxy\s*\n"
+                 r"\s+configuration:\s*\n\s+paths:\s*\n\s+- path: (\S+)\s*\n\s+src: (\S+)", y)
+app_pkg = json.loads(oku(APP / "package.json"))
+_bl = app_pkg.get("scripts", {}).get("build-lib", "")
+kontrol("A3 ui5.yaml servestatic yolu == index.html kütüphane kökü · proxy bloğundan sonra · build-lib betiği",
+        bool(ss_m) and bool(lib_kok) and ss_m.group(1) == lib_kok.rstrip("/")
+        and 0 <= y.find("- name: fiori-tools-proxy") < y.find("- name: fiori-tools-servestatic")
+        and "run build" in _bl,
+        f"servestatic={ss_m.group(1) if ss_m else None} kök={lib_kok!r} build-lib={_bl!r}")
+
+# Config.js HARİÇ: her app'in kendi ayar noktası (ENTITY/FIELDS) vardır — kütüphanenin Config'i başka roldür.
+lib_moduller = ({p.name for p in (LS / "util").glob("*.js")} | {p.name for p in (LS / "fragment").glob("*.xml")}) - {"Config.js"}
+kopya = sorted(p.relative_to(W).as_posix() for p in W.rglob("*") if p.is_file() and p.name in lib_moduller)
+kontrol(f"A4 app'te kütüphane modülüyle aynı adlı dosya YOK ({len(lib_moduller)} modül adı)",
+        not kopya and len(lib_moduller) > 10, repr(kopya))
+
+cozul_a, lib_dep_say = [], 0
+for p in W.rglob("*.js"):
+    for d in define_bagimliliklari(oku(p)):
+        if d.startswith(LIB_YOL + "/"):
+            lib_dep_say += 1
+            if not (LS / (d[len(LIB_YOL) + 1:] + ".js")).is_file():
+                cozul_a.append(f"{p.name}:{d}")
+        elif d.startswith(APP_YOL + "/"):
+            if not (W / (d[len(APP_YOL) + 1:] + ".js")).is_file():
+                cozul_a.append(f"{p.name}:{d}")
+for v in (W / "view").glob("*.view.xml"):
+    s = oku(v)
+    cn = _ilk(r'controllerName="([^"]+)"', s)
+    if cn:
+        cdos = W / (cn[len(APP_ID) + 1:].replace(".", "/") + ".controller.js")
+        if not cdos.is_file():
+            cozul_a.append(f"{v.name}:controller")
+            continue
+        govde = oku(cdos) + oku(W / "controller" / "BaseController.js")
+        for h in set(re.findall(r'="\.(on[A-Za-z0-9_]+)"', s)):
+            if not re.search(r"\b" + h + r"\s*:\s*function", govde):
+                cozul_a.append(f"{v.name}:.{h}")
+kontrol(f"A5 app bağımlılıkları çözülür ({lib_dep_say} kütüphane bağımlılığı) + view controller/işleyicileri",
+        not cozul_a and lib_dep_say >= 4, repr(cozul_a[:6]))
+
+
+def norm(s: str) -> str:
+    return s.replace("\r\n", "\n")
+
+
+kontrol("A6 app util/SurumParca.js == surum/1.120 parçası (tek tanım)",
+        norm(oku(W / "util" / "SurumParca.js")) == norm(oku(SABLON / "surum" / "1.120" / "webapp" / "util" / "SurumParca.js")))
+
+lv = oku(W / "view" / "List.view.xml")
+lv_kod = re.sub(r"<!--.*?-->", "", lv, flags=re.S)
+lc = yorumsuz_js(oku(W / "controller" / "List.controller.js"))
+kontrol("A7 Toplam'lı grid: visibleRowCountMode=Auto, rowMode yok, rowsUpdated bağlı; satirModu çağrısı yok + rowsGuncellendi",
+        'visibleRowCountMode="Auto"' in lv_kod and "rowMode" not in lv_kod and "rowmodes" not in lv_kod
+        and 'rowsUpdated=".onUpdateFinished"' in lv_kod and "satirModu(" not in lc and "rowsGuncellendi()" in lc,
+        f"vrcm={'visibleRowCountMode' in lv_kod} satirModu={'satirModu(' in lc}")
+
+a_en, a_tr = anahtarlar(W / "i18n" / "i18n.properties"), anahtarlar(W / "i18n" / "i18n_tr.properties")
+kul, ortak_kul = set(), set()
+for p in list(W.rglob("*.js")) + list(W.rglob("*.xml")):
+    s = oku(p)
+    kul |= set(re.findall(r"i18n>([A-Za-z0-9_.]+)", s))
+    kul |= set(re.findall(r"""i18n\(\s*["']([A-Za-z0-9_.]+)["']""", s))
+    kul |= set(re.findall(r"""(?:lbl|i18n):\s*["']([A-Za-z0-9_.]+)["']""", s))
+    kul |= set(re.findall(r"""["'](fld\.[A-Za-z0-9_.]+)["']""", s))
+    ortak_kul |= set(re.findall(r"ortak>([A-Za-z0-9_.]+)", s))
+kontrol(f"A8 app {len(kul)} anahtar iki dilde + aynı küme + {len(ortak_kul)} ortak> anahtarı kütüphanede",
+        bool(kul) and kul <= a_en and kul <= a_tr and a_en == a_tr and bool(ortak_kul) and ortak_kul <= b_tr,
+        f"EN eksik={sorted(kul - a_en)[:4]} TR eksik={sorted(kul - a_tr)[:4]} fark={sorted(a_en ^ a_tr)[:4]} "
+        f"ortak eksik={sorted(ortak_kul - b_tr)[:4]}")
+
+# ── I1: kimlik izi (jenerik desenler) ───────────────────────────────────────────────────────
+DESEN = (("örnek dışı ad alanı", re.compile(r"\bcom\.(?!example\b)[a-z0-9]+\.[a-z]")),
+         ("demo dışı ZSD0NN", re.compile(r"\bZSD0(?:0[2-9]|[1-9][0-9])", re.I)),
+         ("transport no", re.compile(r"\b[A-Z0-9]{3}K9[0-9]{5}\b")),
+         ("örnek dışı https host", re.compile(r"https://(?!ui5\.sap\.com|<)[A-Za-z0-9.-]+\.[A-Za-z]{2,}")))
+izler, i1_say = [], 0
+for kok, ad in ((LIB, "library"), (APP, "app"), (SABLON / "backend-referans", "backend-referans")):
+    for p in kok.rglob("*"):
+        if not p.is_file() or p.suffix.lower() in {".png", ".jpg"}:
+            continue
+        i1_say += 1
+        s = oku(p)
+        for etiket, rx in DESEN:
+            for m in rx.finditer(s):
+                izler.append(f"{ad}/{p.relative_to(kok).as_posix()}: {etiket} {m.group(0)!r}")
+kontrol(f"I1 şablonda kimlik izi yok (jenerik desenler, {i1_say} dosya)", not izler and i1_say > 40, "; ".join(izler[:4]))
+
+
+# ── V1: gerçek validator giriş noktaları ────────────────────────────────────────────────────
+def validator(ad: str) -> tuple[int, str]:
+    env = {k: v for k, v in os.environ.items() if not k.startswith("IX_")}
+    env["CLAUDE_PROJECT_DIR"] = str(KUM)
+    env["PYTHONIOENCODING"] = "utf-8"
+    r = subprocess.run([sys.executable, str(VALIDATORS / f"{ad}.py")], cwd=str(KUM), env=env,
+                       capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=180)
+    return r.returncode, (r.stdout or "") + (r.stderr or "")
+
+
+for ad in ("check_ui5_freestyle_traps", "check_list_view_grid", "check_filter_search_pattern"):
+    rc, out = validator(ad)
+    n = re.findall(r"\((\d+)\s[^()]*tarandı\)", out)
+    kontrol(f"V1 {ad} exit 0 + kapsam N>0", rc == 0 and bool(n) and int(n[-1]) > 0 and "Traceback" not in out,
+            f"rc={rc} N={n[-1] if n else None} · {out.strip().splitlines()[-1][:140] if out.strip() else ''}")
+
+# ── E: gerçek ui5 build (CLI varsa) ─────────────────────────────────────────────────────────
+UI5_CLI = os.environ.get("UI5_CLI") or shutil.which("ui5")
+if not UI5_CLI:
+    ATLANAN.append(("E1/E2 gerçek ui5 build", "ui5 CLI yok (UI5_CLI env ya da PATH'te `ui5`) — ÖLÇÜLMEDİ"))
+elif KIP:
+    ATLANAN.append(("E1/E2 gerçek ui5 build", "mutasyon kipinde koşmaz (yalnız taban)"))
+else:
+    komut = ["node", UI5_CLI] if UI5_CLI.endswith((".cjs", ".js")) else [UI5_CLI]
+    kabuk = os.name == "nt" and len(komut) == 1
+    EL = KOK / "build" / "lib"
+    shutil.copytree(LIB / "src", EL / "src")
+    shutil.copy2(LIB / "ui5.yaml", EL / "ui5.yaml")
+    yaz(EL / "package.json", json.dumps({"name": LIB_ID, "version": pkg.get("version"), "private": True}))
+    arg = pkg.get("scripts", {}).get("build", "").split()
+    if arg[:2] != ["ui5", "build"]:
+        dur(f"kütüphane şablonu build betiği 'ui5 build …' değil: {arg}")
+    r1 = subprocess.run([*komut, *arg[1:]], cwd=str(EL), capture_output=True, text=True, encoding="utf-8",
+                        errors="replace", shell=kabuk, timeout=600)
+    d = EL / "dist"
+    kontrol("E1 kütüphane şablonu kendi build komutuyla exit 0 + Flat dist (library-preload · resources.json · messagebundle_tr)",
+            r1.returncode == 0 and (d / "library-preload.js").is_file() and (d / "resources.json").is_file()
+            and (d / "messagebundle_tr.properties").is_file() and not (d / "resources").exists(),
+            f"rc={r1.returncode} {(r1.stdout + r1.stderr)[-300:]!r}")
+    EA = KOK / "build" / "app"
+    shutil.copytree(APP / "webapp", EA / "webapp")
+    # Yer tutucular build'den önce doldurulur (surum/1.120/README tablosu): ui5 CLI `_version`ı semver olarak okur —
+    # `<MANIFEST_SURUMU>` ile kütüphanesiz gövde de aynı şekilde düşer (kontrol grubu, B120).
+    _m = EA / "webapp" / "manifest.json"
+    yaz(_m, oku(_m).replace('"<MANIFEST_SURUMU>"', '"1.60.0"').replace('"<BACKEND_UI5_SURUMU>"', '"1.120.0"'))
+    shutil.copy2(APP / "ui5.yaml", EA / "ui5.yaml")
+    yaz(EA / "package.json", json.dumps({"name": APP_ID, "version": "0.0.1", "private": True}))
+    r2 = subprocess.run([*komut, "build", "--config=ui5.yaml", "--clean-dest", "--dest", str(EA / "dist")], cwd=str(EA),
+                        capture_output=True, text=True, encoding="utf-8", errors="replace", shell=kabuk, timeout=600)
+    kontrol("E2 tüketici app ui5 build exit 0 + Component-preload.js",
+            r2.returncode == 0 and (EA / "dist" / "Component-preload.js").is_file(),
+            f"rc={r2.returncode} {(r2.stdout + r2.stderr)[-300:]!r}")
+
+# ── özet ────────────────────────────────────────────────────────────────────────────────────
+for ad, ok, detay in SONUC:
+    print(f"  [{'PASS' if ok else 'FAIL'}] {ad}" + ("" if ok else f"\n         → {detay}"))
+for ad, neden in ATLANAN:
+    print(f"  [ATLA] {ad} — {neden}")
+dusen = {ad.split()[0] for ad, ok, _d in SONUC if not ok}
+gecen = sum(1 for _a, ok, _d in SONUC if ok)
+print(f"\nui5_ortak_kutuphane_sablonu: {gecen}/{len(SONUC)} PASS" + (f" · kip {sorted(KIP)}" if KIP else "")
+      + (f" · {len(ATLANAN)} ATLA" if ATLANAN else ""))
+if not KIP:
+    sys.exit(0 if not dusen else 1)
+beklenen = set().union(*(ILAN[k] for k in KIP))
+if dusen == beklenen:
+    print(f"[DUSTU] ilan edilen küme düştü: {sorted(beklenen)}")
+    sys.exit(1)
+print(f"[SAPMA] düşen {sorted(dusen)} ≠ ilan edilen {sorted(beklenen)}")
+sys.exit(2)

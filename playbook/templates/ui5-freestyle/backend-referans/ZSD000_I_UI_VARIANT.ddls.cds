@@ -12,6 +12,14 @@ define root view entity ZSD000_I_UI_VARIANT
       config        as Config,
       created_by    as CreatedBy,
       created_at    as CreatedAt,
-      changed_at    as ChangedAt
+      // ETag alanı: framework doldurur (@Semantics.systemDateTime.lastChangedAt; setAdmin yazmaz).
+      @Semantics.systemDateTime.lastChangedAt: true
+      changed_at    as ChangedAt,
+      is_shared     as IsShared,
+      changed_by    as ChangedBy,
+      // Yalnız gösterim (UI oturum kullanıcısını bilmez); kurallar sınıfta.
+      cast( case when username = $session.user then 'X' else ' ' end as xfeld ) as IsOwner
 }
-where username = $session.user
+// Kendi varyantları + herkesin genel ('X') varyantları.
+where username  = $session.user
+   or is_shared = 'X'

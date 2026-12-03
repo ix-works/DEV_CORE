@@ -52,8 +52,10 @@ Yeni freestyle UI iskeletini kurarken, kod yazmadan önce bunları **karara bağ
 5. Value-help için **generic helper** (C1/C3): model + kontrolü DİREKT yaz;
    `<X>Name` alanını CDS projeksiyonda expose et, `description` bind et.
 6. **Liste ekranı = ZORUNLU ALV-paritesi standardı (ADR 0008, §E):**
-   kullanıcı istemese bile `TablePersonalizer.js` (kanonik util — çekirdek şablonu
-   `playbook/templates/ui5-freestyle/`) **kopyalanır** — kolon-başlığı sort/filtre + aktif filtre çubuğu +
+   kullanıcı istemese bile `TablePersonalizer.js` (kanonik util) gelir — **rapor ekranında projenin ortak
+   kütüphanesinden BAĞLANIR** (std/03 §10.0.2, reçete [`howto-ui5-ortak-kutuphane.md`](howto-ui5-ortak-kutuphane.md):
+   varyant + kolon filtresi + tutar/miktar varsa toplam/ara toplam A); kütüphanesiz gövdede (UI5 < 1.120 / işlem
+   ekranı) çekirdek şablonu `playbook/templates/ui5-freestyle/app-bagimsiz/`'den **kopyalanır** — kolon-başlığı sort/filtre + aktif filtre çubuğu +
    **Kolonlar göster/gizle** + Excel (kapsam sorulu). Sıfırdan
    filtre/sort/export YAZMA. Kolonlara sabit `id` (colId↔meta).
 7. Benign konsol gürültüsünü (§A3) **kovalama** — saat kaybı.
@@ -168,8 +170,10 @@ Yeni freestyle UI iskeletini kurarken, kod yazmadan önce bunları **karara bağ
 > `sap.m.Table` (responsive) **istisna** (§E-LEGACY). Kanıt: birden çok rapor app'i (ZSD001 örneği).
 > **Kanonik kaynak (kopyala-uyarla) = çekirdek şablonu
 > [`templates/ui5-freestyle/`](templates/ui5-freestyle/README.md)** — grid reusable util
-> `TablePersonalizer.js` + şablon app (ortak gövde `app/` + sürüm parçası `surum/1.120/` ya da
-> `surum/1.71/`, seçim std/03 §2.6). Yeni rapor = şablonu kopyala + kolon/filtre/servis değiştir, sıfırdan yazma.
+> `TablePersonalizer.js` + şablon app — **rapor ekranı (UI5 ≥ 1.120): ortak kütüphane `library/` + onu bağlayan `app/`**
+> (std/03 §10.0.2, reçete [`howto-ui5-ortak-kutuphane.md`](howto-ui5-ortak-kutuphane.md)); kütüphanesiz gövde
+> `app-bagimsiz/` + sürüm parçası `surum/1.120/` ya da `surum/1.71/` (seçim std/03 §2.6 + şablon README §1 adım 0).
+> Yeni rapor = şablonu kopyala + kolon/filtre/servis değiştir, sıfırdan yazma.
 > ⚠ **Proje-içi util kopyaları birebir AYNI DEĞİLDİR:** bir tüketici projede 18 `TablePersonalizer.js`
 > kopyasının uzunluğu **278 ile 844 satır** arasında değişiyordu (2026-11-02 ölçümü; 18 md5'in hepsi
 > farklıydı, ama md5 farkı namespace'ten de doğabileceği için çürüten kanıt **satır aralığıdır**) — eski
@@ -183,7 +187,7 @@ Yeni freestyle UI iskeletini kurarken, kod yazmadan önce bunları **karara bağ
 
 **GRID KURULUM (5 parça):**
 1. **manifest** libs: `sap.ui.table` + `sap.ui.export`. View `xmlns:table="sap.ui.table"`.
-2. **table:Table**: satır modu **sürüme bağlı** (std/03 §2.6) — 1.120 hattı (UI5 ≥1.120; `rowmodes.Auto` `@since` 1.119 ama 1.119 yalnız bulut): `rowMode` + `sap.ui.table.rowmodes.Auto` (en az satır = `minRowCount` ~10); altında `visibleRowCountMode="Auto"` (1.119'dan beri deprecated) + `minAutoRowCount` ~10, `selectionMode="None"` (saf liste) / `"Single"` (master-detail), `enableColumnReordering` + `enableColumnFreeze`, `threshold="200"` (OData lazy), `rows="{/Entity}"`. Toolbar → **`table:extension`** (OverflowToolbar: başlık + Kolonlar + Excel + Yenile).
+2. **table:Table**: satır modu **sürüme bağlı** (std/03 §2.6; **İstisna — Toplam'lı grid** (ortak kütüphane `ToplamYoneticisi`): `visibleRowCountMode="Auto"` + `minAutoRowCount`, `rowMode` DEĞİL — 1.120.23'te `rowMode` genel toplam satırının `fixedBottomRowCount` sabitlemesini yok sayar; kütüphaneli (≥ 1.120) her Toplam'lı grid'de, sonraki sürümde `rowMode` davranışı ölçülüp reçete §8'e (`playbook/howto-ui5-ortak-kutuphane.md`) işlenene kadar geçerli (std/03 §10.0.2 madde 5)) — toplamsız grid'de 1.120 hattı (UI5 ≥1.120; `rowmodes.Auto` `@since` 1.119 ama 1.119 yalnız bulut): `rowMode` + `sap.ui.table.rowmodes.Auto` (en az satır = `minRowCount` ~10); altında `visibleRowCountMode="Auto"` (1.119'dan beri deprecated) + `minAutoRowCount` ~10, `selectionMode="None"` (saf liste) / `"Single"` (master-detail), `enableColumnReordering` + `enableColumnFreeze`, `threshold="200"` (OData lazy), `rows="{/Entity}"`. Toolbar → **`table:extension`** (OverflowToolbar: başlık + Kolonlar + Excel + Yenile).
 3. **table:Column** (her biri): `width` tip-bazlı (date 7rem · time 6rem · amount/qty 8rem `hAlign="End"` · kısa kod 8rem · ad/uzun/concat 16rem · default 10rem) + `sortProperty` + `filterProperty` + `<Label text="{i18n>..}"/>` + `<table:template><Text wrapping="false"/>`. **Key alanlar başta.**
 4. **Sort/filter = grid NATIVE kolon menüsü** (`sortProperty`/`filterProperty` ile otomatik gelir). m.Table'daki custom `columnmenu.Menu` + `infoToolbar` GEREK YOK. Native kolon filtresi + Filter-ekranı base filtresi otomatik AND'lenir (binding `.filter(aFilters, "Application")`). Native menüye eklenen tek öğe `Filtre…` penceresidir (koşul tanımlı listeden seçilir; kutu düz arama — §C C5, std/03 §10.0.1).
 5. **Kolon göster/gizle + VARYANT + Excel = TablePersonalizer** (aşağıda).

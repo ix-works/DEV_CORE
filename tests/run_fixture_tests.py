@@ -892,6 +892,13 @@ OZEL_TESTLER = [
     # 2026-11-27: UI5 reuse library (ui5.yaml type: library) kipi — deploy_ui/verify/PBE/fetch.
     ("ui5_library_kipi",
      "library: Flat dist → library-preload.js canli dogrulamasi · Namespace dist (dist/resources/) deploy KOSMAZ · tipi okunamayan library fail-closed · changed_apps src yalniz library · verify kaynak koku src/<ns> · PBE library src kapida (exclude ns kokune gore, src'li uygulama disarida) · fetch geri kurma library-preload atar + manifest/resources.json BUILD + --damgala ns koku; uygulama kontrol gruplari; gercek ui5 build UI5_CLI varsa (yoksa ATLA); sablon library/; KAHIN @ui5/project getType; 21 mutasyon"),
+    # 2026-11-30 B120: ortak ekran kutuphanesi sablonu (library/ tam govde) + onu BAGLAYAN tuketici app/.
+    ("ui5_ortak_kutuphane_sablonu",
+     "library sablonu kimlik 6 yerde + surum 4 yerde ayni · messagebundle iki dil + kullanilan anahtarlar · ic define/"
+     "fragment cozulur · .library bagimliliklari; app: manifest libs + ortak model · index resource-root · servestatic + "
+     "build-lib · kutuphane util kopyasi YOK · bagimliliklar cozulur · SurumParca 1.120 parcasiyla bayt-es · Toplam'li grid "
+     "visibleRowCountMode=Auto (rowMode yok) + rowsGuncellendi · i18n; jenerik kimlik izi taramasi; 3 UI validator "
+     "gercek giris + N>0; gercek ui5 build library+app UI5_CLI varsa (yoksa ATLA); 10 mutasyon (A7 uc tek-degiskenli kip)"),
     # 2026-11-28: UI5 reuse library kaynağını tanıyan TEK tanım + onu kullanan iki validator.
     ("ui5_kutuphane",
      "utils/ui5_kutuphane: aday kokler yalniz src alti · .library tam ad · src disi .library kok degil · en yakin kok; "
@@ -2020,8 +2027,9 @@ HARITA: list[tuple[str, tuple[str, ...], str]] = [
      "`run_sql_query` execution_time_ms + geriye uyumlu execution_time (ms)"),
     # 2026-11-02 Issue #381. Validator satirlarina BILEREK eklenmedi: b0_secim P2 birlesim
     # sayisi check_ui5_freestyle_traps icin pinli (10; Q386 ile 9->10) — baglanti istenirse ikisi birlikte guncellenir.
-    ("playbook/templates/ui5-freestyle/**", ("O:ui5_freestyle_sablon",),
-     "freestyle UI5 sablonu: ortak govde + surum parcalari + backend referansi"),
+    ("playbook/templates/ui5-freestyle/**", ("O:ui5_freestyle_sablon", "O:ui5_ortak_kutuphane_sablonu"),
+     "freestyle UI5 sablonu: kutuphanesiz govde (app-bagimsiz/) + surum parcalari + ortak kutuphane (library/) + "
+     "tuketici app (app/) + backend referansi"),
     # 2026-11-27 UI5 library kipi: dort aracin library dali + library sablonu (T1/T2 + gercek build E1).
     ("playbook/templates/ui5-freestyle/library/**", ("O:ui5_library_kipi",),
      "library sablonu: build Flat + generateResourcesJson, deploy afterTask library gorevi"),

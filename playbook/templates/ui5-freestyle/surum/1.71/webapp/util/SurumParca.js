@@ -6,7 +6,7 @@ sap.ui.define([
   "use strict";
 
   // ============================================================================================
-  // SÜRÜM PARÇASI — UI5 1.71 (ölçülen hedef: 1.71.85). Ortak gövde (app/) bu dosyayı ADIYLA çağırır;
+  // SÜRÜM PARÇASI — UI5 1.71 (ölçülen hedef: 1.71.85). Kütüphanesiz gövde (app-bagimsiz/) bu dosyayı ADIYLA çağırır;
   // sürüme bağlı API'ler YALNIZ burada yaşar. Kardeşi: surum/1.120/webapp/util/SurumParca.js (aynı imzalar).
   //  · satirModu  : visibleRowCountMode "Auto" + minAutoRowCount (1.71.85'te rowmodes/Auto modülü YOK — CDN 404;
   //                 rowMode aggregation var ama visibility "hidden")
