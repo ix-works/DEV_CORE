@@ -102,13 +102,79 @@ python tests/run_battery.py <fixture> --kardes <ad> [<ad> …]    # + komşu reg
 python tests/run_battery.py <fixture> --kardes <ad> --kardes-tam # kardeşin kipleri de koşsun
 python tests/run_battery.py <fixture> --precommit                # + core_precommit --all
 python tests/run_battery.py <fixture> --liste                    # yalnız keşif (hiçbir şey koşulmaz)
+python tests/run_battery.py <fixture> --seri                     # kip paralelliğini kapat (geri dönüş)
 ```
-**DÜZEN (kadans):** her **Edit paketinden sonra** `run_battery <dokunduğun fixture>` ·
-`--degisen` seçili süiti komşu korpuslar için · **tam süit (`run_fixture_tests.py`) yerelde
-KOŞULMAZ — CI koşar** (KOD DONDU → lider draft PR; iş bölümü `playbook/howto-infra-fix-proseduru.md`
-B0 tablosu; yerel koşum yalnız CI kırmızıyken teşhis için). ⛔ **Batarya tam süitin
-yerine GEÇMEZ ve F3'ü GEVŞETMEZ:** üç-bağlam şartı (bilinen-bozuk→FAIL · bilinen-temiz→PASS ·
-görev-DIŞI üçüncü bağlam) aynen durur — batarya onları *koşan* araçtır, *azaltan* değil.
+⛔ **Batarya tam süitin yerine GEÇMEZ ve F3'ü GEVŞETMEZ:** üç-bağlam şartı (bilinen-bozuk→FAIL ·
+bilinen-temiz→PASS · görev-DIŞI üçüncü bağlam) aynen durur — batarya onları *koşan* araçtır,
+*azaltan* değil. **Tam süit (`run_fixture_tests.py`) yerelde KOŞULMAZ — CI koşar** (KOD DONDU →
+lider draft PR; iş bölümü `playbook/howto-infra-fix-proseduru.md` B0 tablosu; yerel koşum yalnız
+CI kırmızıyken teşhis için).
+
+#### B0-KADANS — hangi birim, hangi kip, ne zaman (kanonik ev; Q413, 2026-12-05)
+Ajan tanımı (`claude/agents/infra-expert.md` TEST KADANSI + ÖZ-KAPI 4) ve
+`playbook/howto-infra-fix-proseduru.md` B0 bu bloğa **atıf** yapar; kural yalnız burada tam yazılır.
+**NE ZAMAN ateşler:** infra worktree'sinde bir Edit paketini bitirdiğinde (paket = bir sonraki
+koşudan önce yapmayı planladığın düzenlemelerin tamamı) ve KOD DONDU'dan önce.
+1. **Sıra:** batarya Edit paketi **BİTİNCE** başlar; koşu sürerken Edit yapılmaz. *(Q413 vakası:
+   batarya paket bitmeden başlatıldı; koşu ortasında değişen dosya sonucu bayatlattı ve tümü yeniden
+   koşuldu.)* Koşu sürerken bir dosya yine de değişirse (lider, paralel iş) yalnız **o dosyanın**
+   birimleri (`--degisen <o dosya> --listele`) yeniden koşulur — tamamı değil.
+2. **Birimler MEKANİK seçilir, yargıyla değil:** `python <worktree>/tests/run_fixture_tests.py
+   --degisen <pakette değişen TÜM dosyalar, MUTLAK yol> --listele`. Göreli yol `repo DIŞI/çözülemeyen
+   yol → TAM` satırına düşer (ölçüldü 2026-12-05) — mutlak ver. **Doküman da girer:** mutasyon
+   çapası dokümanda yaşayabilir ⇒ yalnız-doküman paketi bataryadan muaf DEĞİLDİR. Birimler çıktının
+   dosya başına satırlarından (`· <dosya> → O:<ad>, …`) okunur; `bilinmeyen dosya … → TAM` satırı
+   alan dosya için yerel batarya gerekmez (haritada ona bağlı fixture yok; CI tam süiti koşar) —
+   fail-closed `⇒ KARAR: TAM` davranışı aynen durur, yalnız yerelde koşulacak birim üretmez.
+3. **Komut:** `run_battery <K> --kardes <kalan O: birimleri>`. `K` = turun düzelttiği bileşenin
+   fixture'ı (kayıtta/brifte adı geçen; yoksa listedeki ilk `O:` birimi). **Kardeş listesi
+   2. adımın çıktısından alınır** — elle eklenmez, elle çıkarılmaz. `O:` dışındaki birimler
+   (`V:` · `R:` · `G`) bataryaya girmez: onlar için `run_fixture_tests.py --degisen <aynı dosyalar>`
+   (20 birim kuralı: playbook B0).
+4. **Kipler — iki an, tek metin:** her Edit paketinde `K`'nın TÜM kipleri + kardeşlerin **YALNIZ
+   tabanı** (`--kardes-tam` YOK). **`--kardes-tam` ÖZ-KAPI adım 4'te, KOD DONDU'dan önce BİR KEZ
+   ve ZORUNLU** — o koşunun kardeş listesi turun TÜM değişen dosyalarından (2. adım) türetilir.
+   Yalnız-doküman turunda da bu tek `--kardes-tam` koşusu teslimden önce yapılır (öz-kapının
+   1-3. adımları o turda uygulanmaz). *(Neden iki an: #402'de kardeş kipleri KOD DONDU öncesi
+   koşulmadı → bir tur kaybı; Q413'te her pakette koşuldu → ~40 dk × 2. Kip bayatlığı yalnız kip
+   koşunca görünür; her pakette koşmak ise aynı ölçümü tekrarlar.)*
+5. **Maliyet tavanı YOK — kip koşusu CI'a bırakılmaz.** CI tam süitinin kip bölümü (BÖLÜM 4,
+   `kip_kosabilirligi`) koşucu başına **yalnız ilk kipi** koşar ve yalnız *çökmeden koştu mu*ya
+   bakar; mutasyonun **yakalanıp yakalanmadığını ölçmez** (`run_fixture_tests.py` BÖLÜM 4 yorumu:
+   "Korpus GÜCÜ run_battery'nin işidir"). Kip koşusunu CI'a bırakmak ⚠GEVŞETME olurdu. Kardeş
+   **tabanları** ise CI'ın da koştuğu ölçümdür: 20 birim kuralı (playbook B0) yalnız onlar için
+   geçerlidir. Duvar saati kaldıracı tavan değil **paralelliktir** (aşağıda).
+6. **Paralellik:** `run_battery` izin listesindeki (`PARALEL_OLCULDU`) koşucunun kiplerini paralel
+   koşar (varsayılan işçi = min(8, çekirdek)); taban, kardeş sırası, `--precommit` seri kalır.
+   Listeye üyelik ÖLÇÜMLE girer: aynı koşucu seri ve paralel (paralel ≥2 kez) koşulur, kip başına
+   etiket (`DUSTU`/`AYIRDI`/`KACTI`/…) **birebir aynı** çıkmalı; statik taramada kipler arası
+   paylaşılan sabit yol (repo `.tmp/` altında sabit ad, sabit port, gerçek repoda git yazma) yoksa.
+   Gerekçe: girişim bir mutasyonu düşürürse `DUSTU` = PASS ⇒ sahte-yeşil SESSİZDİR; bu yüzden
+   ret listesi değil izin listesi. Bilinen paylaşılan yol taşıyanlar (listeye ALINMAZ):
+   `fm_okuma_where_used` (repo `.tmp/fm_okuma_where_used_kum`) · `run_battery` (P5, repo
+   `.tmp/battery/statusline_token_esikleri-taban.txt`).
+   **Üyelik ölçümü (2026-12-05, Q413; 8 işçi; seri = değişiklik ÖNCESİ araç, paralel = yeni araç;
+   kıyas kip başına etiket + rc + skor):**
+
+   | koşucu | kip | seri | paralel-1 | paralel-2 | etiket+skor farkı | paralel ZAMAN-ASIMI |
+   |---|---|---|---|---|---|---|
+   | `checklist_check` | 75 | 1334,8 s | 478,5 s | 471,3 s | 0 | 0 |
+   | `ui5_library_kipi` | 21 | 103,3 s | 42,0 s | 41,4 s | 0 | 0 |
+   | `ui5_freestyle_sablon` | 16 | 49,9 s | 12,4 s | 19,5 s | 0 | 0 |
+   | `ui5_ortak_kutuphane_sablonu` | 10 | 14,4 s | 6,1 s | 8,4 s | 0 | 0 |
+   | `ui5_kutuphane` | 3 | 3,9 s | 1,8 s | 2,5 s | 0 | 0 |
+
+   ⚠ Sınırlar: seri koşunun ~8 dk'sı başka bir bataryayla eşzamanlıydı (seri süre biraz şişik;
+   kip başına ~17,8 s) · `ui5_ortak_kutuphane_sablonu --mutasyon-vrcm-yok` iki kipte de `KIP-RED`
+   (çapa `List.view.xml`'de 0 kez — taban 0dddb97'de de; kip KOŞMADIĞI için onun yalıtımı
+   ÖLÇÜLMEDİ) · etiketlerin tümü `DUSTU` ⇒ ölçüm "girişim etiket/skor DEĞİŞTİRMEDİ"yi gösterir;
+   `KACTI` üretecek bir kipin girişimle `DUSTU`ya dönüşmediğini ayrıca göstermez (aynı skor eşliği
+   bunu dolaylı destekler). Başka koşucu listeye girecekse aynı ölçüm tekrarlanır.
+7. **Maliyet ölçümü (E; 2026-12-05, bu makine, 8 çekirdek)** — 2026-08-29'un "7 birim / 30,1 s"
+   ölçümü bayattı. Q413 vakasının bataryası (`ui5_ortak_kutuphane_sablonu` + 4 kardeş
+   `--kardes-tam`; 5 taban + 125 kip) seri 1506,3 s (~25 dk; vaka anında ~40 dk raporlandı); kip
+   paralelliğiyle 540,8 / 543,1 s (~9 dk; tabanlar dahil, `--precommit` hariç). `run_battery`
+   koşucusunun kendi bataryası (seri, izin listesinde değil): 12 birim / 355,8 s (kip başına 25-32 s).
 - **Kip keşfi üç katmanlı** (`--help`e güvenmez): ① kaynaktaki kip-kümesi literali (ad-bağımsız;
   ⚠ **kıyas operandı beyan sayılmaz** — `set(k) == {"--mutasyon-x"}` başka koşucuyu TARİF eder)
   ② docstring-dışı string sabitleri (yorumlar AST'te yoktur ⇒ `--mutasyon-ZIRVA` örnekleri
@@ -119,14 +185,23 @@ görev-DIŞI üçüncü bağlam) aynen durur — batarya onları *koşan* araçt
 - **`exit 0` tek başına anlam taşımaz** — satır etiketleri AYRI: `DUSTU` (exit≠0) ·
   `AYIRDI` (exit 0 + skor tabandan farklı = kendi öz-testini koşan koşucu) · `KACTI` (exit 0 +
   AYNI skor) · `OLCULEMEDI` (skor okunamadı) · `KURULAMADI` (**exit 2 VEYA 3**) · `KIP-RED`
-  (`[DURDU]`/`[KULLANIM]`) · `COKTU` (Traceback). ⛔ *"Mutasyon exit≠0 vermeli"* kuralı **YANLIŞ
+  (`[DURDU]`/`[KULLANIM]`) · `COKTU` (Traceback) · `ZAMAN-ASIMI` (rc 124 + `[ZAMAN-ASIMI]` işareti;
+  Q413 2026-12-05 öncesi bu hâl `exit≠0` diye **DUSTU = PASS** sayılıyordu — asılı kalan mutasyon
+  "yakalandı" görünürdü). ⛔ *"Mutasyon exit≠0 vermeli"* kuralı **YANLIŞ
   olurdu**: canlı korpusta 33 kipin **15'i exit 0** döner (ölçüldü) ⇒ naif kural %45 sahte-FAIL üretirdi.
-- Ölçülen tek-komut maliyeti (2026-08-29, bu makine): `infra_write_guard` **8 birim / 26,6 s** ·
-  `run_battery` **7 birim / 30,1 s** · `b0_secim` **3 birim / 6,9 s**.
-- Korpus: `python tests/fixtures/run_battery/run.py` → **25/25**; 7 mutasyon, her biri TEK çapa
+- Ölçülen tek-komut maliyeti: güncel ölçüm B0-KADANS 7 (2026-12-05). *(Tarihçe 2026-08-29:
+  `infra_write_guard` 8 birim / 26,6 s · `run_battery` 7 birim / 30,1 s · `b0_secim` 3 birim / 6,9 s.)*
+- Korpus: `python tests/fixtures/run_battery/run.py` → **30/30**; 11 mutasyon, her biri TEK çapa
   keser: `--mutasyon-kacak-kor`→N2 · `--mutasyon-kurulum-kor`→N4b+N4c · `--mutasyon-red-kor`→N4 ·
   `--mutasyon-cokme-kor`→N5 · `--mutasyon-olcum-kor`→N8 · `--mutasyon-kesif-kor`→P2+P10 ·
-  `--mutasyon-uc-kor`→**N4c** (exit-3 kapsamı sökülür).
+  `--mutasyon-uc-kor`→**N4c** (exit-3 kapsamı sökülür) · Q413: `--mutasyon-zaman-kor`→N12 ·
+  `--mutasyon-sira-kor`→N14 · `--mutasyon-seri-kor`→N15 · `--mutasyon-paralel-kor`→N16.
+  Batarya (2026-12-05, son hâl) `run_battery run_battery --kardes core_index_kapsam id_tekilligi
+  olcum_yoklugu_sozlesmesi --kardes-tam --precommit` → 37/38 PASS + 1 ATLA (precommit: 33
+  izlenmeyen = worktree provizyonu `.claude/` + `core`), 474,3 s; her kip ilan ettiği
+  vektör(ler)i düşürür (ham: `.tmp/battery/run_battery-mutasyon-*.txt`). ⚠ N14 dersi: sonuçları
+  bitiş sırasıyla toplamak satır ADLARINI değiştirmez, ETİKETLERİ kaydırır — sıra değil kip→etiket
+  eşlemesi ölçülür. `run_battery` koşucusu izin listesinde DEĞİL (P5 paylaşılan yol) ⇒ kipleri seri.
 - ⭐ **exit 3 = KURULAMADI (2026-08-29, kayıt Q210 — aracın KENDİ sahte-yeşili):** araç
   başlangıçta yalnız exit 2'yi "kurulamadı" sayıyordu; oysa DÖRT koşucu çapası tutmayınca
   `sys.exit(3)` döner (`fm_imza_doc_sync` · `infra_write_guard` · `std_tablo_include_kapsami` ·

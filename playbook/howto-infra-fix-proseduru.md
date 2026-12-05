@@ -115,7 +115,7 @@ infra-expert bunu bir seansta 2× koşuyordu; CI de, lider de aynı süiteyi TAM
 
 | Kim | Ne zaman | Komut |
 |---|---|---|
-| **infra-expert** | ARA adımlar (fix'i şekillendirirken) | `python tests/run_battery.py <fixture> [--kardes …]` (taban + TÜM mutasyon kipleri tek komut) · geniş dokunuşta `python tests/run_fixture_tests.py --degisen <değişen-dosyalar>` |
+| **infra-expert** | ARA adımlar (fix'i şekillendirirken) | `python tests/run_battery.py <fixture> [--kardes …]` (taban + TÜM mutasyon kipleri tek komut) · geniş dokunuşta `python tests/run_fixture_tests.py --degisen <değişen-dosyalar>` · hangi birim / hangi kip / ne zaman: `governance/infra-test-recipes.md` **B0-KADANS** (kardeş listesi `--degisen --listele`'den, `--kardes-tam` yalnız ÖZ-KAPI 4'te bir kez) |
 | **infra-expert** | teslimden önce, kendi worktree'sinde | reçete B0'ın geri kalanı (`run_all_validators` · `compileall` · `core_precommit --all`) |
 | **LİDER** | ajanın **"KOD DONDU"** mesajında (md5 listesi gelir gelmez) | worktree'de commit + push + **draft PR** aç · bu andan sonra ajana kapsam EKLENMEZ (yalnız bloklayan / aynı satır düzeltmesi; `claude/templates/spawn-brief.md` §8 lider notu) → CI ajanın doküman/rapor turuyla PARALEL koşar (2026-08-29 ölçümü: son süit → rapor sonu 4–28 dk, CI 2 dk). Kırmızıysa aynı turda düzelttir; yeni tur açma. ⚠ **B11 (ölçüldü 2026-08-29, #185):** ön-commit kapısı `INFRA-CHANGELOG-YOK` changelog satırını **AYNI commit'te** ister ⇒ KOD DONDU paketi `governance/infra-changelog.md` satırını (gerçek ölçümlü, placeholder'sız) da **içerir**. Ajanın `SendMessage`'ı olmayabilir (araç yüzeyi tura özgü) — lider stage'li seti görünce KOD DONDU'yu **kendisi** tetikler |
 | **LİDER (DoD)** | merge öncesi | **CI `gates` = SUCCESS** kanıtı (required check; ruleset). Liderin yerel tam süiti **CI'ın ikizi değildir** (sığ klon / POSIX yalnız CI'da görünür) — CI yeşilse yerel tekrar gerekmez; kırmızıysa yerel koşum teşhis içindir |
@@ -159,10 +159,10 @@ ajan CANLI çekirdeğe asla yazmaz (junction-anında-yayılım riski fiziksel ol
   satırı taşır (lider kabul kriteri). Envanter fix'e çevrilmez — yalnız kuyruktaki kalem düzeltilir, kalanı Q adayı.
 - **F3 Üç-bağlam testi:** bilinen-bozuk→FAIL + bilinen-temiz→PASS + **görev-DIŞI üçüncü vaka** —
   fixture'lar `tests/fixtures/`e KALICI eklenir (G1 korpusu).
-  › **Kadans:** her Edit paketinden sonra `python tests/run_battery.py <fixture> [--kardes …]`
+  › **Kadans:** her Edit paketi BİTİNCE `python tests/run_battery.py <fixture> [--kardes …]`
   (taban + tüm mutasyon kipleri TEK komutta), **tam süit yerelde koşulmaz — CI koşar** (B0 tablosu). Batarya
-  bir ARAÇTIR, kapı değil: F3'ün üç bağlam şartını **azaltmaz**, onları koşar
-  (reçete: `governance/infra-test-recipes.md` §B0-BATARYA).
+  bir ARAÇTIR, kapı değil: F3'ün üç bağlam şartını **azaltmaz**, onları koşar. Birim/kip/an kuralı
+  tek yerde: `governance/infra-test-recipes.md` **B0-KADANS**.
 - **F4 Gevşetme-cetveli:** kapsam/eşik DARALIYORSA raporda **⚠GEVŞETME bayrağı** zorunlu +
   FP-kanıtı; bu sınıf yalnız KULLANICI onayıyla merge edilir + `removed-controls.md` kaydı.
 - **F5 Yayılım-notu:** çift-katman etkisi (template/overlay/senkron) + DoD maddeleri.
