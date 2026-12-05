@@ -327,11 +327,13 @@ _kum = Path(tempfile.mkdtemp(prefix="b0_secim_k1_"))
     'import sys\n_GECERLI_KIP = {"--mutasyon-n"}\nprint("0/1 OK" if len(sys.argv) > 1 else "1/1 OK")\n'
     'sys.exit(1 if len(sys.argv) > 1 else 0)\n', encoding="utf-8")
 _eski = (R.FIXTURES, R.KIP_ZAMAN_ASIMI)
-R.FIXTURES, R.KIP_ZAMAN_ASIMI = _kum, 3
+R.FIXTURES, R.KIP_ZAMAN_ASIMI = _kum, 10   # asılı kip 30 sn uyur; 10 sn eşik yükte hızlı kipe pay bırakır (Ö-2)
 try:
     k_gecen, k_toplam, k_hata = R.kip_kosabilirligi()
 finally:
     R.FIXTURES, R.KIP_ZAMAN_ASIMI = _eski
+    import shutil                                                  # noqa: E402
+    shutil.rmtree(_kum, ignore_errors=True)   # K1 kumu TEMP'te birikmesin (bug-gate Ö-1)
 kontrol("K1 kip zaman aşımı → koşabildi SAYILMAZ (ZAMAN-ASIMI hata satırı; hızlı kip geçer)",
         (k_gecen, k_toplam) == (1, 2) and any("asili" in h and "ZAMAN-ASIMI" in h for h in k_hata),
         f"gecen={k_gecen} toplam={k_toplam} hata={k_hata}")

@@ -89,7 +89,7 @@ python tests/run_fixture_tests.py                                            # T
   · `--mutasyon-tam-birimsiz` (TAM satırı açık birimleri basmaz) → **20/21**; düşen: F3b.
   · `--mutasyon-kip-zaman` (`kip_kosabilirligi` ZAMAN-ASIMI'yı "koşabildi" sayar; kaynak metninden
     mutant modül, çapa tutmazsa exit 3) → **20/21**; düşen: K1.
-  **FP çapaları her iki mutasyonda da AYAKTA** (P1-P5 · N6 açık-boş bildirim · F1 argümansız
+  **FP çapaları dört mutasyonda da AYAKTA** (P1-P5 · N6 açık-boş bildirim · F1 argümansız
   davranış · F2 sahte-alarm yok · F4/F4b doküman dalı) ⇒ seçim aşırı-sıkılaşmadı. *(Mutasyon `git show <sha>` ile DEĞİL,
   fixture içi enjeksiyonla yapılır: kod taban SHA'da hiç yoktu — hedef geçmiş bir commit değil,
   reddedilen tasarım kararı.)*
@@ -193,7 +193,7 @@ koşudan önce yapmayı planladığın düzenlemelerin tamamı) ve KOD DONDU'dan
    ölçümü bayattı. Q413 vakasının bataryası (`ui5_ortak_kutuphane_sablonu` + 4 kardeş
    `--kardes-tam`; 5 taban + 125 kip) seri 1506,3 s (~25 dk; vaka anında ~40 dk raporlandı); kip
    paralelliğiyle 540,8 / 543,1 s (~9 dk; tabanlar dahil, `--precommit` hariç). İki koşucu listeden
-   çıkınca (madde 6) beklenen ≈ 610 s (~10 dk; hesap 540,8 − 48,1 + 117,7 — ayrıca ÖLÇÜLMEDİ). `run_battery`
+   çıkınca (madde 6) beklenen ≈ 610 s (~10 dk; hesap 540,8 − 48,1 + 117,7, UI5_CLI'sız seri sürelerle — UI5_CLI ile `ui5_library_kipi` seri 196,0 s; ayrıca ÖLÇÜLMEDİ). `run_battery`
    koşucusunun kendi bataryası (seri, izin listesinde değil): 12 birim / 355,8 s (kip başına 25-32 s).
 - **Kip keşfi üç katmanlı** (`--help`e güvenmez): ① kaynaktaki kip-kümesi literali (ad-bağımsız;
   ⚠ **kıyas operandı beyan sayılmaz** — `set(k) == {"--mutasyon-x"}` başka koşucuyu TARİF eder)
