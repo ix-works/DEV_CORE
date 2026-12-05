@@ -10,9 +10,10 @@ sap.ui.define([
   "com/example/sd/reuse/util/ExcelAktar",
   "sap/ui/model/Filter",
   "sap/ui/model/FilterOperator",
+  "sap/ui/core/format/DateFormat",
   "sap/m/MessageBox"
 ], function (BaseController, Config, SurumParca, TablePersonalizer, ToplamYoneticisi, ToplamMenusu, ExcelAktar,
-             Filter, FilterOperator, MessageBox) {
+             Filter, FilterOperator, DateFormat, MessageBox) {
   "use strict";
 
   // VH koşul operatörü → FilterOperator (dahil / hariç). Yazılı ve VH token'ı aynı tablodan geçer.
@@ -228,6 +229,8 @@ sap.ui.define([
     },
 
     // Excel "Uygulanan Filtre" sayfası: seçim ekranında DOLU alanlar [{ etiket, deger }] (listeyi süzen küme ile aynı kaynak).
+    // Tarih aralığı da yazılır — _buildFilters ile AYNI koşul (iki sınır dolu) ve AYNI değer (utcGun → UTC gece yarısı, UTC
+    // biçimlenir: gönderilen süzgecin günü). Etiket seçim ekranındaki alanınki (fld.date); biçim Filter.view displayFormat'ı.
     _secimFiltreleri: function () {
       var f = this.getModel("ui").getProperty("/filter") || {};
       var aOut = [];
@@ -236,6 +239,11 @@ sap.ui.define([
         var aT = ((f.ranges || {})[c.prop] || []).map(function (oR) { return oR.text; }).filter(Boolean);
         if (aT.length) { aOut.push({ etiket: this.i18n(c.lbl), deger: aT.join(", ") }); }
       }, this);
+      var dFrom = this.utcGun(f.dateFrom), dTo = this.utcGun(f.dateTo);
+      if (dFrom && dTo) {
+        var oFmt = DateFormat.getDateInstance({ pattern: "dd.MM.yyyy", UTC: true });
+        aOut.push({ etiket: this.i18n("fld.date"), deger: oFmt.format(dFrom) + " - " + oFmt.format(dTo) });
+      }
       return aOut;
     }
   });

@@ -52,6 +52,11 @@ SENTETİK bir projeye kopyalar (`<kum>/SOURCE_CODES/SD/ZSD001_CLC/ui/sablon_<v>/
                         (`if (KOSUL_YAZIMI.test(s)) { return hata("kosulYazimi"); }` + KOSUL_YAZIMI deseni birebir)
                    V10c TablePersonalizer `attachColumnMenuOpen(` + `SurumParca.filtreMenusuneEkle(` + `KolonFiltrePenceresi.ac(`
                    SINIR: davranışı (öğenin menüde görünmesi, pencerenin $filter'ı) ÖLÇMEZ — o, README §0 tarayıcı sondasıdır
+  V11 ⭐ SAYI HÜCRESİ view'lardaki her odata `Decimal` tipli bağlama `constraints: { scale: 'variable' }` taşır
+                   (sözdizimsel). Kısıtsız Decimal 1.71.81 ve 1.84.59'da kesri ATAR ("12.50" → "12", "0.005" → "0");
+                   kısıtla 1.96.49 · 1.108.55 · 1.114.13 · 1.120.50 ile aynı gösterir (CDN tarayıcı ölçümü 2026-12-05,
+                   README §0). Bağlama sayısı > 0 (sıfır kapsam PASS değil). SINIR: tutarın para birimi hanesini ölçmez
+                   (örnek varlıkta para birimi alanı yok — o, `app/` + ui5_ortak_kutuphane_sablonu A10'dur)
   N1-N3 ⭐ POZ.KONTROL validator'lar KOPYAYI gerçekten tarıyor: kopyaya bilinen kusur sokulunca
                    ilgili validator exit≠0 (N1 caseSensitive:false · N2 liste view sap.m.Table ·
                    N3 V2 nav "/_X")
@@ -73,6 +78,7 @@ SENTETİK bir projeye kopyalar (`<kum>/SOURCE_CODES/SD/ZSD001_CLC/ui/sablon_<v>/
   --mutasyon-sayi-ham        kopya ColumnFilterParser sayı dalı düğüm değeri sSayi → ham sMetin → V9c
   --mutasyon-kutu-joker      kopya ColumnFilterParser kutuDugumu koşul-yazımı reddi silinir → V10b
   --mutasyon-menu-ortakta    kopya TablePersonalizer _addFilterMenuItem'a doğrudan dokunur → V2
+  --mutasyon-decimal-kisitsiz kopya List.view tutar hücresinden `scale: 'variable'` kısıtı silinir → V11
 
 TAMAMEN CEVRIMDISI. SAP'ye / CDN'e istek YOK. Sürüm API kanıtı (CDN ölçümü) şablon README §4'tedir;
 bu koşucu onu yeniden ölçmez, yalnız ortak gövdenin o yüzeye SIZMADIĞINI zorlar.
@@ -102,7 +108,7 @@ GECERLI_KIP = {"--mutasyon-yasak-api", "--mutasyon-parca-eksik", "--mutasyon-hed
                "--mutasyon-index-ortakta", "--mutasyon-index-bicim", "--mutasyon-i18n-nesne",
                "--mutasyon-rowsupdated", "--mutasyon-sortorder-none", "--mutasyon-spreadsheet-binding",
                "--mutasyon-tarih-gevsek", "--mutasyon-sayi-ham", "--mutasyon-kutu-joker",
-               "--mutasyon-menu-ortakta"}
+               "--mutasyon-menu-ortakta", "--mutasyon-decimal-kisitsiz"}
 for _a in sys.argv[1:]:
     if _a not in GECERLI_KIP:
         print(f"[DURDU] bilinmeyen kip: {_a!r} — gecerli: {sorted(GECERLI_KIP)}")
@@ -290,6 +296,17 @@ def agac_denetle(app: Path, surum: str, parca: set[str]) -> None:
                 sizinti.append(f"{p.relative_to(app).as_posix()}:{d}")
     kontrol(f"V2 {etiket} ortak gövdede ({n_ortak} dosya) sürüme bağlı desen YOK", not sizinti and n_ortak > 0,
             ", ".join(sizinti[:6]))
+
+    # V11 sayı hücresi: odata Decimal bağlaması scale:'variable' taşır (1.71/1.84 kısıtsızda kesri atar — ölçüm docstring'de)
+    n_dec, kisitsiz = 0, []
+    for p in sorted((w / "view").glob("*.xml")):
+        for b in re.findall(r'="(\{[^"]*\})"', yorumsuz(p)):
+            if re.search(r"type:\s*'(?:Decimal|sap\.ui\.model\.odata\.type\.Decimal)'", b):
+                n_dec += 1
+                if not re.search(r"constraints:\s*\{[^{}]*scale:\s*'variable'", b):
+                    kisitsiz.append(f"{p.name}:{b[:60]}")
+    kontrol(f"V11 {etiket} odata Decimal hücre bağlaması ({n_dec}) scale:'variable' taşır", n_dec > 0 and not kisitsiz,
+            f"kısıtsız: {kisitsiz[:4]}")
 
     # V6 bootstrap: index.html parçadan gelir, öznitelik biçimi sürüme uyar
     kontrol(f"V6a {etiket} index.html sürüm parçasından gelir", "webapp/index.html" in parca
@@ -484,6 +501,13 @@ with tempfile.TemporaryDirectory(prefix="ui5sablon_") as _t:
         if "--mutasyon-rowsupdated" in KIP:
             p = w / "view" / "List.view.xml"
             yaz(p, oku(p).replace('threshold="200"', 'threshold="200"\n                   rowsUpdated=".onRefresh"', 1))
+        if "--mutasyon-decimal-kisitsiz" in KIP:
+            p = w / "view" / "List.view.xml"
+            s = oku(p)
+            capa = ", constraints: { scale: 'variable' }"
+            if s.count(capa) != 1:
+                dur(f"decimal-kisitsiz: çapa List.view içinde {s.count(capa)} kez")
+            yaz(p, s.replace(capa, ""))
         if "--mutasyon-sortorder-none" in KIP:
             p = w / "controller" / "List.controller.js"
             yaz(p, oku(p).replace("!SurumParca.siraliMi(oCol)", 'oCol.getSortOrder() === "None"', 1))

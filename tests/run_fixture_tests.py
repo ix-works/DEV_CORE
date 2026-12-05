@@ -191,6 +191,17 @@ OZEL_TESTLER = [
     ("ix_doctor_repo_mode",
      "Q336 (Issue #275) ⚠GEVSETME siniri: repo_mode local|none'da K3 ruleset+CI SKIP; "
      "anahtar yok/full/taninmayan deger BUGUNKU ile BAYT-ES; 3c sizinti LITE'ta da kosar"),
+    # Yeni-proje akisi paket-1 (#320, 2026-10-03) koşuculari 2026-12-05'e dek KAYITSIZDI (K7 turu
+    # envanteri: 205 run.py / 202 kayit) ⇒ CI tabani hic kosmuyordu, bolum 4 yalniz ilk kipi.
+    ("bootstrap_modul_klasoru",
+     "F1: modul klasoru yoksa GECERLI_MODULLER'de yaratilir, liste disi ad RED, VAR olan klasor "
+     "listeden bagimsiz kabul; kaynak koku yoksa hicbir sey yaratilmaz (gercek main(), kum agac)"),
+    ("guard_check_adlari",
+     "F2: ruleset required_status_checks adlari `<cagiran> / <job>` bicimi workflow'lardan TURETILIR; "
+     "PROJECT_BOOTSTRAP STEP 6 esligi; okunamayan/yorumlu job satiri None (sessiz yanlis ad yok)"),
+    ("ix_doctor_memory_git",
+     "F4: K7a2 memory git+remote GOZLEMI (WARN, FAIL yok — ADR 0019); CLAUDE_CONFIG_DIR kuma "
+     "yonlenir, gercek ~/.claude okunmaz"),
     ("ix_doctor_ps_politika",
      "Q339 (Issue #278): K1 1e PowerShell yurutme politikasi KAYIT DEFTERINDEN (alt surec YOK — "
      "surec kapsamli Bypass yanlis PASS verir) × npm .ps1 shim'i → WARN; okunamazsa OLCULEMEDI"),
@@ -899,6 +910,11 @@ OZEL_TESTLER = [
      "build-lib · kutuphane util kopyasi YOK · bagimliliklar cozulur · SurumParca 1.120 parcasiyla bayt-es · Toplam'li grid "
      "visibleRowCountMode=Auto (rowMode yok) + rowsGuncellendi · i18n; jenerik kimlik izi taramasi; 3 UI validator "
      "gercek giris + N>0; gercek ui5 build library+app UI5_CLI varsa (yoksa ATLA); 10 mutasyon (A7 uc tek-degiskenli kip)"),
+    # 2026-12-05 K7: yeni paket sablonu goreli linkleri bootstrap ciktisinda cozulur (bir seviye kisaydi).
+    ("yeni_paket_sablon_linkleri",
+     "gercek bootstrap_package alt sureci kum projede: uretilen her .md'nin goreli linki proje icinde var olan "
+     "dosyaya cozulur (<proje>/core/ -> cekirdek koku), paket disi link >= 5; ucuncu baglam ERP/MM/YSD001_CLC; "
+     "package-registry PROJE hedefi; 3 mutasyon"),
     # 2026-11-28: UI5 reuse library kaynağını tanıyan TEK tanım + onu kullanan iki validator.
     ("ui5_kutuphane",
      "utils/ui5_kutuphane: aday kokler yalniz src alti · .library tam ad · src disi .library kok degil · en yakin kok; "
@@ -1183,7 +1199,7 @@ HARITA: list[tuple[str, tuple[str, ...], str]] = [
     # yanitliyordu (ve iki tur ust uste kacirildi: C-HOOK-01 FAIL'i + dar sir kilidi).
     ("scripts/init_project.py", ("O:init_project_iskelet", "O:gitignore_tam_satir",
                                  "O:precommit_kopya_surum_esligi", "O:mcp_import_denetimi",
-                                 "O:team_setup_gitignore_blok"),
+                                 "O:team_setup_gitignore_blok", "O:guard_check_adlari"),
      "uretilen iskeletin KAPIDAN gecmesi (C-HOOK-01 kuyruk tohumu) + `.gitignore` sablonunun "
      "sir kilidi/FP dengesi burada yasar; kanonik kilit satirlarinin TAM-SATIR okunmasi "
      "komsu korpusta (gitignore_tam_satir KANONIK bloguyla ayni sablonu tarif eder). "
@@ -1225,7 +1241,8 @@ HARITA: list[tuple[str, tuple[str, ...], str]] = [
      "FP tuzakları (düz cast · `case` yüklemi · birim alanı) korpusla ölçüldü; kapsam daraltması burada yaşar"),
     ("scripts/ix_doctor.py", ("O:ix_doctor_kablolama", "O:d7_drift_imzasi", "O:core_fiziksel_kopya",
                               "O:mcp_import_denetimi", "O:ix_doctor_repo_mode",
-                              "O:ix_doctor_ps_politika", "O:ix_doctor_surum_yorumlayici"),
+                              "O:ix_doctor_ps_politika", "O:ix_doctor_surum_yorumlayici",
+                              "O:ix_doctor_memory_git"),
      "korunan tool kümesi pre_tool_guard AST'inden TÜRETİLİR (elle kopya bayatladı: 6 vs 16) "
      "+ türetme kırılırsa PASS DEĞİL 'ÖLÇÜLEMEDİ'; D7 kolunun ölçütü ise `session_start` ile "
      "ORTAK tanımdan gelir (Q212 — kopya-tanım ayrışması bu korpusta çapalı); K5 import satırı "
@@ -1269,6 +1286,14 @@ HARITA: list[tuple[str, tuple[str, ...], str]] = [
      "naming kapısının kanonik kaynağı bu şablonun naming tablosudur"),
     ("scripts/bootstrap_package.py", ("O:rules_naming_standard",),
      "naming kapısı `pkg_noz_turet`/`substitute`'u buradan import eder"),
+    # AYRI satırlar (2026-12-05 K7): şablon çıktısının göreli linkleri — bootstrap'ın yazdığı derinliğe göre çözülür.
+    # `templates/new-package/**` joker satırı BİLEREK YOK: şablonu bootstrap/init_project üzerinden dolaylı okuyan
+    # koşucular çok (≥15) ⇒ diğer şablon dosyaları bilinmeyen dosya olarak TAM süite düşer (fail-closed, K7 bug-gate F1).
+    # Yalnız zaten daraltılmış `.rules.md.tmpl`'e link + bootstrap koşucuları eklenir.
+    ("templates/new-package/.rules.md.tmpl", ("O:yeni_paket_sablon_linkleri", "O:bootstrap_modul_klasoru"),
+     "bu şablon dosyası daraltılmış (naming satırları); link + bootstrap kopyası da ölçülür"),
+    ("scripts/bootstrap_package.py", ("O:yeni_paket_sablon_linkleri", "O:bootstrap_modul_klasoru"),
+     "çıktı derinliği `<source_root>/<MODÜL>/<PAKET>/` linklerin ölçüsüdür"),
     ("scripts/doc_equivalence_check.py", ("O:fs_docstd",),
      "DOC-FS-07 denklik ölçümü: kayıplı/kayıpsız çift + TR harf katlaması FP çapası"),
 
@@ -1734,11 +1759,11 @@ HARITA: list[tuple[str, tuple[str, ...], str]] = [
      "GİRDİSİDİR: alan adı ya da politika metni değişirse eksen SESSİZCE boşalır"),
 
     # ── CI / şablon tetikleri ───────────────────────────────────────────────
-    ("claude/workflows/*.yml", ("O:workflow_tetik_dupe",), "şablon tetik sözleşmesi"),
+    ("claude/workflows/*.yml", ("O:workflow_tetik_dupe", "O:guard_check_adlari"), "şablon tetik sözleşmesi"),
     # ⚠ İKİ KORPUS, İKİ AYRI EKSEN: `workflow_tetik_dupe` `on:` bloğunu (TETİK) okur,
     # `guard_f1_taban_failclosed` `behavior-surface` job'ının `run:` GÖVDESİNİ koşar.
     # Biri diğerini kapsamaz; bu dosyaya dokunan tur İKİSİNİ DE koşar (Q199②, 2026-09-02).
-    (".github/workflows/*.yml", ("O:workflow_tetik_dupe", "O:guard_f1_taban_failclosed"),
+    (".github/workflows/*.yml", ("O:workflow_tetik_dupe", "O:guard_f1_taban_failclosed", "O:guard_check_adlari"),
      "core-ci + reusable tetikleri + F1 davranış-yüzeyi ölçümü"),
     ("claude/kesin-yasaklar.canonical.md", ("G", "O:worktree_blocklist"),
      "core kimliğinin İŞARET DOSYASI (AV-21): guard bu dosyadan core'u tanır"),

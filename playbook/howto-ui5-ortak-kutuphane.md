@@ -84,6 +84,11 @@ kütüphane ns'i (§1'de okunan GERÇEK kimlik) · `<KUTUPHANE_BSP_KUCUK>` · `<
   `istemci: true` — JSON modunda toplanır, panel modunda sorgulanmaz, panel altında not görünür.
 - **Ara toplam kırılımına uygun olmayan kolon** (hücresi metin taşımayan, ör. ikon/grafik): `araToplamYok: true`.
 - **Tam sayı kolonu:** `int: true` (kolon filtresi kesirli değeri reddeder).
+- **Hücre biçimi:** tutar hücresi para birimine bağlanır — `parts: [{ path: '<tutar>' }, { path: '<para birimi>' }]` +
+  `type: 'Currency'` (view `core:require` `Currency: 'sap/ui/model/type/Currency'`) + `formatOptions: { showMeasure: false }`
+  (para birimi kendi kolonunda). Kısıtsız `Decimal` tutarda sondaki sıfırı düşürür (`"12.50"` → `12,5`; JPY gibi
+  ondalıksız para biriminde Currency `1.250` verir — UI5 1.120.50'de ölçüldü, 2026-12-05). Miktar hücresi kısıtsız
+  `type: 'Decimal'` kalır (`"14.000"` → `14`, FE-35). Σ satırı para birimini de taşır ⇒ aynı hane.
 - **Toplam yok kararı** (tutar/miktar kolonu yok ya da FS gerekçesi): `TOPLANAN`'ı boşalt, view'dan Toplam düğmesini,
   controller'dan `ToplamYoneticisi`/`ToplamMenusu`'nu kaldır; `rows` bağlamasını view'a geri yaz. Varyant + kolon
   filtresi + Excel kütüphaneden kalır. **Satır modu da değişir** — grid artık toplamsızdır ve std/03 §2.6
@@ -100,7 +105,9 @@ kütüphane ns'i (§1'de okunan GERÇEK kimlik) · `<KUTUPHANE_BSP_KUCUK>` · `<
 manifest `sap.ui5.dependencies.libs["<kütüphane>"] = {}` (**`lazy` verme**: kütüphane yüklenmeden ekran açılmamalı)
 + `ortak` ResourceModel · index.html resource-root · `ui5.yaml` servestatic + `package.json` `build-lib` · yaşam
 döngüsü (`onInit` kurulum sırası, rota girişinde `baslat()`, başka rotada `durdur()`, `onExit` destroy) ·
-`rowsUpdated=".onUpdateFinished"` → `rowsGuncellendi()` · Σ satırında gezinme yok (`_rt`). Ayrıntı: şablon README §8.
+`rowsUpdated=".onUpdateFinished"` → `rowsGuncellendi()` · Σ satırında gezinme yok (`_rt`) · Excel "Uygulanan Filtre"
+sayfası `List.controller` `_secimFiltreleri`'nden gelir: seçim alanlarının token'ları + tarih aralığı (iki sınır doluysa,
+`_buildFilters` ile aynı gün; seçim ekranına alan eklersen buraya da ekle). Ayrıntı: şablon README §8.
 
 ## 4. Uygulamaya özel farklar — seçenek ve kanca, KOPYA DEĞİL
 
