@@ -4,7 +4,8 @@
   xmlns="sap.m"
   xmlns:core="sap.ui.core"
   xmlns:table="sap.ui.table"
-  core:require="{ Decimal: 'sap/ui/model/odata/type/Decimal', DateTime: 'sap/ui/model/odata/type/DateTime' }">
+  core:require="{ Decimal: 'sap/ui/model/odata/type/Decimal', Currency: 'sap/ui/model/type/Currency',
+                  DateTime: 'sap/ui/model/odata/type/DateTime' }">
   <Page id="listPage" title="{i18n>list.title}" showNavButton="true" navButtonPress=".onNavBack">
     <content>
       <!-- Liste = GRID sap.ui.table.Table (std/03 §10.0, ADR 0008; check_list_view_grid).
@@ -75,11 +76,17 @@
                     text="{ path: 'DocumentDate', type: 'DateTime', constraints: { displayFormat: 'Date' } }"/>
             </table:template>
           </table:Column>
-          <!-- Toplanan kolonlar (List.controller TOPLANAN): tutar → para birimi, miktar → ölçü birimi, adet → birimsiz ("-") -->
+          <!-- Toplanan kolonlar (List.controller TOPLANAN): tutar → para birimi, miktar → ölçü birimi, adet → birimsiz ("-")
+               TUTAR hücresi para biriminin ondalık hanesiyle: std/03'ün tutar tipi (sap.ui.model.type.Currency, showMeasure:false;
+               para birimi kendi kolonunda). Text'in unit özniteliği olmadığından para birimi ikinci parça olarak verilir. Kısıtsız
+               Decimal tutarda sondaki sıfırı düşürür ("12.50" → "12,5", UI5 1.120.50'de ölçüldü). Σ satırı para birimini de taşır
+               (kütüphane util/Toplam) ⇒ aynı hane. MİKTAR kısıtsız Decimal kalır: sondaki sıfırın düşmesi ("14.000" → "14")
+               istenen davranıştır (FE-35). -->
           <table:Column id="cNetAmount" width="9rem" hAlign="End" sortProperty="NetAmount" filterProperty="NetAmount">
             <Label text="{i18n>fld.netAmount}"/>
             <table:template>
-              <Text wrapping="false" text="{ path: 'NetAmount', type: 'Decimal' }"/>
+              <Text wrapping="false"
+                    text="{ parts: [{ path: 'NetAmount' }, { path: 'Currency' }], type: 'Currency', formatOptions: { showMeasure: false } }"/>
             </table:template>
           </table:Column>
           <table:Column id="cCurrency" width="5rem" sortProperty="Currency" filterProperty="Currency">

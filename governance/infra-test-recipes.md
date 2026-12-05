@@ -186,7 +186,7 @@ koşudan önce yapmayı planladığın düzenlemelerin tamamı) ve KOD DONDU'dan
    ⚠ Sınırlar: seri koşunun ~8 dk'sı başka bir bataryayla eşzamanlıydı (seri süre biraz şişik;
    kip başına ~17,8 s) · `ui5_ortak_kutuphane_sablonu --mutasyon-vrcm-yok` iki kipte de `KIP-RED`
    (çapa `List.view.xml`'de 0 kez — taban 0dddb97'de de; kip KOŞMADIĞI için onun yalıtımı
-   ÖLÇÜLMEDİ) · etiketlerin tümü `DUSTU` ⇒ ölçüm "girişim etiket/skor DEĞİŞTİRMEDİ"yi gösterir;
+   ÖLÇÜLMEDİ; kök satır sonu, B122'de düzeltildi) · etiketlerin tümü `DUSTU` ⇒ ölçüm "girişim etiket/skor DEĞİŞTİRMEDİ"yi gösterir;
    `KACTI` üretecek bir kipin girişimle `DUSTU`ya dönüşmediğini ayrıca göstermez (aynı skor eşliği
    bunu dolaylı destekler). Başka koşucu listeye girecekse aynı ölçüm tekrarlanır.
 7. **Maliyet ölçümü (E; 2026-12-05, bu makine, 8 çekirdek)** — 2026-08-29'un "7 birim / 30,1 s"
@@ -3130,7 +3130,7 @@ python tests/run_battery.py ix_doctor_repo_mode --kardes ix_doctor_memory_git bo
 - **K7a2 yalıtımı:** `CLAUDE_CONFIG_DIR=<kum>` → `utils.claude_paths.auto_memory_dizini` kuma yönelir; fixture yolun kumda olduğunu doğrulamadan koşmaz (exit 2). Gerçek `~/.claude` okunmaz/yazılmaz. 7b `deploy_ui --help` sahte rc 0.
 - **G3 doküman ↔ kod eşliği:** `PROJECT_BOOTSTRAP.md`'deki `required_status_checks = [...]` satırı türetilen listeyle AYNI olmalı. Job eklenirse/yeniden adlandırılırsa önce workflow, sonra bu satır; G1'in `BEKLENEN`'i canlı ruleset ölçümüdür — değişince canlı ruleset'i de (salt-okur `gh api repos/<ORG>/<REPO>/rulesets/<id>`) yeniden ölç.
 - **3. bağlam (elle, gerçek CLI):** kısa `%TEMP%` yolu şart — uzun kum yolunda slug + memory yolu MAX_PATH'i aşar, `seed_memory` `FileNotFoundError` verir ve `git remote` rc 128 olur (K7a2 bunu `ÖLÇÜLEMEDİ` WARN'ı olarak gösterir; kusur değil ortam). Adımlar: `init_project <T>/LOC --repo-mode local` + `git init` → `bootstrap_package ZSD001_CLC --module SD` (`[ OK ] Modül klasörü yaratıldı`) → `seed_memory --target <CLAUDE_CONFIG_DIR>/projects/<slug>/memory` → `ix_doctor --layer 7` üç durumda. ⛔ `--layer 2`'yi gerçek CLI'den koşma: core reposunda `git fetch` yapar.
-- **HARİTA:** `bootstrap_package.py` ve `init_project.py`'nin `--degisen` seçimi bu turun yeni fixture'larını İÇERMEZ (b0_secim pinli sayıları yüzünden HARİTA'ya satır eklenmedi); bu dosyalara dokunan PR kardeşleri elle verir.
+- **HARİTA:** ~~seçim bu turun fixture'larını İÇERMEZ~~ — **2026-12-05 (B122) kapandı:** `bootstrap_modul_klasoru` · `guard_check_adlari` · `ix_doctor_memory_git` o güne dek `OZEL_TESTLER`'de de YOKTU (CI tabanlarını hiç koşmadı; bölüm 4 yalnız ilk kiplerini koşturdu). Üçü kaydedildi ve HARİTA'da `bootstrap_package.py` · `init_project.py` + `claude/workflows/*.yml` + `.github/workflows/*.yml` · `ix_doctor.py` satırlarına bağlandı. b0_secim'in pinli sayısı yalnız `sap_adt_lib.py` seçimidir (P3), bu satırları etkilemez.
 - **Bug-gate #320 ekleri:** `bootstrap_modul_klasoru` **8/8** — M7 (kaynak kökü yok → rc 1, hiçbir şey yaratılmaz) + M7b (mesaj kökü söyler); `--mutasyon-kok-yarat` {M7, M7b}; taban `a025226` → **6/8**, `fadf091` → **4/8** (M7 orada GEÇER: eski kod kök yokken de exit 1'di). `guard_check_adlari` **10/10** — G8/G9 geçerli YAML'da kısmi sapma (satır sonu yorumu) → None/ÖLÇÜLEMEDİ, G10 KONTROL (yorumsuz tırnaklı ad türetilir; fail-closed aşırı değil); `--mutasyon-job-sapma-sessiz` {G8} · `--mutasyon-deger-sapma-sessiz` {G9}; taban `a025226` → **8/10**. ⛔ M7'yi gerçek CLI'de de ölç: boş dizini `cwd` ver, `CLAUDE_PROJECT_DIR`'i ortamdan SİL — göreli `--source-root` cwd'ye çözülür (a025226 burada `SOURCE_CODES/SD/ZSD001_CLC` açıyordu). Kum silme chmod'lu `_sil` ile; koşum öncesi/sonrası `%TEMP%/boot_modul_*` sayısı eşit olmalı.
 
 ## B70 — Yeni-proje akışı paket 2: `team_setup` şablon sapması (F12a) · `--tazele-precommit` (F12b) · CORE-INDEX yazım atlama (F12c) · alt süreç `CLAUDE_PROJECT_DIR` (F5)
@@ -4234,3 +4234,45 @@ python scripts/validators/checklist_check.py --reach             # FE-58 → cla
 - **E2 yer tutucu:** şablon `<MANIFEST_SURUMU>` / `<BACKEND_UI5_SURUMU>` taşır; build kopyasında `1.60.0` / `1.120.0` ile doldurulur. Kontrol grubu: doldurmadan `app-bagimsiz/` de aynı `Invalid Version` hatasını verdi ⇒ hata şablon yer tutucusundandır, kütüphane bağından değil.
 - **Kum:** `tempfile.mkdtemp` + `atexit`; koşu öncesi/sonrası `ls -d` sondası (sürücü kökü · worktree `SOURCE_CODES`/`dist`) "No such file". Gerçek `ui5 build` yalnız kum dizinine yazar.
 - **ÖLÇÜLMEDİ:** taze FE ajanı kabul testi (lider merge sonrası koşar — kanonik tasarım §4) · UI5 1.114–1.119 bandı (kural kütüphanesiz gövdeye yönlendirir) · ikinci kullanıcıyla paylaşılan varyant sahiplik senaryoları (yalnız ad benzersizliği, ETag ve görünürlük canlıda ölçüldü) · CI'da gerçek build (ui5 CLI yok ⇒ E1/E2 `[ATLA]`, ATLA ≠ PASS) · gerçek BSP deploy'u.
+
+## B122 — Şablon kabul testi (K7) dört bulgusu: Excel tarih aralığı · tutar hücresi para birimi · yeni paket linkleri · fixture satır sonu (2026-12-05)
+
+```
+python tests/fixtures/yeni_paket_sablon_linkleri/run.py          # taban + --mutasyon-bir-seviye-kisa | -core-oneksiz | -registry-core
+python tests/fixtures/ui5_ortak_kutuphane_sablonu/run.py --mutasyon-vrcm-yok   # Windows'ta artık A7 ile DÜŞER (önce KURULAMADI)
+UI5_CLI=<ui5.cjs yolu> python tests/run_battery.py ui5_ortak_kutuphane_sablonu --kardes ui5_freestyle_sablon yeni_paket_sablon_linkleri rules_naming_standard sablon_zorunlu_maddeler core_index_kapsam b0_secim parca_tamlik ui5_library_kipi --kardes-tam --precommit
+```
+
+- **Yeni değişmezler:** `ui5_ortak_kutuphane_sablonu` A9 (`_secimFiltreleri` gövdesi `f.dateFrom` + `f.dateTo` + Filter.view'da
+  DateRangeSelection'ı taşıyan FormElement'in etiket anahtarı) · A10 (TOPLANAN'da birimi `Currency` olan kolonun hücresi
+  `parts [tutar, Currency]` + `type: 'Currency'` + `showMeasure: false`, core:require `Currency` → `sap/ui/model/type/Currency`;
+  miktar hücresi tam olarak kısıtsız `Decimal`) · `ui5_freestyle_sablon` V11 (her odata Decimal hücre bağlaması
+  `scale: 'variable'`) · `yeni_paket_sablon_linkleri` L1/L2 (gerçek `bootstrap_package.py` alt süreci; üretilen her `.md`'nin
+  `](…)` göreli linki proje içinde var olan dosyaya çözülür, `<proje>/core/…` çekirdek köküne eşlenir; paket dışı ≥ 5;
+  L2 üçüncü bağlam `ERP/MM/YSD001_CLC`) · L3 (package-registry PROJE hedefi).
+- **Mutasyonlar (5 yeni, düşen küme EŞİTLİKLE):** `--mutasyon-secim-tarihsiz` {A9} · `--mutasyon-tutar-decimal` {A10} ·
+  `--mutasyon-decimal-kisitsiz` (V11; o koşucunun sözleşmesi exit 1) · `--mutasyon-bir-seviye-kisa` {L1,L2,L3} (eski biçim;
+  registry `SOURCE_CODES/governance/`'a çözülür) · `--mutasyon-core-oneksiz` {L1,L2} · `--mutasyon-registry-core` {L1,L2,L3}.
+- **Davranış ölçümü (fixture DIŞI, çevrimiçi CDN — fixture'lar çevrimdışıdır):** headless chromium (mevcut playwright kabuğu,
+  `executablePath`), `page.route` ile sahte origin; `tr`. (a) tip bandı: kısıtsız odata Decimal 1.71.81 · 1.84.59 kesri atar
+  (`"12.50"` → `12`), 1.96.49 · 1.108.55 · 1.114.13 · 1.120.50 atmaz, sondaki sıfırı düşürür (`12,5`); `scale: 'variable'`
+  eski iki sürümü yenilerle eşitler; Currency parts 6 sürümde `"12.50"` EUR/TRY → `12,50`, JPY `"1250"` → `1.250`, KWD
+  `"12.345"` → `12,345`. (b) gerçek şablon modülleri (`app/` List.controller + kütüphane `util/Tarih`, 1.120.52,
+  `Europe/Istanbul` + `America/New_York`): `_secimFiltreleri` tarih satırı `01.01.2026 - 31.12.2026` ↔ `_buildFilters` BT
+  `2026-01-01Z..2026-12-31Z`; tek sınır / tarihsiz → satır yok; view'dan okunan tutar bağlaması `12,50` · `1.250` ·
+  `-1.250,50`, miktar `14`. Kontrol grubu: `git archive ada0f70` taban aynı düzenekte tarih satırı yok, tutar `12,5`.
+- **ÖLÇÜLEMEDİ:** XMLView + `core:require`'lı hücre 1.120 öncesinde — düzenek tüm tipli hücreleri `""` verdi (global tip
+  adıyla da); iki denemede kontrol grubu kurulamadı, üçüncü kurulmadı (programatik tip ölçümü yukarıda) · Excel dosyasının
+  kendisi (Spreadsheet çıktısı) açılıp okunmadı — ölçülen `_secimFiltreleri` dönüşü (ExcelAktar'ın `baglam()` girdisi) ·
+  iç içe `source_root` (`a/b`) — linkler o durumda bir seviye kısa kalır.
+- **Kayıtsız koşucu envanteri (lider ek kalemi):** `tests/fixtures/*/run.py` 205 ↔ `OZEL_TESTLER` 202 ⇒ kayıtsız 3
+  (`bootstrap_modul_klasoru` 8/8 · `guard_check_adlari` 10/10 · `ix_doctor_memory_git` 5/5 — hepsi #320, 2026-10-03; tabanları
+  bugün yeşil ⇒ hepsi kaydedildi, kırmızı ya da bilerek dışarıda tutulan yok). Kayıt sonrası `harita_tamlik` kapsam + hayalet
+  temiz; seçim: `bootstrap_package.py` → 5 birim · `init_project.py` → 7 · `ix_doctor.py` → 11 · `project-guard.yml` → 3.
+  Tekrarını önleyen bir tamlık vektörü (run.py ↔ OZEL_TESTLER) EKLENMEDİ — yeni kontrol, ADR 0019 kararı liderde.
+- **Sonuç (bu PR):** batarya-2 `ui5_ortak_kutuphane_sablonu` + 8 kardeş (`--kardes-tam --precommit`, `UI5_CLI` ile) → **90/91 PASS
+  + 1 ATLA** (taban 21/21 + 12 kip · `ui5_freestyle_sablon` 47/47 + 17 kip · `yeni_paket_sablon_linkleri` 3/3 + 3 kip; ATLA =
+  `core_precommit --all` 33 izlenmeyen dosya — `--wt-ac` provizyonu `.claude/` 32 + `core` 1, bu PR'ın dosyası değil; yeni koşucu
+  `git add -N` ile index'te) · batarya-3 (kayıt eki) `bootstrap_modul_klasoru` + `guard_check_adlari` · `ix_doctor_memory_git` ·
+  `b0_secim` · `parca_tamlik` `--kardes-tam` → **21/21 PASS** · `run_fixture_tests --degisen <bootstrap/init_project/ix_doctor/
+  project-guard>` → 23/23 PASS. Tam süit CI'da (koşucu değişti ⇒ seçim TAM).

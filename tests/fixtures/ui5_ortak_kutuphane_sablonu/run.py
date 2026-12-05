@@ -29,6 +29,16 @@
                   List.controller `SurumParca.satirModu` ÇAĞIRMAZ ve `rowsGuncellendi()` çağırır (rowMode Genel Toplam
                   satırının sabitlenmesini bozar — std/03 §10.0.2)
   A8  METİN       app'in kullandığı i18n anahtarları iki dilde var; iki dosya aynı küme; `{ortak>x}` kütüphanede var
+  A9  ⭐ EXCEL     List.controller `_secimFiltreleri` ("Uygulanan Filtre" sayfası) tarih aralığını da yazar: gövdede
+                  `dateFrom` + `dateTo` + seçim ekranındaki tarih alanının etiket anahtarı (Filter.view'da
+                  DateRangeSelection'ı taşıyan FormElement'in `{i18n>x}`'i — koddan türetilir). Vaka K7 (2026-12-05):
+                  şablonu kopyalayan iki rapor sayfaya tarihi elle ekledi. SINIR: sözdizimsel; biçim/gün doğruluğu
+                  tarayıcıda ölçüldü (changelog), burada değil
+  A10 ⭐ TUTAR     para birimine bağlı toplanan kolon (TOPLANAN'da birim kolonu `Currency`) hücresi `parts` [tutar, para
+                  birimi] + `type: 'Currency'` + `showMeasure: false` taşır ve view core:require `Currency` →
+                  `sap/ui/model/type/Currency`; MİKTAR hücresi (birim kolonu para birimi DEĞİL) kısıtsız `type: 'Decimal'`
+                  kalır (FE-35: "14.000" → "14"). Kısıtsız Decimal tutarda sondaki sıfırı düşürür ("12.50" → "12,5",
+                  1.120.50 tarayıcı ölçümü 2026-12-05)
   I1  ⭐ KİMLİK İZİ şablon dosyalarında (library · app · backend-referans) örnek dışı ad alanı (`com.<x>.` x≠example),
                   demo dışı ZSD0NN adı (NN 02–99), transport no deseni, örnek dışı https host YOK (desenler jeneriktir —
                   gerçek ad listesi PUBLIC çekirdeğe yazılmaz; ad taraması lider/precommit işidir)
@@ -48,6 +58,8 @@
   --mutasyon-bundle-anahtar  kütüphane messagebundle_tr'den kullanılan bir anahtar silinir → K3
   --mutasyon-kimlik-izi      app manifest'e örnek dışı ad alanı (`com.acme.sd.reuse`) yazılır → I1 + A1
   --mutasyon-parca-ayrisik   app util/SurumParca.js'e satır eklenir → A6
+  --mutasyon-secim-tarihsiz  `_secimFiltreleri`'nden tarih bloğu silinir (K7 öncesi hâl) → A9
+  --mutasyon-tutar-decimal   tutar hücresi kısıtsız Decimal'e döner (K7 öncesi hâl; core:require aynen) → A10
 Çıkış: 0 taban yeşil · 1 mutasyon İLAN edilen kümeyle düştü · 2 SAPMA (fazla/eksik düşen) · 3 KURULAMADI.
 TAMAMEN ÇEVRİMDIŞI (SAP / CDN isteği YOK). Yazma yalnız tempfile.mkdtemp altına.
 Koşum: python tests/fixtures/ui5_ortak_kutuphane_sablonu/run.py [--mutasyon-...]
@@ -81,6 +93,8 @@ ILAN = {
     "--mutasyon-bundle-anahtar": {"K3"},
     "--mutasyon-kimlik-izi": {"I1", "A1"},
     "--mutasyon-parca-ayrisik": {"A6"},
+    "--mutasyon-secim-tarihsiz": {"A9"},
+    "--mutasyon-tutar-decimal": {"A10"},
 }
 for _a in sys.argv[1:]:
     if _a not in ILAN:
@@ -119,7 +133,13 @@ def yaz(p: Path, s: str) -> None:
 
 
 def degistir(p: Path, eski: str, yeni: str) -> None:
+    # Çapa ve yeni metin `\n` ile yazılır; dosya CRLF ise (`.gitattributes` `text=auto` → Windows çalışma ağacı CRLF,
+    # Linux CI LF) ikisi de dosyanın satır sonuna çevrilir. Dosyanın geri kalanı DEĞİŞMEZ (tek değişken: yalnız çapa).
+    # Vaka (K7, 2026-12-05): `--mutasyon-vrcm-yok` çapası Windows'ta 0 kez bulundu → KURULAMADI (rc 3); CI'da LF olduğu
+    # için aynı kip yeşildi.
     s = oku(p)
+    if "\r\n" in s:
+        eski, yeni = eski.replace("\n", "\r\n"), yeni.replace("\n", "\r\n")
     if s.count(eski) != 1:
         dur(f"mutasyon çapası {p.name} içinde {s.count(eski)} kez: {eski[:70]!r}")
     yaz(p, s.replace(eski, yeni))
@@ -188,7 +208,8 @@ if "--mutasyon-ns-ayrisik" in KIP:
 if "--mutasyon-bundle-anahtar" in KIP:
     p = LS / "messagebundle_tr.properties"
     _once = oku(p)
-    _sonra = "\n".join(ln for ln in _once.splitlines() if not ln.startswith("tot.grandLabel=")) + "\n"
+    # keepends: dosyanın satır sonu korunur (yalnız bir satır düşer — degistir ile aynı tek değişken ilkesi)
+    _sonra = "".join(ln for ln in _once.splitlines(keepends=True) if not ln.startswith("tot.grandLabel="))
     if _sonra.count("\n") == _once.count("\n"):
         dur("bundle mutasyonu: tot.grandLabel satırı yok")
     yaz(p, _sonra)
@@ -197,6 +218,18 @@ if "--mutasyon-kimlik-izi" in KIP:
 if "--mutasyon-parca-ayrisik" in KIP:
     p = W / "util" / "SurumParca.js"
     yaz(p, oku(p) + "// ayrisik\n")
+if "--mutasyon-secim-tarihsiz" in KIP:
+    p = W / "controller" / "List.controller.js"
+    _s = oku(p)
+    _m = re.search(r"\n[ \t]*var dFrom = this\.utcGun\(f\.dateFrom\), dTo = this\.utcGun\(f\.dateTo\);\r?\n"
+                   r"[ \t]*if \(dFrom && dTo\) \{\r?\n[ \t]*var oFmt[^\n]*\n[ \t]*aOut\.push[^\n]*\n[ \t]*\}", _s)
+    if not _m or _s.count("aOut.push(") < 2:
+        dur("secim-tarihsiz: _secimFiltreleri tarih bloğu çapası yok")
+    yaz(p, _s[:_m.start()] + _s[_m.end():])
+if "--mutasyon-tutar-decimal" in KIP:
+    degistir(W / "view" / "List.view.xml",
+             "text=\"{ parts: [{ path: 'NetAmount' }, { path: 'Currency' }], type: 'Currency', formatOptions: { showMeasure: false } }\"",
+             "text=\"{ path: 'NetAmount', type: 'Decimal' }\"")
 
 # ── K: kütüphane şablonu ─────────────────────────────────────────────────────────────────────
 dotlib = oku(LS / ".library")
@@ -363,6 +396,59 @@ kontrol("A7 Toplam'lı grid: visibleRowCountMode=Auto, rowMode yok, rowsUpdated 
         'visibleRowCountMode="Auto"' in lv_kod and "rowMode" not in lv_kod and "rowmodes" not in lv_kod
         and 'rowsUpdated=".onUpdateFinished"' in lv_kod and "satirModu(" not in lc and "rowsGuncellendi()" in lc,
         f"vrcm={'visibleRowCountMode' in lv_kod} satirModu={'satirModu(' in lc}")
+
+
+def _govde(js: str, ad: str) -> str:
+    """`ad: function (...) {` gövdesi (parantez sayarak; yorumsuz metinde)."""
+    m = re.search(re.escape(ad) + r"\s*:\s*function\s*\([^)]*\)\s*\{", js)
+    if not m:
+        return ""
+    d, i = 1, m.end()
+    while i < len(js) and d:
+        d += {"{": 1, "}": -1}.get(js[i], 0)
+        i += 1
+    return js[m.end():i - 1]
+
+
+fv = re.sub(r"<!--.*?-->", "", oku(W / "view" / "Filter.view.xml"), flags=re.S)
+_tm = re.search(r'<f:FormElement\s+label="\{i18n>([A-Za-z0-9_.]+)\}">(?:(?!</f:FormElement>).)*<DateRangeSelection\b',
+                fv, flags=re.S)
+tarih_lbl = _tm.group(1) if _tm else None
+sec = _govde(lc, "_secimFiltreleri")
+kontrol("A9 Excel 'Uygulanan Filtre' (_secimFiltreleri) tarih aralığını yazar: dateFrom + dateTo + seçim ekranı tarih etiketi",
+        bool(sec) and bool(tarih_lbl) and "f.dateFrom" in sec and "f.dateTo" in sec
+        and re.search(r"""i18n\(\s*["']""" + re.escape(tarih_lbl or "-") + r"""["']\s*\)""", sec) is not None,
+        f"govde={bool(sec)} tarih_etiketi={tarih_lbl!r} dateFrom={'f.dateFrom' in sec} dateTo={'f.dateTo' in sec}")
+
+_toplanan_m = re.search(r"var TOPLANAN\s*=\s*\{([^}]*)\}", lc)
+toplanan = dict(re.findall(r'(\w+)\s*:\s*"([^"]+)"', _toplanan_m.group(1))) if _toplanan_m else {}
+_req_m = re.search(r'core:require="(\{[^"]*\})"', lv)
+_req = dict(re.findall(r"(\w+)\s*:\s*'([^']+)'", _req_m.group(1))) if _req_m else {}
+
+
+def _hucre(prop: str):
+    m = re.search(r'<table:Column\b[^>]*sortProperty="' + re.escape(prop) + r'"(?:(?!</table:Column>).)*?<Text\b[^>]*?text="(\{[^"]*\})"',
+                  lv_kod, flags=re.S)
+    return m.group(1) if m else None
+
+
+a10_hata, a10_tutar, a10_miktar = [], 0, 0
+for _olcu, _birim in toplanan.items():
+    if _birim == "-":
+        continue
+    _b = _hucre(_olcu) or ""
+    if _birim == "Currency":
+        a10_tutar += 1
+        if not (re.search(r"parts:\s*\[\s*\{\s*path:\s*'" + _olcu + r"'\s*\}\s*,\s*\{\s*path:\s*'" + _birim + r"'\s*\}\s*\]", _b)
+                and re.search(r"type:\s*'Currency'", _b) and re.search(r"showMeasure:\s*false", _b)):
+            a10_hata.append(f"tutar {_olcu}: {_b[:70]}")
+    else:
+        a10_miktar += 1
+        if not re.fullmatch(r"\{\s*path:\s*'" + _olcu + r"'\s*,\s*type:\s*'Decimal'\s*\}", _b):
+            a10_hata.append(f"miktar {_olcu}: {_b[:70]}")
+kontrol(f"A10 tutar hücresi ({a10_tutar}) para birimine bağlı Currency tipi · miktar ({a10_miktar}) kısıtsız Decimal · core:require",
+        a10_tutar > 0 and a10_miktar > 0 and not a10_hata and _req.get("Currency") == "sap/ui/model/type/Currency",
+        f"hata={a10_hata[:3]} core:require Currency={_req.get('Currency')!r}")
 
 a_en, a_tr = anahtarlar(W / "i18n" / "i18n.properties"), anahtarlar(W / "i18n" / "i18n_tr.properties")
 kul, ortak_kul = set(), set()

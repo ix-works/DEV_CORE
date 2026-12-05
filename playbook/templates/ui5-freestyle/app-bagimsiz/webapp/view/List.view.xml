@@ -62,8 +62,12 @@
           </table:Column>
           <table:Column id="cNetAmount" width="8rem" hAlign="End" sortProperty="NetAmount" filterProperty="NetAmount">
             <Label text="{i18n>fld.netAmount}"/>
+            <!-- scale:'variable' ŞART: kısıtsız odata Decimal UI5 1.71.81 ve 1.84.59'da kesri atar ("12.50" → "12", "0.005" → "0");
+                 kısıtla bu iki sürüm 1.96+ ile aynı gösterir ("12,5"; 1.96.49 · 1.108.55 · 1.114.13 · 1.120.50'de çıktı değişmez —
+                 ölçüldü 2026-12-05). Örnek varlıkta para birimi alanı yok; para birimli tutar kolonu app/ List.view'daki gibi
+                 Currency tipine bağlanır (para biriminin ondalık hanesi). -->
             <table:template>
-              <Text wrapping="false" text="{ path: 'NetAmount', type: 'Decimal' }"/>
+              <Text wrapping="false" text="{ path: 'NetAmount', type: 'Decimal', constraints: { scale: 'variable' } }"/>
             </table:template>
           </table:Column>
         </table:columns>
