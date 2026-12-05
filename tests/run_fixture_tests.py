@@ -1282,15 +1282,18 @@ HARITA: list[tuple[str, tuple[str, ...], str]] = [
      "uzantı→tip tamlığı (pbe_kapsam L3a) + izole iskeletlerde import"),
     # AYRI satırlar (mevcut şablon/bootstrap satırlarının kümesi büyütülmedi): kapı haritayı
     # şablondan OKUR ve yer tutucuları bootstrap'in kendi fonksiyonlarıyla çözer.
-    # AYRI satırlar (2026-12-05 K7): şablon çıktısının göreli linkleri — bootstrap'ın yazdığı derinliğe göre çözülür.
-    ("templates/new-package/**", ("O:yeni_paket_sablon_linkleri",),
-     "üretilen paket dokümanlarının göreli linkleri (proje kökü `../../../`, çekirdek `core/`)"),
-    ("scripts/bootstrap_package.py", ("O:yeni_paket_sablon_linkleri", "O:bootstrap_modul_klasoru"),
-     "çıktı derinliği `<source_root>/<MODÜL>/<PAKET>/` linklerin ölçüsüdür"),
     ("templates/new-package/.rules.md.tmpl", ("O:rules_naming_standard",),
      "naming kapısının kanonik kaynağı bu şablonun naming tablosudur"),
     ("scripts/bootstrap_package.py", ("O:rules_naming_standard",),
      "naming kapısı `pkg_noz_turet`/`substitute`'u buradan import eder"),
+    # AYRI satırlar (2026-12-05 K7): şablon çıktısının göreli linkleri — bootstrap'ın yazdığı derinliğe göre çözülür.
+    # `templates/new-package/**` joker satırı BİLEREK YOK: şablonu bootstrap/init_project üzerinden dolaylı okuyan
+    # koşucular çok (≥15) ⇒ diğer şablon dosyaları bilinmeyen dosya olarak TAM süite düşer (fail-closed, K7 bug-gate F1).
+    # Yalnız zaten daraltılmış `.rules.md.tmpl`'e link + bootstrap koşucuları eklenir.
+    ("templates/new-package/.rules.md.tmpl", ("O:yeni_paket_sablon_linkleri", "O:bootstrap_modul_klasoru"),
+     "bu şablon dosyası daraltılmış (naming satırları); link + bootstrap kopyası da ölçülür"),
+    ("scripts/bootstrap_package.py", ("O:yeni_paket_sablon_linkleri", "O:bootstrap_modul_klasoru"),
+     "çıktı derinliği `<source_root>/<MODÜL>/<PAKET>/` linklerin ölçüsüdür"),
     ("scripts/doc_equivalence_check.py", ("O:fs_docstd",),
      "DOC-FS-07 denklik ölçümü: kayıplı/kayıpsız çift + TR harf katlaması FP çapası"),
 
