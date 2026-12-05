@@ -26,6 +26,12 @@ MUTASYON (D2 mutasyon-dostu; `git show <sha>` YOK — gerekçe aşağıda):
     python tests/fixtures/b0_secim/run.py --mutasyon-tamlik
         → `harita_tamlik` her zaman "ok" döndürür (kontrolün sökülmüş hâli).
           Beklenen: N2/N3 düşer, gerisi AYAKTA.
+    python tests/fixtures/b0_secim/run.py --mutasyon-tam-birimsiz     (Q413, 2026-12-05)
+        → TAM'a düşen dosyanın satırı haritadaki açık birimleri basmaz (eski biçim).
+          Beklenen: YALNIZ F3b düşer.
+    python tests/fixtures/b0_secim/run.py --mutasyon-kip-zaman        (Q413, 2026-12-05)
+        → `kip_kosabilirligi` ZAMAN-ASIMI'yı yine "koşabildi" sayar (kaynak metninden
+          mutant modül; çapa tutmazsa exit 3). Beklenen: YALNIZ K1 düşer.
 ⚠ Neden SHA'ya pinlenmiş `git show` mutasyonu YOK: bu kod tabanda (0b3fff4) HİÇ
 yoktu — mutasyonun hedefi geçmiş bir commit değil, **reddedilen tasarım kararının
 kendisidir** (fail-open + törensel tamlık kontrolü). O yüzden mutasyon burada
@@ -61,7 +67,8 @@ _spec.loader.exec_module(R)                                   # type: ignore[uni
 # ⛔ BILINMEYEN KIP SESSIZCE YESIL GECMESIN (2026-08-22): `--mutasyon-ZIRVA` gibi bir yazim
 # hatasi eskiden HIC mutasyon kurmadan TAM PUAN uretiyordu (exit 0) — yani "mutasyon
 # yakalandi" sanilan sonuc aslinda mutasyonsuz kosumdu. Kardes desen: atc_p1_sonuc/run.py.
-_GECERLI_KIP = {"--mutasyon-failopen", "--mutasyon-tamlik"}
+_GECERLI_KIP = {"--mutasyon-failopen", "--mutasyon-tamlik", "--mutasyon-tam-birimsiz",
+                "--mutasyon-kip-zaman"}
 for _a in sys.argv[1:]:
     if _a.startswith("--mutasyon") and _a not in _GECERLI_KIP:
         raise SystemExit(f"[KULLANIM] bilinmeyen mutasyon kipi: {_a} — gecerli: "
@@ -69,6 +76,28 @@ for _a in sys.argv[1:]:
 
 MUT_FAILOPEN = "--mutasyon-failopen" in sys.argv
 MUT_TAMLIK = "--mutasyon-tamlik" in sys.argv
+MUT_TAM_BIRIMSIZ = "--mutasyon-tam-birimsiz" in sys.argv
+MUT_KIP_ZAMAN = "--mutasyon-kip-zaman" in sys.argv
+
+if MUT_KIP_ZAMAN:
+    # Q413 (2026-12-05): kaynak METNİNDEN mutant modül — `kip_kosabilirligi` içindeki etiket
+    # demeti satır içidir, modül düzeyinde yamanamaz. Çapa tam 1 kez değilse SAYI RAPORLAMADAN
+    # dur (exit 3 = KURULAMADI, run_battery karar tablosu).
+    import types
+    _kaynak = KOSUCU.read_text(encoding="utf-8")
+    _capa = 'if etiket in ("COKTU", "KIP-RED", "KURULAMADI", "ZAMAN-ASIMI"):'
+    if _kaynak.count(_capa) != 1:
+        print(f"[DURDU] KURULAMADI: --mutasyon-kip-zaman çapası {_kaynak.count(_capa)} kez")
+        sys.exit(3)
+    R = types.ModuleType("rft_fx_mut")
+    R.__file__ = str(KOSUCU)
+    sys.modules["rft_fx_mut"] = R
+    exec(compile(_kaynak.replace(_capa, 'if etiket in ("COKTU", "KIP-RED", "KURULAMADI"):'),
+                 str(KOSUCU), "exec"), R.__dict__)
+
+if MUT_TAM_BIRIMSIZ:
+    # Eski satır biçimi: TAM'a düşen dosyanın haritadaki açık birimleri basılmaz.
+    R._tam_notu = lambda rel, br, gerekce: f"{rel} → TAM süite ({gerekce})"
 
 if MUT_FAILOPEN:
     _asil_eslesme = R._eslesme
@@ -272,8 +301,40 @@ kontrol("F2 mevcut harita TAM (pozitif kontrol: kontrol sahte-alarm vermiyor)",
         all(ok for _, _, ok, _ in vekt), f"detay={[d for _, _, ok, d in vekt if not ok]}")
 
 # F3: koşucunun KENDİSİ değişirse TAM (seçim mantığının kıyas tabanı kaybolmasın).
-secim, _ = sec("tests/run_fixture_tests.py")
+secim, notlar = sec("tests/run_fixture_tests.py")
 kontrol("F3 koşucunun kendisi → TAM süite", secim is None, f"alınan={secim}")
+
+# F3b (Q413, 2026-12-05): TAM kararı DEĞİŞMEZ, ama satır haritadaki AÇIK birimleri de basar —
+# B0-KADANS kardeş listesini `--listele` satırlarından okur; birimsiz TAM satırı boş kardeş
+# listesi üretirdi. Beklenen küme HARITA'dan türetilir (pin yok, tek kaynak).
+_acik = sorted(b for d, br, _ in R.HARITA if d == "tests/run_fixture_tests.py"
+               for b in br if b != R.TAM)
+_satir = next((n for n in notlar if n.startswith("tests/run_fixture_tests.py →")), "")
+kontrol("F3b TAM satırı haritadaki açık birimleri BASAR (karar yine TAM)",
+        secim is None and bool(_acik) and all(b in _satir for b in _acik),
+        f"acik={_acik} satir={_satir[:160]!r}")
+
+# K1 (Q413): kip koşabilirliğinde ZAMAN-ASIMI "koşabildi" SAYILMAZ. Sentetik iki koşucu
+# TEMP altında; R.FIXTURES ve zaman aşımı yalnız bu çağrı için değiştirilir, sonra geri alınır.
+import tempfile                                                    # noqa: E402
+_kum = Path(tempfile.mkdtemp(prefix="b0_secim_k1_"))
+(_kum / "asili").mkdir()
+(_kum / "asili" / "run.py").write_text(
+    'import sys, time\n_GECERLI_KIP = {"--mutasyon-h"}\n'
+    'if len(sys.argv) > 1:\n    time.sleep(30)\nprint("1/1 OK")\n', encoding="utf-8")
+(_kum / "normal").mkdir()
+(_kum / "normal" / "run.py").write_text(
+    'import sys\n_GECERLI_KIP = {"--mutasyon-n"}\nprint("0/1 OK" if len(sys.argv) > 1 else "1/1 OK")\n'
+    'sys.exit(1 if len(sys.argv) > 1 else 0)\n', encoding="utf-8")
+_eski = (R.FIXTURES, R.KIP_ZAMAN_ASIMI)
+R.FIXTURES, R.KIP_ZAMAN_ASIMI = _kum, 3
+try:
+    k_gecen, k_toplam, k_hata = R.kip_kosabilirligi()
+finally:
+    R.FIXTURES, R.KIP_ZAMAN_ASIMI = _eski
+kontrol("K1 kip zaman aşımı → koşabildi SAYILMAZ (ZAMAN-ASIMI hata satırı; hızlı kip geçer)",
+        (k_gecen, k_toplam) == (1, 2) and any("asili" in h and "ZAMAN-ASIMI" in h for h in k_hata),
+        f"gecen={k_gecen} toplam={k_toplam} hata={k_hata}")
 
 # F4: indekslenen doküman alanı → yalnız CORE-INDEX korpusu (doküman değişikliği
 #     TAM süite tetiklerse mod işe yaramaz; hiçbir şey tetiklemezse indeks çürür).
@@ -290,7 +351,7 @@ kontrol("F4b kimlik tanımı taşıyan doküman → CORE-INDEX + id_tekilligi (b
 # ══════════════════════════════════════════════════════════════════════════════
 # KABLOLAMA — seçim gerçekten KOŞUMU değiştiriyor mu (kod ≠ kablolama)
 # ══════════════════════════════════════════════════════════════════════════════
-if MUT_FAILOPEN or MUT_TAMLIK:
+if MUT_FAILOPEN or MUT_TAMLIK or MUT_TAM_BIRIMSIZ or MUT_KIP_ZAMAN:
     # Mutasyonlar modül-içi enjeksiyondur; subprocess onları GÖRMEZ → koşmak
     # yanıltıcı "PASS" üretirdi (sahte-PASS). Açıkça atlanır.
     kontrol("V12/V13 KABLOLAMA — mutasyon modunda ATLANDI (subprocess mutasyonu görmez)",
@@ -319,6 +380,8 @@ for ad, ok, detay in SONUC:
     if not ok:
         print(f"         -> {detay}")
 mod = ("  [MUTASYON: fail-open]" if MUT_FAILOPEN else
-       "  [MUTASYON: tamlık sökülü]" if MUT_TAMLIK else "")
+       "  [MUTASYON: tamlık sökülü]" if MUT_TAMLIK else
+       "  [MUTASYON: TAM satırı birimsiz]" if MUT_TAM_BIRIMSIZ else
+       "  [MUTASYON: kip zaman aşımı koştu sayılır]" if MUT_KIP_ZAMAN else "")
 print(f"\n{gecen}/{len(SONUC)} OK{mod}")
 sys.exit(0 if gecen == len(SONUC) else 1)

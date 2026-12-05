@@ -12,7 +12,7 @@ yazılır, ekrana yalnız özet tablo çıkar (bağlam ekonomisi).
 Tam süit (`tests/run_fixture_tests.py`) ve CI aynen yerinde durur; bu araç yalnız
 ARA adımların koşum maliyetini düşürür. Tam süiti CI koşar (yerelde koşulmaz; iş bölümü
 `playbook/howto-infra-fix-proseduru.md` B0). ⚠ CI kip YAKALAMASINI ölçmez (BÖLÜM 4 yalnız
-ilk kipin çökmeden koştuğuna bakar) ⇒ kiplerin tespit gücü YALNIZ bu araçta ölçülür.
+ilk kipin çökmeden ve süresinde koştuğuna bakar) ⇒ kiplerin tespit gücü YALNIZ bu araçta ölçülür.
 Hangi birim / hangi kip / ne zaman: `governance/infra-test-recipes.md` B0-KADANS.
 
 ──────────────────────────────────────────────────────────────────────────────
@@ -147,9 +147,12 @@ ZAMAN_ASIMI_IZI = "[ZAMAN-ASIMI]"
 # Üyelik ölçümü 2026-12-05 (Q413, 8 işçi, seri = değişiklik öncesi araç): beş koşucu, 125 kip,
 # seri ↔ paralel×2 kip başına etiket+skor farkı 0, ZAMAN-ASIMI 0; checklist_check 1334,8 s →
 # 478,5 / 471,3 s (tablo: governance/infra-test-recipes.md B0-KADANS 6).
+# ⛔ ÇIKARILDI (2026-12-05, Q413 düzeltme turu): `ui5_library_kipi` · `ui5_ortak_kutuphane_sablonu`
+# — ikisi de `UI5_CLI` verilince gerçek `ui5 build` (E yolu) koşar; üyelik ölçümü CLI'sızdı (E
+# yolu [ATLA]). CLI'lı ölçümde seri 196,0 s tamamlandı, paralel (8 işçi) koşu ~17 sn sonra
+# sistem bellek baskısıyla dışarıdan durduruldu ⇒ E yolunun paralel yalıtımı ÖLÇÜLEMEDİ ⇒ SERİ.
 PARALEL_OLCULDU = frozenset({
-    "checklist_check", "ui5_library_kipi", "ui5_freestyle_sablon",
-    "ui5_ortak_kutuphane_sablonu", "ui5_kutuphane",
+    "checklist_check", "ui5_freestyle_sablon", "ui5_kutuphane",
 })
 VARSAYILAN_ISCI = max(1, min(8, os.cpu_count() or 1))
 OZET_SATIR_BUTCESI = 22

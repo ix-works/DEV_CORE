@@ -82,10 +82,13 @@ python tests/run_fixture_tests.py                                            # T
   ⚠ `exit 0` burada da tek başına kanıt değildir — **KARAR satırını oku** (seçili koşum
   sonunda `⚠ SEÇİLİ KOŞUM … TAM SÜİTE SONUCU DEĞİLDİR` yazar; o satır varken "süite yeşil"
   denmez).
-- Korpus: `python tests/fixtures/b0_secim/run.py` → **21/21** (2026-10-03 K2: F4b eklendi). İki mutasyon (ikisi de
-  koşulur, biri diğerini kapsamaz):
-  · `--mutasyon-failopen` (bilinmeyen dosya → sessiz daraltma) → **16/19**; düşen: N1 · N1b · N5.
-  · `--mutasyon-tamlik` (harita-tamlık kontrolü sökülü) → **17/19**; düşen: N2 · N3.
+- Korpus: `python tests/fixtures/b0_secim/run.py` → **23/23** (2026-10-03 K2: F4b eklendi · 2026-12-05 Q413:
+  F3b + K1). Dört mutasyon (hepsi koşulur, biri diğerini kapsamaz):
+  · `--mutasyon-failopen` (bilinmeyen dosya → sessiz daraltma) → **18/21**; düşen: N1 · N1b · N5.
+  · `--mutasyon-tamlik` (harita-tamlık kontrolü sökülü) → **19/21**; düşen: N2 · N3.
+  · `--mutasyon-tam-birimsiz` (TAM satırı açık birimleri basmaz) → **20/21**; düşen: F3b.
+  · `--mutasyon-kip-zaman` (`kip_kosabilirligi` ZAMAN-ASIMI'yı "koşabildi" sayar; kaynak metninden
+    mutant modül, çapa tutmazsa exit 3) → **20/21**; düşen: K1.
   **FP çapaları her iki mutasyonda da AYAKTA** (P1-P5 · N6 açık-boş bildirim · F1 argümansız
   davranış · F2 sahte-alarm yok · F4/F4b doküman dalı) ⇒ seçim aşırı-sıkılaşmadı. *(Mutasyon `git show <sha>` ile DEĞİL,
   fixture içi enjeksiyonla yapılır: kod taban SHA'da hiç yoktu — hedef geçmiş bir commit değil,
@@ -126,6 +129,11 @@ koşudan önce yapmayı planladığın düzenlemelerin tamamı) ve KOD DONDU'dan
    dosya başına satırlarından (`· <dosya> → O:<ad>, …`) okunur; `bilinmeyen dosya … → TAM` satırı
    alan dosya için yerel batarya gerekmez (haritada ona bağlı fixture yok; CI tam süiti koşar) —
    fail-closed `⇒ KARAR: TAM` davranışı aynen durur, yalnız yerelde koşulacak birim üretmez.
+   Haritada TAM ile birlikte açık birimleri olan dosya (ör. `tests/run_fixture_tests.py`) satırı
+   `· <dosya> → TAM süite + O:<ad>, … (gerekçe)` biçimindedir: karar yine TAM (tam süiti CI koşar),
+   `+`'dan sonraki `O:` birimleri bataryaya **girer**. *(2026-12-05: bu satır önceden birimleri
+   basmıyordu ⇒ satırı mekanik okuyan boş kardeş listesi üretirdi; araç birimleri HARITA'dan basar,
+   ikinci liste tutulmaz — korpus `b0_secim` F3b.)*
 3. **Komut:** `run_battery <K> --kardes <kalan O: birimleri>`. `K` = turun düzelttiği bileşenin
    fixture'ı (kayıtta/brifte adı geçen; yoksa listedeki ilk `O:` birimi). **Kardeş listesi
    2. adımın çıktısından alınır** — elle ÇIKARILMAZ. Haritada görünmeyen bir bağımlılık
@@ -141,7 +149,7 @@ koşudan önce yapmayı planladığın düzenlemelerin tamamı) ve KOD DONDU'dan
    koşulmadı → bir tur kaybı; Q413'te her pakette koşuldu → ~40 dk × 2. Kip bayatlığı yalnız kip
    koşunca görünür; her pakette koşmak ise aynı ölçümü tekrarlar.)*
 5. **Maliyet tavanı YOK — kip koşusu CI'a bırakılmaz.** CI tam süitinin kip bölümü (BÖLÜM 4,
-   `kip_kosabilirligi`) koşucu başına **yalnız ilk kipi** koşar ve yalnız *çökmeden koştu mu*ya
+   `kip_kosabilirligi`) koşucu başına **yalnız ilk kipi** koşar ve yalnız *çökmeden ve süresinde koştu mu*ya
    bakar; mutasyonun **yakalanıp yakalanmadığını ölçmez** (`run_fixture_tests.py` BÖLÜM 4 yorumu:
    "Korpus GÜCÜ run_battery'nin işidir"). Kip koşusunu CI'a bırakmak ⚠GEVŞETME olurdu. Kardeş
    **tabanları** ise CI'ın da koştuğu ölçümdür: 20 birim kuralı (playbook B0) yalnız onlar için
@@ -161,11 +169,20 @@ koşudan önce yapmayı planladığın düzenlemelerin tamamı) ve KOD DONDU'dan
    | koşucu | kip | seri | paralel-1 | paralel-2 | etiket+skor farkı | paralel ZAMAN-ASIMI |
    |---|---|---|---|---|---|---|
    | `checklist_check` | 75 | 1334,8 s | 478,5 s | 471,3 s | 0 | 0 |
-   | `ui5_library_kipi` | 21 | 103,3 s | 42,0 s | 41,4 s | 0 | 0 |
+   | ~~`ui5_library_kipi`~~ **ÇIKARILDI** | 21 | 103,3 s | 42,0 s | 41,4 s | 0 (E yolu HARİÇ) | 0 |
    | `ui5_freestyle_sablon` | 16 | 49,9 s | 12,4 s | 19,5 s | 0 | 0 |
-   | `ui5_ortak_kutuphane_sablonu` | 10 | 14,4 s | 6,1 s | 8,4 s | 0 | 0 |
+   | ~~`ui5_ortak_kutuphane_sablonu`~~ **ÇIKARILDI** | 10 | 14,4 s | 6,1 s | 8,4 s | 0 (E yolu HARİÇ) | 0 |
    | `ui5_kutuphane` | 3 | 3,9 s | 1,8 s | 2,5 s | 0 | 0 |
 
+   ⛔ **E yolu (2026-12-05 düzeltme turu):** tablodaki ölçüm `UI5_CLI`'sızdı — `ui5_library_kipi`
+   ve `ui5_ortak_kutuphane_sablonu` gerçek `ui5 build`'i (E1/E2) yalnız `UI5_CLI` verilince koşar,
+   ölçümün ham çıktısında `[ATLA] E1/E2 … ui5 CLI yok`. CLI'lı yeniden ölçüm: `ui5_library_kipi`
+   seri **196,0 s** tamamlandı (E1/E2 PASS); paralel (8 işçi) koşu ~17 s sonra sistem bellek
+   baskısıyla dışarıdan durduruldu (Claude Code arka plan süreç biçmesi) ⇒ E yolunun paralel
+   yalıtımı **ÖLÇÜLEMEDİ** ⇒ iki koşucu listeden ÇIKARILDI, kipleri SERİ koşar. Listede kalan üç
+   koşucu `UI5_CLI` okumaz (statik tarama: izin listesinde `UI5_CLI`/`which("ui5")` geçen yalnız bu
+   ikisiydi). Yeniden girmeleri için: `UI5_CLI` ile seri ↔ paralel×2, bellek izlenerek (işçi sayısı
+   düşük başlanır).
    ⚠ Sınırlar: seri koşunun ~8 dk'sı başka bir bataryayla eşzamanlıydı (seri süre biraz şişik;
    kip başına ~17,8 s) · `ui5_ortak_kutuphane_sablonu --mutasyon-vrcm-yok` iki kipte de `KIP-RED`
    (çapa `List.view.xml`'de 0 kez — taban 0dddb97'de de; kip KOŞMADIĞI için onun yalıtımı
@@ -175,7 +192,8 @@ koşudan önce yapmayı planladığın düzenlemelerin tamamı) ve KOD DONDU'dan
 7. **Maliyet ölçümü (E; 2026-12-05, bu makine, 8 çekirdek)** — 2026-08-29'un "7 birim / 30,1 s"
    ölçümü bayattı. Q413 vakasının bataryası (`ui5_ortak_kutuphane_sablonu` + 4 kardeş
    `--kardes-tam`; 5 taban + 125 kip) seri 1506,3 s (~25 dk; vaka anında ~40 dk raporlandı); kip
-   paralelliğiyle 540,8 / 543,1 s (~9 dk; tabanlar dahil, `--precommit` hariç). `run_battery`
+   paralelliğiyle 540,8 / 543,1 s (~9 dk; tabanlar dahil, `--precommit` hariç). İki koşucu listeden
+   çıkınca (madde 6) beklenen ≈ 610 s (~10 dk; hesap 540,8 − 48,1 + 117,7 — ayrıca ÖLÇÜLMEDİ). `run_battery`
    koşucusunun kendi bataryası (seri, izin listesinde değil): 12 birim / 355,8 s (kip başına 25-32 s).
 - **Kip keşfi üç katmanlı** (`--help`e güvenmez): ① kaynaktaki kip-kümesi literali (ad-bağımsız;
   ⚠ **kıyas operandı beyan sayılmaz** — `set(k) == {"--mutasyon-x"}` başka koşucuyu TARİF eder)
