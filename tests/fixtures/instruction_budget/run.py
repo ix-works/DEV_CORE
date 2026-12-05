@@ -100,7 +100,7 @@ def _main(tmp: Path) -> int:
     kontrol("N2 blok-tekrari WARN", "TEKRARI" in out)
     kontrol("N3 default exit 0 (warn-first sozlesmesi)", rc == 0, f"exit={rc}")
     rc, out = kos(n, "--strict")
-    kontrol("N4 --strict -> exit 1", rc == 1, f"exit={rc}")
+    kontrol("N4 --strict -> exit 1", rc == 1 and "[WARN]" in out, f"exit={rc}")   # Q414: bulgu izi
 
     ok = sum(1 for k, _ in SONUC if k)
     for k, m in SONUC:

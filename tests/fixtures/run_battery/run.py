@@ -26,13 +26,15 @@ bulunamadığında araç bunları AYRI etiketlerle ve exit 1 ile bildirmeli.
   (m) özet BÜTÇELİ (bağlam ekonomisi) + ham çıktı diske yazılır     → P6, P7
   (n) zaman aşımı "düştü" SAYILMAZ (asılı mutasyon ≠ yakalandı)    → N12   (Q413)
   (o) kip paralelliği YALNIZ izin listesinde; sonuç kendi kipine bağlı; `--seri` → N13-N16 (Q413)
+  (p) dış sonlandırma "düştü" SAYILMAZ: rc=1 + sayısız çıktı = SONUCSUZ · sözleşme dışı
+      kod (sinyal/NTSTATUS) = OLDURULDU · gerçek dış öldürme uçtan uca           → N17-N19 (Q414)
 
 ⚠ **Sentetik koşucular KUM İÇİNDE yaşar** (`tempfile.TemporaryDirectory`); gerçek
 `tests/fixtures/` ağacına hiçbir şey yazılmaz. Gerçek repoya karşı koşan vektörler
 (P1-P6) yalnız OKUR; aracın kendi `.tmp/battery/` çıktısı gitignore'ludur.
 
 Koşum:  python tests/fixtures/run_battery/run.py
-MUTASYON — ON BİR AYRI DEĞİŞMEZ (hiçbiri diğerini kapsamaz; her biri TEK çapayı keser):
+MUTASYON — ON ÜÇ AYRI DEĞİŞMEZ (hiçbiri diğerini kapsamaz; her biri TEK çapayı keser):
   --mutasyon-kacak-kor     KACTI kararı PASS sayılır          → N2 DÜŞMELİ
   --mutasyon-kurulum-kor   KURULAMADI(exit 2/3) PASS sayılır  → N4b + N4c DÜŞMELİ
   --mutasyon-uc-kor        exit 3 yeniden "DUSTU" sayılır     → N4c DÜŞMELİ (yalnız o)
@@ -45,6 +47,10 @@ MUTASYON — ON BİR AYRI DEĞİŞMEZ (hiçbiri diğerini kapsamaz; her biri TEK
   --mutasyon-seri-kor      `--seri` geri dönüşü yok sayılır   → N15 DÜŞMELİ        (Q413)
   --mutasyon-sira-kor      paralel sonuç bitiş sırasıyla      → N14 DÜŞMELİ        (Q413;
                            satır adları kip sırasında kalır, ETİKETLER kayar — ölçüldü)
+  --mutasyon-sonucsuz-kor  SONUCSUZ (rc=1, sayı yok) PASS     → N17 DÜŞMELİ; Windows'ta N19 de
+                           (orada dış öldürme rc=1 verir)                       (Q414)
+  --mutasyon-oldurme-kor   OLDURULDU (sözleşme dışı kod) PASS → N18 DÜŞMELİ; POSIX'te N19 de
+                           (orada dış öldürme rc<0 verir)                       (Q414)
 Mutasyon git ref'inden DEĞİL **bugünkü kaynaktan** üretilir (taban kayması tuzağı yapısal
 olarak yok — merge sonrası da aynı ölçer). Desen 1 kez bulunmazsa koşucu SAYI RAPORLAMADAN
 durur (`exit 2`): "kurulamadı", "kaçtı" değildir.
@@ -74,7 +80,8 @@ ARAC = REPO / "tests" / "run_battery.py"
 GECERLI_KIP = {"--mutasyon-kacak-kor", "--mutasyon-kurulum-kor", "--mutasyon-red-kor",
                "--mutasyon-cokme-kor", "--mutasyon-olcum-kor", "--mutasyon-kesif-kor",
                "--mutasyon-uc-kor", "--mutasyon-zaman-kor", "--mutasyon-paralel-kor",
-               "--mutasyon-seri-kor", "--mutasyon-sira-kor"}
+               "--mutasyon-seri-kor", "--mutasyon-sira-kor", "--mutasyon-sonucsuz-kor",
+               "--mutasyon-oldurme-kor"}
 for _a in sys.argv[1:]:
     if _a not in GECERLI_KIP:
         print(f"[DURDU] bilinmeyen kip: {_a!r} — gecerli: {sorted(GECERLI_KIP)}")
@@ -126,6 +133,13 @@ MUTASYONLAR = {
         "            sonuclar = [f.result() for f in isler]",
         "            sonuclar = [f.result() for f in "
         "__import__('concurrent.futures').futures.as_completed(isler)]"),
+    # Q414 (2026-12-05) — iki AYRI değişmez (dış sonlandırmanın iki biçimi):
+    "--mutasyon-sonucsuz-kor": (
+        '        return "SONUCSUZ", False         # rc=1 ama sayı yok: rapor basılmadı (Q414)',
+        '        return "SONUCSUZ", True'),
+    "--mutasyon-oldurme-kor": (
+        '        return "OLDURULDU", False        # sözleşme dışı kod: sinyal/NTSTATUS (Q414)',
+        '        return "OLDURULDU", True'),
 }
 
 
@@ -483,6 +497,98 @@ kontrol("N16 ⭐ izin listesi DISI kosucu paralel KOSMAZ (olculmemis = seri)",
         rc == 0 and cak is False and et == BEKLENEN_ETIKET
         and "izin listesinde degil" in c,
         f"rc={rc} cakisti={cak} etiket={et}")
+
+# ═══════════════ Q414 (2026-12-05) — DIŞ SONLANDIRMA "düştü" SAYILMAZ ═══════════════
+# Korpus sözleşmesi: düşen kip rc=1 + sayı raporu. Dışarıdan öldürülen kip ya sözleşme dışı
+# bir kod (POSIX rc<0, Windows NTSTATUS) ya da Windows'ta rc=1 + raporsuz çıktı üretir.
+# N17: Windows'ta TerminateProcess(…, 1) biçimi — yalnız başlık basılmış, rc=1, sayı yok.
+kosucu("sonucsuz", """
+    import sys
+    _GECERLI_KIP = {"--mutasyon-o"}
+    if len(sys.argv) > 1:
+        print("### MUTASYON --mutasyon-o", flush=True)
+        sys.exit(1)
+    print("6/6 OK")
+""")
+rc, c = arac_kos(["sonucsuz"], KUM)
+kontrol("N17 ⭐ rc=1 ama sayi YOK (rapor basilmadi) -> SONUCSUZ, 'DUSTU' DEGIL + exit 1",
+        rc == 1 and "SONUCSUZ(rc=1)" in c and "DUSTU" not in c,
+        f"rc={rc} · {satir(c, 'mutasyon-o').strip()[:80]}")
+
+# N18: sözleşme dışı kod — ara satırda skor VAR (SONUCSUZ dalı bu vakayı TUTMAZ ⇒ iki değişmez
+# ayrı ölçülür). POSIX: kendine SIGKILL (rc -9) · Windows: STATUS_CONTROL_C_EXIT (0xC000013A).
+kosucu("sinyalle_olen", """
+    import os, signal, sys
+    _GECERLI_KIP = {"--mutasyon-k"}
+    if len(sys.argv) > 1:
+        print("  [PASS] P1 ara satir 3/6", flush=True)
+        if os.name == "nt":                     # os._exit 0xC000013A'yı taşırır (OverflowError)
+            import ctypes
+            ctypes.windll.kernel32.ExitProcess(ctypes.c_uint(0xC000013A))
+        os.kill(os.getpid(), signal.SIGKILL)
+    print("6/6 OK")
+""")
+rc, c = arac_kos(["sinyalle_olen"], KUM)
+kontrol("N18 ⭐ sozlesme disi kod (sinyal/NTSTATUS) + kismi skor -> OLDURULDU, 'DUSTU' DEGIL + exit 1",
+        rc == 1 and "OLDURULDU(rc=" in c and "DUSTU" not in c,
+        f"rc={rc} · {satir(c, 'mutasyon-k').strip()[:80]}")
+
+# N19: GERÇEK dış öldürme, uçtan uca — kip PID'ini yazıp uyur, fixture onu DIŞARIDAN öldürür.
+# Windows: TerminateProcess(…, 1) (taskkill /F · Node/libuv child.kill() biçimi) → SONUCSUZ.
+# POSIX: SIGKILL → rc -9 → OLDURULDU. Etiket platforma göre TAM beklenir.
+# ⛔ Windows'ta `os.kill(pid, 1)` KULLANILMAZ: 1 = CTRL_BREAK_EVENT ⇒ GenerateConsoleCtrlEvent
+#    pid'i SÜREÇ GRUBU sayar ve konsoldaki her süreci (çağıran kabuk dahil) öldürür — bu turda
+#    ölçüldü (kabuk exit 58, çıktı dosyası boş). Doğrudan TerminateProcess çağrılır.
+
+
+def _disaridan_oldur(pid: int) -> None:
+    if os.name != "nt":
+        os.kill(pid, _signal.SIGKILL)
+        return
+    import ctypes
+    k32 = ctypes.windll.kernel32                            # type: ignore[attr-defined]
+    h = k32.OpenProcess(0x0001, False, pid)                 # PROCESS_TERMINATE
+    if h:
+        k32.TerminateProcess(h, 1)
+        k32.CloseHandle(h)
+
+
+PIDIZ = KOK / "dis_olen.pid"
+kosucu("dis_olen", f"""
+    import os, sys, time, pathlib
+    _GECERLI_KIP = {{"--mutasyon-d"}}
+    if len(sys.argv) > 1:
+        print("### MUTASYON --mutasyon-d", flush=True)
+        pathlib.Path(r"{PIDIZ}").write_text(str(os.getpid()), encoding="utf-8")
+        time.sleep(90)
+    print("6/6 OK")
+""")
+import signal as _signal                                    # noqa: E402
+import time as _time                                        # noqa: E402
+_env = os.environ.copy()
+_env.pop("CLAUDE_PROJECT_DIR", None)
+_env["PYTHONUTF8"] = "1"
+_p = subprocess.Popen([sys.executable, str(ARAC_YOLU), "dis_olen", "--repo", str(KUM),
+                       "--zaman-asimi", "120"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                      text=True, encoding="utf-8", errors="replace", env=_env)
+_pid, _t0 = None, _time.time()
+while _time.time() - _t0 < 60 and _p.poll() is None:
+    if PIDIZ.is_file() and PIDIZ.read_text(encoding="utf-8").strip():
+        _pid = int(PIDIZ.read_text(encoding="utf-8").strip())
+        break
+    _time.sleep(0.2)
+if _pid is not None:
+    _disaridan_oldur(_pid)
+try:
+    c, _ = _p.communicate(timeout=180)
+except subprocess.TimeoutExpired:
+    _p.kill()
+    c, _ = _p.communicate()
+rc = _p.returncode
+_beklenen = "SONUCSUZ(rc=1)" if os.name == "nt" else "OLDURULDU(rc=-9)"
+kontrol(f"N19 ⭐ GERCEK dis oldurme (uctan uca) -> {_beklenen.split('(')[0]}, 'DUSTU' DEGIL + exit 1",
+        _pid is not None and rc == 1 and _beklenen in c and "DUSTU" not in c,
+        f"pid={_pid} rc={rc} · {satir(c or '', 'mutasyon-d').strip()[:80]}")
 
 # ── RAPOR ────────────────────────────────────────────────────────────────────
 gecen = sum(1 for _, ok, _ in SONUC if ok)

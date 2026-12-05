@@ -82,14 +82,15 @@ python tests/run_fixture_tests.py                                            # T
   ⚠ `exit 0` burada da tek başına kanıt değildir — **KARAR satırını oku** (seçili koşum
   sonunda `⚠ SEÇİLİ KOŞUM … TAM SÜİTE SONUCU DEĞİLDİR` yazar; o satır varken "süite yeşil"
   denmez).
-- Korpus: `python tests/fixtures/b0_secim/run.py` → **23/23** (2026-10-03 K2: F4b eklendi · 2026-12-05 Q413:
-  F3b + K1). Dört mutasyon (hepsi koşulur, biri diğerini kapsamaz):
-  · `--mutasyon-failopen` (bilinmeyen dosya → sessiz daraltma) → **18/21**; düşen: N1 · N1b · N5.
-  · `--mutasyon-tamlik` (harita-tamlık kontrolü sökülü) → **19/21**; düşen: N2 · N3.
-  · `--mutasyon-tam-birimsiz` (TAM satırı açık birimleri basmaz) → **20/21**; düşen: F3b.
+- Korpus: `python tests/fixtures/b0_secim/run.py` → **24/24** (2026-10-03 K2: F4b eklendi · 2026-12-05 Q413:
+  F3b + K1 · 2026-12-05 Q414: K2). Beş mutasyon (hepsi koşulur, biri diğerini kapsamaz; Q414:
+  `--mutasyon-kip-sonucsuz` — `kip_kosabilirligi` OLDURULDU/SONUCSUZ'u "koşabildi" sayar → yalnız K2 düşer):
+  · `--mutasyon-failopen` (bilinmeyen dosya → sessiz daraltma) → **19/22**; düşen: N1 · N1b · N5.
+  · `--mutasyon-tamlik` (harita-tamlık kontrolü sökülü) → **20/22**; düşen: N2 · N3.
+  · `--mutasyon-tam-birimsiz` (TAM satırı açık birimleri basmaz) → **21/22**; düşen: F3b.
   · `--mutasyon-kip-zaman` (`kip_kosabilirligi` ZAMAN-ASIMI'yı "koşabildi" sayar; kaynak metninden
-    mutant modül, çapa tutmazsa exit 3) → **20/21**; düşen: K1.
-  **FP çapaları dört mutasyonda da AYAKTA** (P1-P5 · N6 açık-boş bildirim · F1 argümansız
+    mutant modül, çapa tutmazsa exit 3) → **21/22**; düşen: K1.
+  **FP çapaları beş mutasyonda da AYAKTA** (P1-P5 · N6 açık-boş bildirim · F1 argümansız
   davranış · F2 sahte-alarm yok · F4/F4b doküman dalı) ⇒ seçim aşırı-sıkılaşmadı. *(Mutasyon `git show <sha>` ile DEĞİL,
   fixture içi enjeksiyonla yapılır: kod taban SHA'da hiç yoktu — hedef geçmiş bir commit değil,
   reddedilen tasarım kararı.)*
@@ -202,20 +203,34 @@ koşudan önce yapmayı planladığın düzenlemelerin tamamı) ve KOD DONDU'dan
   (`atc_p1_sonuc` · `fs_docstd` · `post_tool_failure_bash`) kipleri `startswith` + son-ek ile
   çözer, geçerli liste yalnız docstring'dedir. Katman-3 sökülürse **16 kip sessizce** kapsam
   dışı kalır. Ölçüldü (2026-08-29): 90 koşucunun 33'ünde kip var, **33/33 çözülüyor, 0 hayalet**.
-- **`exit 0` tek başına anlam taşımaz** — satır etiketleri AYRI: `DUSTU` (exit≠0) ·
+- **`exit 0` tek başına anlam taşımaz** — satır etiketleri AYRI: `DUSTU` (exit 1 + skor; Q414 öncesi exit≠0) ·
   `AYIRDI` (exit 0 + skor tabandan farklı = kendi öz-testini koşan koşucu) · `KACTI` (exit 0 +
   AYNI skor) · `OLCULEMEDI` (skor okunamadı) · `KURULAMADI` (**exit 2 VEYA 3**) · `KIP-RED`
   (`[DURDU]`/`[KULLANIM]`) · `COKTU` (Traceback) · `ZAMAN-ASIMI` (rc 124 + `[ZAMAN-ASIMI]` işareti;
   Q413 2026-12-05 öncesi bu hâl `exit≠0` diye **DUSTU = PASS** sayılıyordu — asılı kalan mutasyon
-  "yakalandı" görünürdü). ⛔ *"Mutasyon exit≠0 vermeli"* kuralı **YANLIŞ
+  "yakalandı" görünürdü) · `OLDURULDU` (rc ∉ {0,1,2,3,124}: POSIX sinyali rc<0, kabuk 128+N,
+  Windows NTSTATUS ör. 0xC000013A, Windows `os.kill` kodu) · `SONUCSUZ` (rc=1 ama çıktıda skor yok =
+  rapor basılmadan bitti). *(Q414 2026-12-05: ikisi de `exit≠0` diye **DUSTU = PASS**'ti. Windows'ta
+  dış öldürme — TerminateProcess(…, 1): `taskkill /F`, Node `child.kill()` — **rc=1** verir ⇒ kod
+  tek başına ayırt edemez, ayırt eden çıktıdır. Vaka: `ui5_library_kipi` paralel ölçümü bellek
+  baskısıyla durduruldu, ham çıktı yalnız `### MUTASYON` başlığıydı, satır DUSTU = PASS yazdı.)*
+  `DUSTU` artık **rc=1 + skor** demektir. `run_fixture_tests.py` BÖLÜM 4 (`kip_kosabilirligi`) iki
+  etiketi de "koşamadı" sayar. ⛔ *"Mutasyon exit≠0 vermeli"* kuralı **YANLIŞ
   olurdu**: canlı korpusta 33 kipin **15'i exit 0** döner (ölçüldü) ⇒ naif kural %45 sahte-FAIL üretirdi.
 - Ölçülen tek-komut maliyeti: güncel ölçüm B0-KADANS 7 (2026-12-05). *(Tarihçe 2026-08-29:
   `infra_write_guard` 8 birim / 26,6 s · `run_battery` 7 birim / 30,1 s · `b0_secim` 3 birim / 6,9 s.)*
-- Korpus: `python tests/fixtures/run_battery/run.py` → **30/30**; 11 mutasyon, her biri TEK çapa
+- Korpus: `python tests/fixtures/run_battery/run.py` → **33/33**; 13 mutasyon, her biri TEK çapa
   keser: `--mutasyon-kacak-kor`→N2 · `--mutasyon-kurulum-kor`→N4b+N4c · `--mutasyon-red-kor`→N4 ·
   `--mutasyon-cokme-kor`→N5 · `--mutasyon-olcum-kor`→N8 · `--mutasyon-kesif-kor`→P2+P10 ·
   `--mutasyon-uc-kor`→**N4c** (exit-3 kapsamı sökülür) · Q413: `--mutasyon-zaman-kor`→N12 ·
-  `--mutasyon-sira-kor`→N14 · `--mutasyon-seri-kor`→N15 · `--mutasyon-paralel-kor`→N16.
+  `--mutasyon-sira-kor`→N14 · `--mutasyon-seri-kor`→N15 · `--mutasyon-paralel-kor`→N16 ·
+  Q414: `--mutasyon-sonucsuz-kor`→N17 (+N19 Windows'ta) · `--mutasyon-oldurme-kor`→N18 (+N19 POSIX'te).
+  N19 GERÇEK dış öldürmedir (kip PID'ini yazar, fixture onu dışarıdan sonlandırır): Windows'ta
+  `ctypes` TerminateProcess(…, 1) → SONUCSUZ, POSIX'te SIGKILL → OLDURULDU (POSIX dalı CI'da koşar,
+  yerelde ÖLÇÜLMEDİ). ⛔ Windows'ta `os.kill(pid, 1)` KULLANILMAZ: 1 = `CTRL_BREAK_EVENT` ⇒
+  `GenerateConsoleCtrlEvent` pid'i süreç GRUBU sayar ve konsoldaki her süreci (çağıran kabuk dahil)
+  öldürür (Q414 turunda yaşandı: kabuk exit 58, çıktı boş). Yalnız kendi başlattığın çocuğun
+  handle'ına TerminateProcess.
   Batarya (2026-12-05, son hâl) `run_battery run_battery --kardes core_index_kapsam id_tekilligi
   olcum_yoklugu_sozlesmesi --kardes-tam --precommit` → 37/38 PASS + 1 ATLA (precommit: 33
   izlenmeyen = worktree provizyonu `.claude/` + `core`), 474,3 s; her kip ilan ettiği
@@ -229,6 +244,36 @@ koşudan önce yapmayı planladığın düzenlemelerin tamamı) ve KOD DONDU'dan
   YEŞİL raporlanıyordu** — bu tur canlı yaşandı (3 bozuk mutasyon PASS geçti). Genişleme
   korpustan ölçüldü: 108 kip taramasında DÜŞEN her mutasyon rc=1 verir, hiçbiri 3 vermez ⇒
   `DUSTU`dan hiçbir gerçek vaka çalınmaz (saf precision düzeltmesi).
+- ⭐ **Q414 etki ölçümü (2026-12-05, OLDURULDU/SONUCSUZ kuralının korpustaki karşılığı):** statik —
+  143 kipli koşucu / 1415 kip; kip koşucularında sabit çıkış kodu yalnız {0,1,2,3} (AST, `sys.exit` /
+  `SystemExit` / `os._exit` sabitleri; dinamik ifadeler `main()` dönüşü ve metin mesajlı
+  `SystemExit("[fixture-hatasi] …")` = rc 1). Dinamik — her koşucunun İLK kipi (143 kip = CI BÖLÜM 4
+  kümesi, 4 işçi): rc 1 ×110 (hepsi skorlu → DUSTU) · rc 0 ×30 (AYIRDI) · rc 124 ×3 (ZAMAN-ASIMI, 4
+  işçi yükünde 300 s; kural öncesi de aynı — seri 900 s yeniden koşumda: `aktivasyon_govde_hukmu --mutasyon` rc 0 skorlu (AYIRDI) · `pdf_sayfa_no_yer_imi --mutasyon-adopted` ve `pdf_yerlesim --mutasyon-dizin` rc 1 skorlu (DUSTU)) ⇒ yeni kuralla **etiket değişen kip 0**. Rastgele örneklem
+  (ilk kip DIŞI, tohum 414): 120 kip / 56 koşucu, 3 işçi: DUSTU 111 (rc 1, hepsi skorlu) · AYIRDI 3 · ZAMAN-ASIMI 5 (`pdf_sayfa_no_yer_imi`, yük altında 300 s) · COKTU 1 (`lib_ad_kapisi`: eşzamanlı koşan `team_setup_hook_kablolama`'nın `scripts/` altındaki geçici taban dosyası kopyalanırken `shutil.Error` — ölçüm sırasındaki paralel girişim, kuralla ilgisiz) ⇒ OLDURULDU/SONUCSUZ **0**. Kapsam dışı / ÖLÇÜLMEDİ: kalan kipler; skor deseni gevşek
+  olduğundan (`\d+/\d+`) ara satırında `N/M` geçen bir kip rapordan ÖNCE öldürülürse yine DUSTU
+  görünür. Daralma (gevşetme) YOK: yalnız eskiden DUSTU = PASS olan iki biçim FAIL'e döner — metin
+  mesajlı `SystemExit` ile kurulum hatasında duran kip (`[fixture-hatasi]`, `YAMA TUTMADI`,
+  `[DOĞRULANAMADI]` … rc 1, skorsuz) artık SONUCSUZ = FAIL görünür; bu, o kipin "yakaladı" demediğinin
+  doğru okunuşudur.
+- ⭐ **KURAL — başarısızlığı başarı sayan karar kuralında TERS YÖN de ölçülür (Q413 + Q414, 2026-12-05).**
+  · **NE:** bir alt sürecin `rc≠0`'ını "yakaladı / bloklandı / kusur bulundu" diye okuyan her karar
+    (batarya etiketi, kip koşabilirliği, fixture'ın RED/ihlal vektörü) **rc ile birlikte sonucun kendi
+    izini** arar: koşucunun skor/özet satırı, aracın kendi ihlal/red mesajı (kaynaktan doğrulanmış
+    metin). Kararın tasarımında *"hiç çalışmadan bitti / dışarıdan öldürüldü / süresinde bitmedi"*
+    vakası bir **fixture vektörü + o vektörü düşüren mutasyon kipi** olarak HER ZAMAN eklenir.
+  · **NEDEN:** aynı sınıf iki kez test değil gerçek koşuyla bulundu — Q413 (zaman aşımı rc 124 = DUSTU =
+    PASS) ve Q414 (dış öldürme rc 1, ham çıktı yalnız başlık = DUSTU = PASS). Tasarım testleri yalnız
+    düşünülen yolları sınıyordu: "108/108 düşen kip rc=1" ölçümü tek yönlüydü (düşen ⇒ rc 1), tersini
+    (rc 1 ⇒ düştü) hiç ölçmedi. Windows'ta dış öldürme de rc 1 verir.
+  · **NE ZAMAN:** alt süreç çıkış koduna bakan bir karar dalı ya da RED/ihlal vektörü yazarken veya
+    değiştirirken. Ölçüm yolu: öldürme taklidi (rc 1 ve −9, boş stdout/stderr) altında koşul KIRMIZI
+    olmalı — Q414'te vektörün koşul ifadesi AST'ten alınıp bu değerlerle değerlendirildi (HEAD ↔
+    çalışma ağacı: eski koşul taklitte True, yeni False; 17 vektör). Aranacak mesaj tahminle değil
+    aracın GERÇEK çıktısından alınır (Q414: `subprocess.run`'ı saran geçici `sitecustomize` sondası
+    fixture koşusunda her alt süreç çağrısının argv + rc + çıktısını kaydetti). Süreç İÇİ çağrı (`main()` doğrudan, `redirect_stdout`) bu kurala girmez: ayrı
+    süreç yoktur, fixture'ın kendisi ölürse skor basılmaz ve batarya SONUCSUZ der.
+  · **NEREDE:** kanonik ev bu madde; ajan tanımındaki ÖZ-KAPI satırı buraya atıf yapar.
 - ⚠ **Çocuk ortamına `PYTHONUTF8` ENJEKTE EDİLMEZ** (bilinçli): enjekte edilseydi burada
   yeşil olan koşucu CI'da (env'siz) kırmızı olabilirdi — *lokal yeşil ≠ CI yeşil* sınıfı.
 - ⚠ Batarya **bir kapı değildir**: hiçbir kuralı zorlamaz, `run_all_validators`/pre-commit

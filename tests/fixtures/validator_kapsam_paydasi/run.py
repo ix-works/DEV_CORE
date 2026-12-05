@@ -232,7 +232,7 @@ def senaryolar(agac_kok: Path = KOK) -> list[tuple[str, bool, str]]:
              "İHLAL" in out, f"rc={rc} · {out.strip()[:200]!r}")
         rc, out = _kos("check_list_view_grid", ihlalli, agac_kok)
         ekle("C3 ⭐ POZITIF KONTROL: liste-grid ihlali HALA yakalaniyor",
-             rc != 0 or "İHLAL" in out, f"rc={rc} · {out.strip()[:200]!r}")
+             rc != 0 and "[İHLAL] " in out, f"rc={rc} · {out.strip()[:200]!r}")   # Q414: `or` → `and`
     finally:
         shutil.rmtree(ihlalli, ignore_errors=True)
 
