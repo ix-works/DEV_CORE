@@ -128,7 +128,9 @@ koşudan önce yapmayı planladığın düzenlemelerin tamamı) ve KOD DONDU'dan
    fail-closed `⇒ KARAR: TAM` davranışı aynen durur, yalnız yerelde koşulacak birim üretmez.
 3. **Komut:** `run_battery <K> --kardes <kalan O: birimleri>`. `K` = turun düzelttiği bileşenin
    fixture'ı (kayıtta/brifte adı geçen; yoksa listedeki ilk `O:` birimi). **Kardeş listesi
-   2. adımın çıktısından alınır** — elle eklenmez, elle çıkarılmaz. `O:` dışındaki birimler
+   2. adımın çıktısından alınır** — elle ÇIKARILMAZ. Haritada görünmeyen bir bağımlılık
+   biliyorsan (fixture değişen dosyayı okuyor ama `· <dosya> →` satırında yok) onu da ekle ve
+   HARITA eksiği olarak raporla — liste daralmaz, yalnız genişler. `O:` dışındaki birimler
    (`V:` · `R:` · `G`) bataryaya girmez: onlar için `run_fixture_tests.py --degisen <aynı dosyalar>`
    (20 birim kuralı: playbook B0).
 4. **Kipler — iki an, tek metin:** her Edit paketinde `K`'nın TÜM kipleri + kardeşlerin **YALNIZ
