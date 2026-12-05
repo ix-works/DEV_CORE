@@ -463,13 +463,15 @@ def main() -> int:
         rc, out, err = kos(fx, a1, "yok404")
         b = beyan(out)
         kontrol("P2 GERCEK IHLAL (DTEL SAP'de yok) -> rc=1 BLOKLUYOR",
-                rc == 1, f"rc={rc}")
+                rc == 1 and "[BLOCKER]" in err, f"rc={rc}")   # Q414: rc + kapının kendi BLOCKER satırı
         kontrol("P2b gercek ihlalde beyan measured=true (olctu ve BULDU)",
                 b is not None and b[2] == "true" and b[1] == "FINDING", f"beyan={b}")
 
-        rc, out, _ = kos(fx2, None, "inaktif",
-                         ek=["--name", "ZSD001_S_TEST", "--object-type", "structure"])
-        kontrol("P3 GERCEK IHLAL (version=inactive) -> rc=1 BLOKLUYOR", rc == 1, f"rc={rc}")
+        rc, out, err = kos(fx2, None, "inaktif",
+                           ek=["--name", "ZSD001_S_TEST", "--object-type", "structure"])
+        kontrol("P3 GERCEK IHLAL (version=inactive) -> rc=1 BLOKLUYOR",
+                rc == 1 and '[BLOCKER] ZSD001_S_TEST (structure) version="inactive"' in err,
+                f"rc={rc}")   # Q414: rc + kapının kendi BLOCKER satırı
 
         rc, out, _ = kos(fx, a3, "yok")
         b = beyan(out)

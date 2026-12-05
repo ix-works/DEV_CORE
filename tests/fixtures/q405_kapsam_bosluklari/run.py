@@ -349,7 +349,7 @@ def bolum_etag() -> None:
     rc, t = kos_b("e6", bdef(kok_tam, cocuk_dep, salt))
     ekle("E6", rc == 0 and "kök 1 · çocuk 1 · salt-okunur 1" in t, f"salt-okunur blok rc={rc} {t[:300]!r}")
     rc, t = kos_b("e7", bdef(kok_yok, cocuk_yok))
-    ekle("E7", rc == 1, f"KONTROL hiç etag yok rc={rc}")
+    ekle("E7", rc == 1 and "[BLOCKER] blok #1" in t, f"KONTROL hiç etag yok rc={rc}")   # Q414: rc + kendi ihlal satırı
     # bug-gate F1: CRUD'suz kök (yalnız action + association) + CRUD'lu çocuk + hiç etag yok.
     # Taban BLOCKER veriyordu; ilk #405 sürümü kökü "salt-okunur" sayıp rc 0 dönüyordu.
     kok_crudsuz = ("define behavior for ZI_ROOT alias Root\npersistent table zroot\nlock master\n"

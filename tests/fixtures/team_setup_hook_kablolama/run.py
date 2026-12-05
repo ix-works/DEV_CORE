@@ -260,7 +260,9 @@ def main() -> int:
         p1 = sandbox_proje(tmp, overlay=True, etiket="r1_taban")
         rc, cikti = kos(taban_yol, p1)
         hp = hookspath(p1)
-        kontrol("R1 taban: overlay onay bekliyor -> rc=1", rc == 1, f"rc={rc}")
+        # Q414: rc ile BİRLİKTE aracın kendi mesajı (öldürülen süreç de rc=1 verir)
+        kontrol("R1 taban: overlay onay bekliyor -> rc=1", rc == 1 and "--overlay-onayli" in cikti,
+                f"rc={rc}")
         kontrol("R1b taban: git-hook kablolamasi HIC YAPILMADI (hooksPath BOS)",
                 hp == "", f"hooksPath={hp!r}")
 
@@ -272,7 +274,7 @@ def main() -> int:
         kontrol("V1 fix: git-hook kablolamasi YAPILDI (pre-commit artik canli)",
                 hp2 == "scripts/git-hooks", f"hooksPath={hp2!r}")
         kontrol("V1b fix: HATA YUTULMADI — kurulum yine BASARISIZ (rc=1)",
-                rc2 == 1, f"rc={rc2}")
+                rc2 == 1 and "team_setup BAŞARISIZ (junction/overlay)" in cikti2, f"rc={rc2}")
         kontrol("V1c fix: onay kapisi hala ISLIYOR (overlay onaysiz EZILMEDI)",
                 (p2 / ".claude" / "agents" / "zz-deney.md").read_text(
                     encoding="utf-8").startswith("ESKI VE FARKLI"),

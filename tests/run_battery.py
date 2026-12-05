@@ -45,7 +45,7 @@ satırda yazılır: kaynağı bilmeden sonucu okuma.
 SATIR SONUCU — "exit 0" TEK BAŞINA ANLAM TAŞIMAZ (bu araç dört ayrı hâli ayırır):
 
   TABAN:      YESIL(exit 0) · KIRMIZI(exit≠0) · COKTU(Traceback) · YOK(koşucu yok)
-  MUTASYON:   DUSTU(exit≠0 = korpus mutasyonu yakaladı)  → beklenen
+  MUTASYON:   DUSTU(exit 1 + sayı raporu = korpus mutasyonu yakaladı)  → beklenen
               AYIRDI(exit 0 ama skor tabandan FARKLI = kendi mutasyon öz-testini
                      koşan koşucu; ölçüldü, korpusta yaygın)                → beklenen
               KACTI(exit 0 ve skor tabanla AYNI = korpus o değişmezi ölçmüyor) → FAIL
@@ -56,6 +56,10 @@ SATIR SONUCU — "exit 0" TEK BAŞINA ANLAM TAŞIMAZ (bu araç dört ayrı hâli
               ZAMAN-ASIMI(rc=124 + `[ZAMAN-ASIMI]` = koşucu süresinde bitmedi) → FAIL
                      (Q413, 2026-12-05: eskiden rc=124 "exit≠0" diye DUSTU=PASS
                      sayılıyordu ⇒ asılı kalan mutasyon "yakalandı" görünürdü.)
+              OLDURULDU(rc ∉ {0,1,2,3,124} = sinyal/NTSTATUS, dışarıdan öldürüldü) → FAIL
+              SONUCSUZ(rc=1 ama çıktıda sayı YOK = rapor basılmadan bitti)      → FAIL
+                     (Q414, 2026-12-05: ikisi de eskiden "exit≠0" diye DUSTU=PASS'ti; Windows'ta
+                     dış öldürme rc=1 verir ⇒ ayırt eden çıktıdır, kod değil.)
   ⛔ "kurulamadı", "kaçtı" DEĞİLDİR ve "çökme", "FAIL" değildir — üçü ayrı satır
      etiketi taşır, çünkü üçünün onarımı ayrıdır.
 
@@ -70,7 +74,7 @@ SATIR SONUCU — "exit 0" TEK BAŞINA ANLAM TAŞIMAZ (bu araç dört ayrı hâli
    gerçekten ölçülmüş birimler içindir; ölçülmeyen satır ne PASS'a ne FAIL'e girer,
    TOPLAM satırında ayrı sayılır (`3/4 PASS · 1 ATLA`).
 
-NİHAİ EXIT: 1 — taban YEŞİL değilse · bir kip KACTI/KURULAMADI/KIP-RED/COKTU ise ·
+NİHAİ EXIT: 1 — taban YEŞİL değilse · bir kip DUSTU/AYIRDI dışında bir etiket aldıysa ·
             koşucu yoksa · `--precommit` verildi ve gate exit≠0 ise. Aksi hâlde 0.
             ⛔ `ATLA` çıkış kodunu DEĞİŞTİRMEZ (ölçmemek bir ihlal değildir); yalnız
             raporu dürüst tutar. Bilinçli: eksik payda her koşumda kırmızı üretseydi
@@ -139,6 +143,19 @@ _KURULAMADI_KODLARI = (2, 3)
 # çıktısında `[ZAMAN-ASIMI]` metni basan bir koşucu bu etiketi yanlışlıkla almasın.
 ZAMAN_ASIMI_KODU = 124
 ZAMAN_ASIMI_IZI = "[ZAMAN-ASIMI]"
+# DIŞ SONLANDIRMA (Q414, 2026-12-05) — "bitmedi ≠ yakaladı"ın ikinci yüzü. Korpusun çıkış
+# sözleşmesi: düşen kip **rc=1 + sayı raporu** (`fixtures/*/run.py` kip çıkış kodları statik
+# taramada {0,1,2,3}; ilk-kip ölçümü governance/infra-test-recipes.md B0-BATARYA "Q414").
+# Bu sözleşmenin DIŞINDA kalan iki biçim "yakaladı" kanıtı değildir, ikisi de FAIL:
+#  ① OLDURULDU — rc sözleşme kümesinde değil: POSIX sinyali (rc<0), kabuk sarmalı (128+N),
+#     Windows NTSTATUS (0xC000013A Ctrl-C …), Windows `os.kill`/TerminateProcess kodu (SIGTERM=15).
+#     İZİN listesi (fail-closed): bilinmeyen kod düşüş sayılmaz.
+#  ② SONUCSUZ — rc=1 ama çıktıda sayı (skor) YOK: koşucu raporunu basmadan sonlandı. ⚠ Windows'ta
+#     dışarıdan öldürme rc=1 verir (TerminateProcess(…, 1): taskkill /F, Node `child.kill()`) ⇒ kod
+#     tek başına AYIRT EDEMEZ; ayırt eden çıktıdır (vaka 05.12: ham çıktı yalnız `### MUTASYON` başlığı).
+#     Sınır: rapor satırını yazdıktan SONRA ya da ara satırında `N/M` geçen yerde öldürülen koşucu
+#     yine DUSTU görünür (skor deseni gevşek) — ÖLÇÜLMEDİ, kapsam beyanı B0-BATARYA'da.
+_DUSUS_KODLARI = (1,)
 # İZİN LİSTESİ — kipleri paralel koşabilen koşucular. Üyelik ÖLÇÜMLE girer (seri ↔ paralel,
 # paralel ≥2 kez, kip başına etiket birebir aynı; kanıt §B0-BATARYA). Ölçülmemiş koşucu
 # SERİ koşar. ⛔ Bilinen paylaşılan sabit yol taşıyanlar (ölçüldü 2026-12-05, statik tarama):
@@ -299,6 +316,10 @@ def mutasyon_karari(kod: int, cikti: str, skor: str | None,
         return "KURULAMADI", False
     if kod == ZAMAN_ASIMI_KODU and ZAMAN_ASIMI_IZI in cikti:
         return "ZAMAN-ASIMI", False      # bitmedi ≠ yakaladı (Q413)
+    if kod != 0 and kod not in _DUSUS_KODLARI:
+        return "OLDURULDU", False        # sözleşme dışı kod: sinyal/NTSTATUS (Q414)
+    if kod != 0 and _skor(cikti) is None:
+        return "SONUCSUZ", False         # rc=1 ama sayı yok: rapor basılmadı (Q414)
     if kod != 0:
         return "DUSTU", True
     if skor is None or taban_skor is None:

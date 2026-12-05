@@ -597,7 +597,10 @@ with tempfile.TemporaryDirectory(prefix="ui5sablon_") as _t:
             dur(f"{kod}: kusur sokulamadı ({dosya})")
         yaz(p, yeni_s)
         rc, out = validator(nk, ad)
-        kontrol(f"{kod} {ad} kopyadaki kusuru yakalar (exit≠0)", rc != 0 and "Traceback" not in out,
+        # Q414: exit≠0 tek başına "yakaladı" kanıtı değil (öldürülen süreç de rc=1 verir) —
+        # validator'ın kendi ihlal satırı (`[İHLAL] <yol>:<satır>`) aranır.
+        kontrol(f"{kod} {ad} kopyadaki kusuru yakalar (exit≠0)",
+                rc != 0 and "[İHLAL] " in out and "Traceback" not in out,
                 f"rc={rc} · {out.strip().splitlines()[-1][:120] if out.strip() else ''}")
 
 gecen = sum(1 for _, ok, _ in SONUC if ok)

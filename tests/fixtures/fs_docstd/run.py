@@ -481,7 +481,8 @@ def main() -> int:
         (komsu / "docs" / "FS-XX-995.md").write_text(KIRLI_FS, encoding="utf-8")
         rc, out, err = _val(validator, "--file", str(komsu / "docs" / "FS-XX-995.md"), "--bulguda-exit1", env=env)
         ekle("A7 KOMŞU dizin (…2) yolu → çökme YOK, bulgu raporlanır",
-             rc == 1 and "Traceback" not in err, f"exit={rc} traceback={'VAR' if 'Traceback' in err else 'YOK'}")
+             rc == 1 and "işaretli satır" in out and "Traceback" not in err,   # Q414: bulgu izi
+             f"exit={rc} traceback={'VAR' if 'Traceback' in err else 'YOK'}")
 
         rc, out, err = _val(validator, "--file", env=env)
         ekle("A8 --file değersiz → net hata, çökme YOK", rc == 2 and "Traceback" not in err,

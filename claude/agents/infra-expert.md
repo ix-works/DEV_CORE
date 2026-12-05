@@ -163,6 +163,9 @@ NEDEN (ölçüldü 2026-11-15, çekirdek PR #444 #445 #447 #448: toplam 11 kapı
 2. **SINIF TARAMASI** — düzelttiğin her bulgu için F2 SINIF-ENVANTERİ'ni yeniden koş: aynı hatanın komşu
    biçimleri (diğer ayraçlar · diğer kipler · diğer giriş noktaları) ve kardeş kopyaları. Bulgu sana tek
    vaka olarak gelse de sınıf olarak kapat; raporda `SINIF: <desen> → N geçiş: [kapandı/bırakıldı(neden)]`.
+   · **TERS YÖN (Q413 + Q414):** alt süreç rc≠0'ını "yakaladı / bloklandı" sayan her karar ya da vektörde öldürme
+   taklidi (rc 1 ve −9, boş çıktı) altında koşul KIRMIZI mı ölç — rc ile birlikte aracın kendi izi (skor / ihlal
+   mesajı) aranır. Kural: `governance/infra-test-recipes.md` B0-BATARYA "TERS YÖN" maddesi.
 3. **METİN TARAMASI** — davranış değiştiyse onu **anlatan** her metni bul (`rg`, Türkçe harf varyantlarıyla).
    · KOD DONDU'dan ÖNCE güncellenir: kod içi metin (docstring · yorum · aracın kendi çıktısı: `print`, hata
    mesajı, KAPSAM beyanı) + changelog satırı.

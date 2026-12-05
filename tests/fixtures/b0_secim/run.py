@@ -32,6 +32,9 @@ MUTASYON (D2 mutasyon-dostu; `git show <sha>` YOK — gerekçe aşağıda):
     python tests/fixtures/b0_secim/run.py --mutasyon-kip-zaman        (Q413, 2026-12-05)
         → `kip_kosabilirligi` ZAMAN-ASIMI'yı yine "koşabildi" sayar (kaynak metninden
           mutant modül; çapa tutmazsa exit 3). Beklenen: YALNIZ K1 düşer.
+    python tests/fixtures/b0_secim/run.py --mutasyon-kip-sonucsuz     (Q414, 2026-12-05)
+        → `kip_kosabilirligi` OLDURULDU/SONUCSUZ'u "koşabildi" sayar (aynı yöntem).
+          Beklenen: YALNIZ K2 düşer.
 ⚠ Neden SHA'ya pinlenmiş `git show` mutasyonu YOK: bu kod tabanda (0b3fff4) HİÇ
 yoktu — mutasyonun hedefi geçmiş bir commit değil, **reddedilen tasarım kararının
 kendisidir** (fail-open + törensel tamlık kontrolü). O yüzden mutasyon burada
@@ -68,7 +71,7 @@ _spec.loader.exec_module(R)                                   # type: ignore[uni
 # hatasi eskiden HIC mutasyon kurmadan TAM PUAN uretiyordu (exit 0) — yani "mutasyon
 # yakalandi" sanilan sonuc aslinda mutasyonsuz kosumdu. Kardes desen: atc_p1_sonuc/run.py.
 _GECERLI_KIP = {"--mutasyon-failopen", "--mutasyon-tamlik", "--mutasyon-tam-birimsiz",
-                "--mutasyon-kip-zaman"}
+                "--mutasyon-kip-zaman", "--mutasyon-kip-sonucsuz"}
 for _a in sys.argv[1:]:
     if _a.startswith("--mutasyon") and _a not in _GECERLI_KIP:
         raise SystemExit(f"[KULLANIM] bilinmeyen mutasyon kipi: {_a} — gecerli: "
@@ -78,6 +81,7 @@ MUT_FAILOPEN = "--mutasyon-failopen" in sys.argv
 MUT_TAMLIK = "--mutasyon-tamlik" in sys.argv
 MUT_TAM_BIRIMSIZ = "--mutasyon-tam-birimsiz" in sys.argv
 MUT_KIP_ZAMAN = "--mutasyon-kip-zaman" in sys.argv
+MUT_KIP_SONUCSUZ = "--mutasyon-kip-sonucsuz" in sys.argv
 
 if MUT_KIP_ZAMAN:
     # Q413 (2026-12-05): kaynak METNİNDEN mutant modül — `kip_kosabilirligi` içindeki etiket
@@ -85,14 +89,32 @@ if MUT_KIP_ZAMAN:
     # dur (exit 3 = KURULAMADI, run_battery karar tablosu).
     import types
     _kaynak = KOSUCU.read_text(encoding="utf-8")
-    _capa = 'if etiket in ("COKTU", "KIP-RED", "KURULAMADI", "ZAMAN-ASIMI"):'
+    _capa = ('if etiket in ("COKTU", "KIP-RED", "KURULAMADI", "ZAMAN-ASIMI", "OLDURULDU", '
+             '"SONUCSUZ"):')
     if _kaynak.count(_capa) != 1:
         print(f"[DURDU] KURULAMADI: --mutasyon-kip-zaman çapası {_kaynak.count(_capa)} kez")
         sys.exit(3)
     R = types.ModuleType("rft_fx_mut")
     R.__file__ = str(KOSUCU)
     sys.modules["rft_fx_mut"] = R
-    exec(compile(_kaynak.replace(_capa, 'if etiket in ("COKTU", "KIP-RED", "KURULAMADI"):'),
+    exec(compile(_kaynak.replace(_capa, 'if etiket in ("COKTU", "KIP-RED", "KURULAMADI", '
+                                        '"OLDURULDU", "SONUCSUZ"):'),
+                 str(KOSUCU), "exec"), R.__dict__)
+
+if MUT_KIP_SONUCSUZ:
+    # Q414 (2026-12-05): aynı demetten yalnız dış sonlandırma etiketleri sökülür ⇒ YALNIZ K2 düşer.
+    import types
+    _kaynak = KOSUCU.read_text(encoding="utf-8")
+    _capa = ('if etiket in ("COKTU", "KIP-RED", "KURULAMADI", "ZAMAN-ASIMI", "OLDURULDU", '
+             '"SONUCSUZ"):')
+    if _kaynak.count(_capa) != 1:
+        print(f"[DURDU] KURULAMADI: --mutasyon-kip-sonucsuz çapası {_kaynak.count(_capa)} kez")
+        sys.exit(3)
+    R = types.ModuleType("rft_fx_mut2")
+    R.__file__ = str(KOSUCU)
+    sys.modules["rft_fx_mut2"] = R
+    exec(compile(_kaynak.replace(_capa, 'if etiket in ("COKTU", "KIP-RED", "KURULAMADI", '
+                                        '"ZAMAN-ASIMI"):'),
                  str(KOSUCU), "exec"), R.__dict__)
 
 if MUT_TAM_BIRIMSIZ:
@@ -338,6 +360,33 @@ kontrol("K1 kip zaman aşımı → koşabildi SAYILMAZ (ZAMAN-ASIMI hata satır�
         (k_gecen, k_toplam) == (1, 2) and any("asili" in h and "ZAMAN-ASIMI" in h for h in k_hata),
         f"gecen={k_gecen} toplam={k_toplam} hata={k_hata}")
 
+# K2 (Q414): raporunu basmadan rc=1 ile biten kip (Windows'ta dış öldürme biçimi) ve sözleşme
+# dışı kodla biten kip (sinyal/NTSTATUS) "koşabildi" SAYILMAZ; sayı raporlayıp rc=1 dönen kip geçer.
+_kum = Path(tempfile.mkdtemp(prefix="b0_secim_k2_"))
+for _ad, _govde in (
+        ("raporsuz", 'import sys\n_GECERLI_KIP = {"--mutasyon-r"}\n'
+                     'if len(sys.argv) > 1:\n    print("### MUTASYON --mutasyon-r")\n    sys.exit(1)\n'
+                     'print("1/1 OK")\n'),
+        ("kodlu", 'import sys\n_GECERLI_KIP = {"--mutasyon-s"}\n'
+                  'if len(sys.argv) > 1:\n    print("ara 1/2")\n    sys.exit(9)\nprint("1/1 OK")\n'),
+        ("normal", 'import sys\n_GECERLI_KIP = {"--mutasyon-n"}\n'
+                   'print("0/1 OK" if len(sys.argv) > 1 else "1/1 OK")\n'
+                   'sys.exit(1 if len(sys.argv) > 1 else 0)\n')):
+    (_kum / _ad).mkdir()
+    (_kum / _ad / "run.py").write_text(_govde, encoding="utf-8")
+_eski = R.FIXTURES
+R.FIXTURES = _kum
+try:
+    k_gecen, k_toplam, k_hata = R.kip_kosabilirligi()
+finally:
+    R.FIXTURES = _eski
+    shutil.rmtree(_kum, ignore_errors=True)
+kontrol("K2 raporsuz rc=1 (SONUCSUZ) + sözleşme dışı kod (OLDURULDU) → koşabildi SAYILMAZ",
+        (k_gecen, k_toplam) == (1, 3)
+        and any("raporsuz" in h and "SONUCSUZ" in h for h in k_hata)
+        and any("kodlu" in h and "OLDURULDU" in h for h in k_hata),
+        f"gecen={k_gecen} toplam={k_toplam} hata={k_hata}")
+
 # F4: indekslenen doküman alanı → yalnız CORE-INDEX korpusu (doküman değişikliği
 #     TAM süite tetiklerse mod işe yaramaz; hiçbir şey tetiklemezse indeks çürür).
 #     ⚠ 2026-10-03 (K2): örnek `infra-test-recipes.md` idi; o dosya artık kimlik TANIMI
@@ -353,7 +402,7 @@ kontrol("F4b kimlik tanımı taşıyan doküman → CORE-INDEX + id_tekilligi (b
 # ══════════════════════════════════════════════════════════════════════════════
 # KABLOLAMA — seçim gerçekten KOŞUMU değiştiriyor mu (kod ≠ kablolama)
 # ══════════════════════════════════════════════════════════════════════════════
-if MUT_FAILOPEN or MUT_TAMLIK or MUT_TAM_BIRIMSIZ or MUT_KIP_ZAMAN:
+if MUT_FAILOPEN or MUT_TAMLIK or MUT_TAM_BIRIMSIZ or MUT_KIP_ZAMAN or MUT_KIP_SONUCSUZ:
     # Mutasyonlar modül-içi enjeksiyondur; subprocess onları GÖRMEZ → koşmak
     # yanıltıcı "PASS" üretirdi (sahte-PASS). Açıkça atlanır.
     kontrol("V12/V13 KABLOLAMA — mutasyon modunda ATLANDI (subprocess mutasyonu görmez)",

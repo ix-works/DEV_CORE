@@ -120,7 +120,8 @@ def _main(kok: Path) -> int:
     yaz(kok, "scripts/hooks/ornek_hook.py", "# v2 davranis degisti\nprint('merhaba')\n")
     git(kok, "add", "scripts/hooks/ornek_hook.py")
     rc, out = gate_kos(kok)
-    kontrol("S1 infra staged + changelog YOK -> BLOK (exit 1)", rc == 1, f"exit={rc}")
+    # Q414: RED vektörleri rc ile BİRLİKTE gate'in kendi mesajını arar (öldürülen süreç de rc=1 verir).
+    kontrol("S1 infra staged + changelog YOK -> BLOK (exit 1)", rc == 1 and "INFRA-CHANGELOG-YOK" in out, f"exit={rc}")
     kontrol("S1 mesaj sinifi ve cikis yolunu soyluyor",
             "INFRA-CHANGELOG-YOK" in out and "IX_NO_CHANGELOG=1" in out)
 
@@ -158,7 +159,7 @@ def _main(kok: Path) -> int:
     yaz(kok, "mcp_servers/ornek/arac.py", "# v2\n")
     git(kok, "add", "mcp_servers/ornek/arac.py")
     rc, out = gate_kos(kok)
-    kontrol("S6 mcp_servers/*.py -> BLOK (exit 1)", rc == 1, f"exit={rc}")
+    kontrol("S6 mcp_servers/*.py -> BLOK (exit 1)", rc == 1 and "INFRA-CHANGELOG-YOK" in out, f"exit={rc}")
 
     # --- S7 CI MODU: --all'da changelog gate TETIKLENMEZ (tum agac 'staged' gorunur)
     rc, out = gate_kos(kok, "--all", env={"IX_GENERICIZE_BLOCKLIST": "ZZZ_ESLESMEYEN_DESEN"})
@@ -170,14 +171,14 @@ def _main(kok: Path) -> int:
     yaz(kok, "claude/rules/ornek-kural.md", "---\npaths:\n  - '**/*.abap'\n---\n# kural v2\n")
     git(kok, "add", "claude/rules/ornek-kural.md")
     rc, out = gate_kos(kok)
-    kontrol("S10 claude/rules/*.md + changelog YOK -> BLOK (exit 1)", rc == 1, f"exit={rc}")
+    kontrol("S10 claude/rules/*.md + changelog YOK -> BLOK (exit 1)", rc == 1 and "INFRA-CHANGELOG-YOK" in out, f"exit={rc}")
     stage_temizle(kok)
 
     # --- S11 BOZUK (B11-genisletme): CLAUDE.core.md tam-yol talimat dosyasi -> BLOK
     yaz(kok, "CLAUDE.core.md", "# cekirdek loader v2 (sentetik)\n")
     git(kok, "add", "CLAUDE.core.md")
     rc, out = gate_kos(kok)
-    kontrol("S11 CLAUDE.core.md + changelog YOK -> BLOK (exit 1)", rc == 1, f"exit={rc}")
+    kontrol("S11 CLAUDE.core.md + changelog YOK -> BLOK (exit 1)", rc == 1 and "INFRA-CHANGELOG-YOK" in out, f"exit={rc}")
     stage_temizle(kok)
 
     # --- S12 TEMIZ (B11-genisletme): talimat dosyasi + changelog birlikte -> SERBEST
@@ -196,7 +197,8 @@ def _main(kok: Path) -> int:
     os.environ.pop("IX_NO_CHANGELOG", None)
     r = git(kok, "-c", f"core.hooksPath={HOOKS_DIR}", "commit", "-m", "infra v4 kayitsiz")
     ciktilar = (r.stdout or "") + (r.stderr or "")
-    kontrol("S8 GERCEK commit BLOKLANDI (exit != 0)", r.returncode != 0, f"exit={r.returncode}")
+    kontrol("S8 GERCEK commit BLOKLANDI (exit != 0)",
+            r.returncode != 0 and "INFRA-CHANGELOG-YOK" in ciktilar, f"exit={r.returncode}")
     kontrol("S8 commit mesajinda gate gerekcesi var", "INFRA-CHANGELOG-YOK" in ciktilar)
     n_once = git(kok, "rev-list", "--count", "HEAD").stdout.strip()
 

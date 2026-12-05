@@ -201,7 +201,7 @@ def senaryolar(itg_yolu: Path = ITG, fs_src: str | None = None) -> list[tuple[st
 
     rc, o = kos_itg(BOS_SABLON, itg_yolu)
     ekle("A2 ⭐POZITIF KONTROL: bos sablon + [x] -> HALA BLOCKER",
-         rc == 1, "rc=%s" % rc)
+         rc == 1 and "ITG-S2 SIGNOFF" in o, "rc=%s" % rc)   # Q414: rc + kapının kendi red mesajı
 
     rc, o = kos_itg(TOLERE_AMA_BOS, itg_yolu)
     ekle("A3 ⭐POZITIF KONTROL: tolere edilen baslik ama BOLUM BOS -> BLOCKER",

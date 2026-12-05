@@ -2310,7 +2310,9 @@ def kip_kosabilirligi(secim_kosucu: set[str] | None = None) -> tuple[int, int, l
         # bitti. ZAMAN-ASIMI (Q413, 2026-12-05): eskiden rc=124 DUSTU sayılıp "koştu" diye
         # geçiyordu; bitmeyen kip koşabilmiş sayılmaz. Ölçüm: son iki CI koşusunda (47500711553
         # · 47134713174) en yavaş K: birimi 160,8 / 160,1 s < KIP_ZAMAN_ASIMI 300 s.
-        if etiket in ("COKTU", "KIP-RED", "KURULAMADI", "ZAMAN-ASIMI"):
+        # OLDURULDU / SONUCSUZ (Q414, 2026-12-05): dışarıdan öldürülen ya da raporunu basmadan
+        # rc≠0 ile biten kip de koşabilmiş sayılmaz (etiket tanımı: run_battery.mutasyon_karari).
+        if etiket in ("COKTU", "KIP-RED", "KURULAMADI", "ZAMAN-ASIMI", "OLDURULDU", "SONUCSUZ"):
             sebep = " | ".join(s.strip() for s in cikti.splitlines()[-3:])[:300].strip()
             # ⛔ SEBEPSİZ ARIZA RAPORLANMAZ (2026-08-29, CI run 33265820879): iki koşucu
             # `KURULAMADI(rc=2): ` diye BOŞ mesajla düştü (teşhis sebebini kendi stdout
