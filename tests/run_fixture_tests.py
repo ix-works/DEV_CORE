@@ -2155,6 +2155,18 @@ def _eslesme(rel: str) -> tuple[set[str] | None, str]:
     return birimler, " + ".join(dict.fromkeys(gerekceler))
 
 
+def _tam_notu(rel: str, br: set[str], gerekce: str) -> str:
+    """TAM'a düşen ama haritada AÇIK birimleri de olan dosyanın satırı (Q413, 2026-12-05).
+
+    Karar değişmez (fail-closed TAM); satır yalnız haritadaki açık birimleri de BASAR ki
+    `--listele` çıktısından kardeş listesi okuyan (B0-KADANS) bu dosyada boş liste
+    üretmesin. Kaynak tek: birimler HARITA'dan, ikinci bir liste tutulmaz.
+    """
+    acik = sorted(b for b in br if b != TAM)
+    ek = f" + {', '.join(acik)}" if acik else ""
+    return f"{rel} → TAM süite{ek} ({gerekce})"
+
+
 def birimleri_sec(dosyalar: list[str]) -> tuple[set[str] | None, list[str]]:
     """(seçim | None, görünür notlar). None = TAM süite (fail-closed)."""
     notlar: list[str] = []
@@ -2175,7 +2187,7 @@ def birimleri_sec(dosyalar: list[str]) -> tuple[set[str] | None, list[str]]:
             tam = True
             continue
         if TAM in br:
-            notlar.append(f"{rel} → TAM süite ({gerekce})")
+            notlar.append(_tam_notu(rel, br, gerekce))
             tam = True
             continue
         if not br:
@@ -2237,7 +2249,7 @@ KIP_ZAMAN_ASIMI = 300
 
 
 def kip_kosabilirligi(secim_kosucu: set[str] | None = None) -> tuple[int, int, list[str]]:
-    """(geçen, toplam, hatalar) — her kipli koşucunun İLK kipi çökmeden koşuyor mu?
+    """(geçen, toplam, hatalar) — her kipli koşucunun İLK kipi çökmeden ve süresinde koşuyor mu?
 
     `secim_kosucu` (Q354 `--parca`): verilirse YALNIZ bu dizin adlı koşucular. `None` =
     bugünkü davranış (hepsi).
@@ -2269,8 +2281,11 @@ def kip_kosabilirligi(secim_kosucu: set[str] | None = None) -> tuple[int, int, l
         kod, cikti, _sure = RB.kos([sys.executable, str(kosucu), kip],
                                    HERE.parent, KIP_ZAMAN_ASIMI)
         etiket, _ok = RB.mutasyon_karari(kod, cikti, None, None)
-        # "KOŞABİLDİ" = çökmedi · kipi reddetmedi · kurulum yapamadan durmadı.
-        if etiket in ("COKTU", "KIP-RED", "KURULAMADI"):
+        # "KOŞABİLDİ" = çökmedi · kipi reddetmedi · kurulum yapamadan durmadı · süresinde
+        # bitti. ZAMAN-ASIMI (Q413, 2026-12-05): eskiden rc=124 DUSTU sayılıp "koştu" diye
+        # geçiyordu; bitmeyen kip koşabilmiş sayılmaz. Ölçüm: son iki CI koşusunda (47500711553
+        # · 47134713174) en yavaş K: birimi 160,8 / 160,1 s < KIP_ZAMAN_ASIMI 300 s.
+        if etiket in ("COKTU", "KIP-RED", "KURULAMADI", "ZAMAN-ASIMI"):
             sebep = " | ".join(s.strip() for s in cikti.splitlines()[-3:])[:300].strip()
             # ⛔ SEBEPSİZ ARIZA RAPORLANMAZ (2026-08-29, CI run 33265820879): iki koşucu
             # `KURULAMADI(rc=2): ` diye BOŞ mesajla düştü (teşhis sebebini kendi stdout
@@ -3205,7 +3220,7 @@ def _main(argv: list[str] | None = None) -> int:
         k_secim = (None if parca_plan is None
                    else {b[2:] for b in parca_plan if b.startswith("K:")})
         print("\n" + "-" * 60)
-        print("kip koşabilirliği (koşucu başına İLK kip; ölçüt: çökmeden koştu mu)")
+        print("kip koşabilirliği (koşucu başına İLK kip; ölçüt: çökmeden ve süresinde koştu mu)")
         k_gecen, k_toplam, k_hatalar = kip_kosabilirligi(k_secim)
         for h in k_hatalar:
             print(f"  [FAIL] {h}")

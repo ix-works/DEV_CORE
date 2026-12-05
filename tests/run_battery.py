@@ -10,7 +10,10 @@ yazılır, ekrana yalnız özet tablo çıkar (bağlam ekonomisi).
 
 ⛔ **Bu bir KAPI DEĞİLDİR.** Hiçbir kuralı zorlamaz, hiçbir gate'in yerine geçmez.
 Tam süit (`tests/run_fixture_tests.py`) ve CI aynen yerinde durur; bu araç yalnız
-ARA adımların koşum maliyetini düşürür. Teslimden önce tam süit YİNE koşulur.
+ARA adımların koşum maliyetini düşürür. Tam süiti CI koşar (yerelde koşulmaz; iş bölümü
+`playbook/howto-infra-fix-proseduru.md` B0). ⚠ CI kip YAKALAMASINI ölçmez (BÖLÜM 4 yalnız
+ilk kipin çökmeden ve süresinde koştuğuna bakar) ⇒ kiplerin tespit gücü YALNIZ bu araçta ölçülür.
+Hangi birim / hangi kip / ne zaman: `governance/infra-test-recipes.md` B0-KADANS.
 
 ──────────────────────────────────────────────────────────────────────────────
 KİP KEŞFİ — ÜÇ KATMANLI, `--help`e GÜVENMEZ (korpusa karşı ölçüldü: 90 koşucu,
@@ -50,6 +53,9 @@ SATIR SONUCU — "exit 0" TEK BAŞINA ANLAM TAŞIMAZ (bu araç dört ayrı hâli
               KURULAMADI(exit 2 VEYA 3 = koşucu SAYI RAPORLAMADAN durdu)     → FAIL
               KIP-RED([DURDU]/[KULLANIM] = koşucu kipi tanımadı)             → FAIL
               COKTU(Traceback)                                              → FAIL
+              ZAMAN-ASIMI(rc=124 + `[ZAMAN-ASIMI]` = koşucu süresinde bitmedi) → FAIL
+                     (Q413, 2026-12-05: eskiden rc=124 "exit≠0" diye DUSTU=PASS
+                     sayılıyordu ⇒ asılı kalan mutasyon "yakalandı" görünürdü.)
   ⛔ "kurulamadı", "kaçtı" DEĞİLDİR ve "çökme", "FAIL" değildir — üçü ayrı satır
      etiketi taşır, çünkü üçünün onarımı ayrıdır.
 
@@ -70,6 +76,15 @@ NİHAİ EXIT: 1 — taban YEŞİL değilse · bir kip KACTI/KURULAMADI/KIP-RED/C
             raporu dürüst tutar. Bilinçli: eksik payda her koşumda kırmızı üretseydi
             araç, işin normal ortasında (yeni dosya yazılmışken) kullanılamaz olurdu.
 
+PARALELLİK (Q413, 2026-12-05) — YALNIZ AYNI KOŞUCUNUN KİPLERİ ARASINDA, YALNIZ İZİN LİSTESİ:
+  Taban, kardeş sırası ve `--precommit` SERİ kalır; paralel koşan tek şey bir koşucunun kendi
+  mutasyon kipleridir ve yalnız `PARALEL_OLCULDU` kümesindeki koşucular için. Gerekçe: iki
+  kip ortak bir yolu paylaşırsa girişim mutasyonu DÜŞÜRÜR ⇒ `DUSTU` = PASS, yani sahte-yeşil
+  SESSİZDİR. Bu yüzden liste ret değil İZİN listesidir: üye olmak için seri ↔ paralel
+  (en az iki kez) koşuda kip başına etiketin BİREBİR aynı çıktığı ölçülmüş olmalı (kanıt:
+  `governance/infra-test-recipes.md` §B0-BATARYA). Listede olmayan koşucu seri koşar.
+  `--seri` her şeyi seri koşturur (geri dönüş); `--isci N` paralel işçi sayısı.
+
 ÇOCUK ORTAMI: `run_fixture_tests.py::run_ozel` ile BİREBİR aynı (IX_* ve
 CLAUDE_PROJECT_DIR temizlenir, cwd = repo kökü). ⛔ `PYTHONUTF8` ENJEKTE EDİLMEZ:
 enjekte edilseydi burada yeşil olan bir koşucu CI'da (env'siz) kırmızı olabilirdi —
@@ -81,6 +96,8 @@ Kullanım:
     python tests/run_battery.py <fixture-adi> --liste          # yalnız keşif (koşum yok)
     python tests/run_battery.py <fixture-adi> --kip --mutasyon-x   # elle kip seçimi
     python tests/run_battery.py <fixture-adi> --repo <yol>      # kök enjeksiyonu (test)
+    python tests/run_battery.py <fixture-adi> --seri            # paralelliği kapat (geri dönüş)
+    python tests/run_battery.py <fixture-adi> --isci 4          # paralel işçi sayısı
 Korpus: tests/fixtures/run_battery/run.py
 """
 from __future__ import annotations
@@ -92,6 +109,7 @@ import re
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 for _s in (sys.stdout, sys.stderr):
@@ -117,6 +135,26 @@ DURUS_MARKORLERI = ("[DURDU]", "[KULLANIM]")
 # genişletildi: 108 kip taramasında DÜŞEN her mutasyon rc=1 döndürüyor, HİÇBİRİ 3
 # döndürmüyor ⇒ genişleme "DUSTU"dan hiçbir gerçek vaka çalmaz (0 fark, saf precision).
 _KURULAMADI_KODLARI = (2, 3)
+# Zaman aşımı `kos()` içinde üretilir (rc 124 + işaret); İKİSİ birlikte aranır ki kendi
+# çıktısında `[ZAMAN-ASIMI]` metni basan bir koşucu bu etiketi yanlışlıkla almasın.
+ZAMAN_ASIMI_KODU = 124
+ZAMAN_ASIMI_IZI = "[ZAMAN-ASIMI]"
+# İZİN LİSTESİ — kipleri paralel koşabilen koşucular. Üyelik ÖLÇÜMLE girer (seri ↔ paralel,
+# paralel ≥2 kez, kip başına etiket birebir aynı; kanıt §B0-BATARYA). Ölçülmemiş koşucu
+# SERİ koşar. ⛔ Bilinen paylaşılan sabit yol taşıyanlar (ölçüldü 2026-12-05, statik tarama):
+# `fm_okuma_where_used` (REPO/.tmp/fm_okuma_where_used_kum) · `run_battery` (P5 gerçek repoda
+# .tmp/battery/statusline_token_esikleri-taban.txt) — listeye ALINMAZ.
+# Üyelik ölçümü 2026-12-05 (Q413, 8 işçi, seri = değişiklik öncesi araç): beş koşucu, 125 kip,
+# seri ↔ paralel×2 kip başına etiket+skor farkı 0, ZAMAN-ASIMI 0; checklist_check 1334,8 s →
+# 478,5 / 471,3 s (tablo: governance/infra-test-recipes.md B0-KADANS 6).
+# ⛔ ÇIKARILDI (2026-12-05, Q413 düzeltme turu): `ui5_library_kipi` · `ui5_ortak_kutuphane_sablonu`
+# — ikisi de `UI5_CLI` verilince gerçek `ui5 build` (E yolu) koşar; üyelik ölçümü CLI'sızdı (E
+# yolu [ATLA]). CLI'lı ölçümde seri 196,0 s tamamlandı, paralel (8 işçi) koşu ~17 sn sonra
+# sistem bellek baskısıyla dışarıdan durduruldu ⇒ E yolunun paralel yalıtımı ÖLÇÜLEMEDİ ⇒ SERİ.
+PARALEL_OLCULDU = frozenset({
+    "checklist_check", "ui5_freestyle_sablon", "ui5_kutuphane",
+})
+VARSAYILAN_ISCI = max(1, min(8, os.cpu_count() or 1))
 OZET_SATIR_BUTCESI = 22
 NOTLAR: list[str] = []
 
@@ -243,6 +281,8 @@ def kos(komut: list[str], repo: Path, zaman_asimi: int) -> tuple[int, str, float
 def taban_karari(kod: int, cikti: str) -> tuple[str, bool]:
     if COKME_IZI in cikti:
         return "COKTU", False
+    if kod == ZAMAN_ASIMI_KODU and ZAMAN_ASIMI_IZI in cikti:
+        return "ZAMAN-ASIMI", False
     if kod == 0:
         return "YESIL", True
     return "KIRMIZI", False
@@ -257,6 +297,8 @@ def mutasyon_karari(kod: int, cikti: str, skor: str | None,
         return "COKTU", False
     if kod in _KURULAMADI_KODLARI:
         return "KURULAMADI", False
+    if kod == ZAMAN_ASIMI_KODU and ZAMAN_ASIMI_IZI in cikti:
+        return "ZAMAN-ASIMI", False      # bitmedi ≠ yakaladı (Q413)
     if kod != 0:
         return "DUSTU", True
     if skor is None or taban_skor is None:
@@ -307,7 +349,8 @@ def _precommit_paydasi(repo: Path) -> tuple[int, int]:
 
 
 def _batarya(repo: Path, ad: str, kipler: list[str] | None, zaman_asimi: int,
-             mutasyonlu: bool) -> list[tuple[str, str, str, str, float, bool | None]]:
+             mutasyonlu: bool,
+             isci: int = 1) -> list[tuple[str, str, str, str, float, bool | None]]:
     """(birim, beklenen, sonuc, skor, sure, ok) satırları.
 
     `ok` ÜÇ DEĞERLİDİR: True = PASS · False = FAIL · **None = ATLA (ölçülmedi)**.
@@ -340,14 +383,30 @@ def _batarya(repo: Path, ad: str, kipler: list[str] | None, zaman_asimi: int,
                          f"ATLANDI ({len(kipler)} kip; taban {etiket})", "-", 0.0, False))
         return satirlar
 
-    for k in kipler:
-        mk, mc, ms = kos([sys.executable, str(kosucu), k], repo, zaman_asimi)
+    def _kip_kos(k: str) -> tuple[int, str, float]:
+        sonuc = kos([sys.executable, str(kosucu), k], repo, zaman_asimi)
+        _ham_yaz(repo, ad, k.lstrip("-"), sonuc[1])   # kip biter bitmez: ilerleme diskten izlenir
+        return sonuc
+
+    # PARALEL yalnız İZİN LİSTESİNDEKİ koşucunun kendi kipleri arasında (Q413). Sonuçlar
+    # GÖNDERİM sırasıyla toplanır ⇒ her sonuç KENDİ kipine bağlı kalır. ⚠ Bitiş sırasıyla
+    # toplamak satır adlarını değiştirmez ama ETİKETLERİ kaydırır (ölçüldü: korpus N14).
+    paralel = isci > 1 and ad in PARALEL_OLCULDU and len(kipler) > 1
+    if paralel:
+        with ThreadPoolExecutor(max_workers=min(isci, len(kipler))) as havuz:
+            isler = [havuz.submit(_kip_kos, k) for k in kipler]
+            sonuclar = [f.result() for f in isler]
+    else:
+        sonuclar = [_kip_kos(k) for k in kipler]
+
+    for k, (mk, mc, ms) in zip(kipler, sonuclar):
         m_skor = _skor(mc)
         m_etiket, m_ok = mutasyon_karari(mk, mc, m_skor, t_skor)
-        _ham_yaz(repo, ad, k.lstrip("-"), mc)
         satirlar.append((f"{ad} {k}", "dusmeli", f"{m_etiket}(rc={mk})",
                          m_skor or "-", ms, m_ok))
-    NOTLAR.append(f"{ad}: kesif={kaynak} · {len(kipler)} kip")
+    kip_kipi = (f"paralel({min(isci, len(kipler))})" if paralel else
+                ("seri" if isci <= 1 or len(kipler) <= 1 else "seri (izin listesinde degil)"))
+    NOTLAR.append(f"{ad}: kesif={kaynak} · {len(kipler)} kip · {kip_kipi}")
     return satirlar
 
 
@@ -362,9 +421,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--liste", action="store_true", help="yalniz kesif; hicbir sey kosulmaz")
     ap.add_argument("--repo", default=None, help="repo koku (varsayilan: bu dosyanin ustu)")
     ap.add_argument("--zaman-asimi", type=int, default=300)
+    ap.add_argument("--seri", action="store_true",
+                    help="paralelligi kapat: her kip sirayla (geri donus)")
+    ap.add_argument("--isci", type=int, default=VARSAYILAN_ISCI,
+                    help="izin listesindeki kosucunun kipleri icin paralel isci sayisi")
     a = ap.parse_args(argv)
 
     repo = Path(a.repo).resolve() if a.repo else VARSAYILAN_REPO
+    isci = 1 if a.seri else max(1, a.isci)
 
     if a.liste:
         cikis = 0
@@ -379,9 +443,10 @@ def main(argv: list[str] | None = None) -> int:
         return cikis
 
     t0 = time.time()
-    satirlar = _batarya(repo, a.fixture, a.kip, a.zaman_asimi, mutasyonlu=True)
-    for kardes in a.kardes:
-        satirlar += _batarya(repo, kardes, None, a.zaman_asimi, mutasyonlu=a.kardes_tam)
+    satirlar = _batarya(repo, a.fixture, a.kip, a.zaman_asimi, mutasyonlu=True, isci=isci)
+    for kardes in a.kardes:          # kardeşler SIRAYLA (paralellik yalnız bir koşucunun kipleri)
+        satirlar += _batarya(repo, kardes, None, a.zaman_asimi, mutasyonlu=a.kardes_tam,
+                             isci=isci)
 
     if a.precommit:
         gate = repo / "scripts" / "git-hooks" / "core_precommit.py"
@@ -442,7 +507,8 @@ def main(argv: list[str] | None = None) -> int:
           f"[{round(time.time() - t0, 1)}s]  ham cikti: .tmp/battery/")
     if dusuk:
         print("DUSEN: " + " · ".join(f"{s[0]}→{s[2]}" for s in dusuk[:8]))
-    print("⚠ BATARYA TAM SUIT DEGILDIR — teslimden once: python tests/run_fixture_tests.py")
+    print("⚠ BATARYA TAM SUIT DEGILDIR — tam suiti CI kosar (KOD DONDU → draft PR); "
+          "kadans: governance/infra-test-recipes.md B0-KADANS")
     return 1 if dusuk else 0
 
 

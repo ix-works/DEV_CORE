@@ -24,13 +24,15 @@ bulunamadığında araç bunları AYRI etiketlerle ve exit 1 ile bildirmeli.
   (k) kardeş fixture VARSAYILAN olarak yalnız TABAN koşar           → N10
   (l) `PYTHONUTF8` OLMADAN da çalışır (Windows cp1254 tuzağı)      → N11
   (m) özet BÜTÇELİ (bağlam ekonomisi) + ham çıktı diske yazılır     → P6, P7
+  (n) zaman aşımı "düştü" SAYILMAZ (asılı mutasyon ≠ yakalandı)    → N12   (Q413)
+  (o) kip paralelliği YALNIZ izin listesinde; sonuç kendi kipine bağlı; `--seri` → N13-N16 (Q413)
 
 ⚠ **Sentetik koşucular KUM İÇİNDE yaşar** (`tempfile.TemporaryDirectory`); gerçek
 `tests/fixtures/` ağacına hiçbir şey yazılmaz. Gerçek repoya karşı koşan vektörler
 (P1-P6) yalnız OKUR; aracın kendi `.tmp/battery/` çıktısı gitignore'ludur.
 
 Koşum:  python tests/fixtures/run_battery/run.py
-MUTASYON — ALTI AYRI DEĞİŞMEZ (hiçbiri diğerini kapsamaz; her biri TEK çapayı keser):
+MUTASYON — ON BİR AYRI DEĞİŞMEZ (hiçbiri diğerini kapsamaz; her biri TEK çapayı keser):
   --mutasyon-kacak-kor     KACTI kararı PASS sayılır          → N2 DÜŞMELİ
   --mutasyon-kurulum-kor   KURULAMADI(exit 2/3) PASS sayılır  → N4b + N4c DÜŞMELİ
   --mutasyon-uc-kor        exit 3 yeniden "DUSTU" sayılır     → N4c DÜŞMELİ (yalnız o)
@@ -38,6 +40,11 @@ MUTASYON — ALTI AYRI DEĞİŞMEZ (hiçbiri diğerini kapsamaz; her biri TEK ç
   --mutasyon-cokme-kor     Traceback görmezden gelinir        → N5 DÜŞMELİ
   --mutasyon-olcum-kor     OLCULEMEDI PASS sayılır            → N8 DÜŞMELİ
   --mutasyon-kesif-kor     DOKÜMAN keşif katmanı sökülür      → P2 DÜŞMELİ
+  --mutasyon-zaman-kor     ZAMAN-ASIMI PASS sayılır           → N12 DÜŞMELİ        (Q413)
+  --mutasyon-paralel-kor   izin listesi yok sayılır           → N16 DÜŞMELİ        (Q413)
+  --mutasyon-seri-kor      `--seri` geri dönüşü yok sayılır   → N15 DÜŞMELİ        (Q413)
+  --mutasyon-sira-kor      paralel sonuç bitiş sırasıyla      → N14 DÜŞMELİ        (Q413;
+                           satır adları kip sırasında kalır, ETİKETLER kayar — ölçüldü)
 Mutasyon git ref'inden DEĞİL **bugünkü kaynaktan** üretilir (taban kayması tuzağı yapısal
 olarak yok — merge sonrası da aynı ölçer). Desen 1 kez bulunmazsa koşucu SAYI RAPORLAMADAN
 durur (`exit 2`): "kurulamadı", "kaçtı" değildir.
@@ -66,7 +73,8 @@ ARAC = REPO / "tests" / "run_battery.py"
 # ⛔ BİLİNMEYEN KİP SESSİZCE YEŞİL GEÇMESİN (negatif_test_harness sözleşmesi).
 GECERLI_KIP = {"--mutasyon-kacak-kor", "--mutasyon-kurulum-kor", "--mutasyon-red-kor",
                "--mutasyon-cokme-kor", "--mutasyon-olcum-kor", "--mutasyon-kesif-kor",
-               "--mutasyon-uc-kor"}
+               "--mutasyon-uc-kor", "--mutasyon-zaman-kor", "--mutasyon-paralel-kor",
+               "--mutasyon-seri-kor", "--mutasyon-sira-kor"}
 for _a in sys.argv[1:]:
     if _a not in GECERLI_KIP:
         print(f"[DURDU] bilinmeyen kip: {_a!r} — gecerli: {sorted(GECERLI_KIP)}")
@@ -106,6 +114,18 @@ MUTASYONLAR = {
                              '        return "OLCULEMEDI", True'),
     "--mutasyon-kesif-kor": ('    if belge:\n        return sorted(belge), "DOKUMAN"',
                              '    if False and belge:\n        return sorted(belge), "DOKUMAN"'),
+    # Q413 (2026-12-05) — dört AYRI değişmez, her biri TEK vektörü düşürür:
+    "--mutasyon-zaman-kor": ('        return "ZAMAN-ASIMI", False      # bitmedi ≠ yakaladı (Q413)',
+                             '        return "ZAMAN-ASIMI", True'),
+    "--mutasyon-paralel-kor": (
+        "    paralel = isci > 1 and ad in PARALEL_OLCULDU and len(kipler) > 1",
+        "    paralel = isci > 1 and len(kipler) > 1"),
+    "--mutasyon-seri-kor": ("    isci = 1 if a.seri else max(1, a.isci)",
+                            "    isci = max(1, a.isci)"),
+    "--mutasyon-sira-kor": (
+        "            sonuclar = [f.result() for f in isler]",
+        "            sonuclar = [f.result() for f in "
+        "__import__('concurrent.futures').futures.as_completed(isler)]"),
 }
 
 
@@ -374,6 +394,95 @@ rc, c = arac_kos(["ayiran"], KUM, utf8=False)
 kontrol("N11 PYTHONUTF8 OLMADAN da kosar (Turkce ozet, UnicodeEncodeError yok)",
         rc == 0 and "AYIRDI" in c and "UnicodeEncodeError" not in c,
         f"rc={rc} · UnicodeEncodeError={'UnicodeEncodeError' in c}")
+
+# ═══════════════ Q413 (2026-12-05) — ZAMAN AŞIMI + KİP PARALELLİĞİ ═══════════════
+# N12: asılı kalan mutasyon "yakalandı" (DUSTU) SAYILMAZ — eskiden rc=124 exit≠0 diye PASS'ti.
+kosucu("asili", """
+    import sys, time
+    _GECERLI_KIP = {"--mutasyon-h"}
+    if len(sys.argv) > 1:
+        time.sleep(60)
+    print("6/6 OK")
+""")
+rc, c = arac_kos(["asili", "--zaman-asimi", "3"], KUM)
+kontrol("N12 ⭐ mutasyon zaman asimi -> ZAMAN-ASIMI, 'DUSTU' DEGIL + exit 1",
+        rc == 1 and "ZAMAN-ASIMI" in c and "DUSTU" not in c,
+        f"rc={rc} · {satir(c, 'mutasyon-h').strip()[:80]}")
+
+# N13-N16: paralellik YALNIZ izin listesindeki koşucunun kipleri arasında. Sentetik koşucu
+# izin listesindeki bir ADI taşır (kum `--repo` ile verilir; aracın kendi listesi ölçülür,
+# test düğmesi YOK). Her kip başlangıç/bitiş zamanını yazar ⇒ eşzamanlılık DUVAR SAATİNDEN
+# değil aralık çakışmasından ölçülür (yük altındaki makinede de kararlı).
+IZDIR = KOK / "iz_aralik"
+_ARALIKLI = """
+    import sys, time, pathlib
+    _GECERLI_KIP = {"--mutasyon-p1", "--mutasyon-p2", "--mutasyon-p3", "--mutasyon-p4"}
+    k = sys.argv[1] if len(sys.argv) > 1 else ""
+    if not k:
+        print("4/4 OK")
+        sys.exit(0)
+    d = pathlib.Path(r"@IZ@") / "@AD@"
+    d.mkdir(parents=True, exist_ok=True)
+    t0 = time.time()
+    time.sleep(2.5 if k.endswith("p1") else 1.5)
+    (d / (k.lstrip("-") + ".txt")).write_text("%r %r" % (t0, time.time()), encoding="utf-8")
+    dusen = k[-1] in "13"
+    print("1/4 OK" if dusen else "2/4 OK")
+    sys.exit(1 if dusen else 0)
+"""
+IZINLI_AD = "checklist_check"          # aracın PARALEL_OLCULDU kümesinde
+for _ad in (IZINLI_AD, "yabanci_aralikli"):
+    kosucu(_ad, _ARALIKLI.replace("@IZ@", str(IZDIR)).replace("@AD@", _ad))
+# ⚠ f-string ile kurulur: düz `{"--mutasyon-p1": …}` sözlük literali bu dosyanın KENDİ kip
+# BEYANI sayılırdı (P9 öz-keşif) ve araç hayalet kip koşardı.
+BEKLENEN_ETIKET = {f"--mutasyon-p{i}": e
+                   for i, e in zip(range(1, 5), ("DUSTU", "AYIRDI", "DUSTU", "AYIRDI"))}
+
+
+def _aralik_kos(ad: str, *ek: str) -> tuple[int, str, bool, list[str], dict[str, str]]:
+    """(rc, çıktı, kipler çakıştı mı, tablo sırası, kip→etiket)."""
+    d = IZDIR / ad
+    if d.is_dir():
+        for f in d.glob("*.txt"):
+            f.unlink()
+    rc, c = arac_kos([ad, *ek], KUM)
+    araliklar = []
+    for f in sorted(d.glob("*.txt")) if d.is_dir() else []:
+        s, e = f.read_text(encoding="utf-8").split()
+        araliklar.append((float(s), float(e)))
+    cakisti = any(a[0] < b[1] and b[0] < a[1]
+                  for i, a in enumerate(araliklar) for b in araliklar[i + 1:])
+    sira, etiket = [], {}
+    for s in c.splitlines():
+        m = re.match(rf"{re.escape(ad)} (--mutasyon-p\d)\s+\S+\s+([A-Z-]+)\(", s)
+        if m:
+            sira.append(m.group(1))
+            etiket[m.group(1)] = m.group(2)
+    if len(araliklar) != 4:
+        cakisti = None             # ölçülemedi: iz dosyası eksik (vektör FAIL verir)
+    return rc, c, cakisti, sira, etiket
+
+
+rc, c, cak, sira, et = _aralik_kos(IZINLI_AD, "--isci", "4")
+kontrol("N13 izin listesindeki kosucunun kipleri ESZAMANLI kosar + exit 0",
+        rc == 0 and cak is True and "paralel(4)" in c and sira == sorted(BEKLENEN_ETIKET),
+        f"rc={rc} cakisti={cak} sira={sira}")
+# N14: her sonuç KENDİ kipine bağlanır. p1 en son biter ⇒ sonuçlar bitiş sırasıyla toplanırsa
+# satır adları yine kip sırasında kalır ama ETİKETLER kayar (p1'in satırına p2'nin sonucu) —
+# görünmeyen ve tehlikeli biçim budur; satır sırası değil kip→etiket eşlemesi ölçülür.
+kontrol("N14 ⭐ paralelde her kipin sonucu KENDI kipine bagli (bitis sirasi etiketi kaydirmaz)",
+        et == BEKLENEN_ETIKET, f"etiket={et}")
+
+rc, c, cak, sira, et = _aralik_kos(IZINLI_AD, "--isci", "4", "--seri")
+kontrol("N15 --seri geri donusu: kipler CAKISMAZ + ayni etiketler",
+        rc == 0 and cak is False and et == BEKLENEN_ETIKET,
+        f"rc={rc} cakisti={cak} etiket={et}")
+
+rc, c, cak, sira, et = _aralik_kos("yabanci_aralikli", "--isci", "4")
+kontrol("N16 ⭐ izin listesi DISI kosucu paralel KOSMAZ (olculmemis = seri)",
+        rc == 0 and cak is False and et == BEKLENEN_ETIKET
+        and "izin listesinde degil" in c,
+        f"rc={rc} cakisti={cak} etiket={et}")
 
 # ── RAPOR ────────────────────────────────────────────────────────────────────
 gecen = sum(1 for _, ok, _ in SONUC if ok)
