@@ -36,7 +36,7 @@ if sys.platform == 'win32' and hasattr(sys.stdout, 'reconfigure'):
 
 CONFIG = Path(__file__).resolve().parents[1] / 'abaplint' / 'abaplint.json'
 
-# Sürüm PİNLİ (2026-07-26; BUMP 2026-08-28: 2.120.5 → 2.120.38; BUMP 2026-10-03: → 2.120.64; BUMP 2026-10-27: → 2.120.89; BUMP 2026-11-19: → 2.120.111). Pin'siz `@abaplint/cli`
+# Sürüm PİNLİ (2026-07-26; BUMP 2026-08-28: 2.120.5 → 2.120.38; BUMP 2026-10-03: → 2.120.64; BUMP 2026-10-27: → 2.120.89; BUMP 2026-11-19: → 2.120.111; BUMP 2026-12-10: → 2.120.141). Pin'siz `@abaplint/cli`
 # her koşumda upstream latest'i çeker → lint davranışı bizden habersiz değişir (upstream'de
 # 2 haftada 43 commit) + tedarik-zinciri yüzeyi. Bump = BİLİNÇLİ karar: burayı güncelle,
 # bir class/program üzerinde koş, farkı gör.
@@ -71,7 +71,12 @@ CONFIG = Path(__file__).resolve().parents[1] / 'abaplint' / 'abaplint.json'
 #   2.120.111 → 196 OK · 25 FINDING · 1 FAIL* · toplam 23 bulgu satırı
 # Bulgu satırı kümesi (dosya, satır) BİREBİR AYNI. *FAIL = `measured=false reason=no-summary-line`
 # (paralel koşumda geçici); aynı dosya tek başına 2.120.89 ×1 + 2.120.111 ×2 → OK/OK/OK ⇒ sürüme bağlı değil.
-ABAPLINT_PIN = '@abaplint/cli@2.120.111'
+# 2026-12-10 bump'ı (2.120.111 → 2.120.141) AYNI YÖNTEMLE — 231 canlı artefakt (`.clas.abap` +
+# `.prog.abap`; `.tmp/` hariç), iki sürüm sırayla, dosya başına 3 paralel:
+#   2.120.111 → 204 OK · 26 FINDING · 1 FAIL* · toplam 35 bulgu satırı
+#   2.120.141 → 204 OK · 27 FINDING · 0 FAIL  · toplam 36 bulgu satırı
+# Tek fark FAIL* dosyası: tek başına iki sürümde de FINDING, aynı 1 satır ⇒ bulgu kümesi 36 = 36 BİREBİR.
+ABAPLINT_PIN = '@abaplint/cli@2.120.141'
 ISSUE_RE = re.compile(r'^(.*\.abap)\[(\d+),\s*(\d+)\]\s*-\s*(.+?)\s*\(([a-z_]+)\)\s*\[[EWI]\]\s*$')
 
 # ⛔ FAIL-OPEN KİLİDİ (2026-08-14) — "bulgu satırı görmedim" ≠ "temiz".
