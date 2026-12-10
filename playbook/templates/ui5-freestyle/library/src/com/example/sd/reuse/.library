@@ -2,7 +2,7 @@
 <library xmlns="http://www.sap.com/sap.ui.library.xsd">
   <name>com.example.sd.reuse</name>
   <vendor>Example Company</vendor>
-  <version>1.0.0</version>
+  <version>1.1.0</version>
   <copyright>Example Company — Ortak Ekran Kütüphanesi</copyright>
   <title>Ortak Ekran Kütüphanesi</title>
   <documentation>Ortak Ekran Kütüphanesi — rapor uygulamalarının paylaştığı ortak util, fragment ve metinler.</documentation>

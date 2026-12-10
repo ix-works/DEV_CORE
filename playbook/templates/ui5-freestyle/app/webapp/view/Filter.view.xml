@@ -5,6 +5,12 @@
   xmlns:core="sap.ui.core"
   xmlns:f="sap.ui.layout.form">
   <Page id="filterPage" title="{i18n>filter.title}" class="sapUiResponsiveContentPadding">
+    <!-- Seçim varyantı (ortak kütüphane SecimVaryanti; std/03 §10.0.2 madde 6): etiket "Varyant: <ad>" / "(Standart)" + düğme.
+         `sv` modeli kütüphane kurar (controller onInit), metinler kütüphanenin `ortak` modelinden. -->
+    <headerContent>
+      <Text id="svEtiket" text="{sv>/etiket}"/>
+      <Button id="svBtn" text="{ortak>sv.btn}" tooltip="{ortak>sv.btnTip}" press=".onSecimVaryanti"/>
+    </headerContent>
     <content>
       <!-- Seçim ekranı = SELECT-OPTIONS pariteli (std/03 §10.0.1, FE-32):
            her alan MultiInput + ValueHelpDialog (değer tablosu + "Koşulları tanımla");

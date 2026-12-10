@@ -13,15 +13,15 @@ hangi sürüm API'sine dayandığı aşağıdaki §4'te kanıtıyla yazılıdır
 **İki gövde vardır — seçim §1 adım 0'daki tabloyla yapılır:**
 
 - **`app/` — ORTAK KÜTÜPHANE TÜKETİCİSİ** (rapor ekranının varsayılanı; backend UI5 ≥ 1.120). Varyant penceresi,
-  kolon filtresi, toplam / ara toplam ve Excel **projenin ortak kütüphanesinden** gelir (manifest
+  seçim varyantı, kolon filtresi, toplam / ara toplam ve Excel **projenin ortak kütüphanesinden** gelir (manifest
   `sap.ui5.dependencies.libs`); uygulamaya util kopyası konmaz. Projede kütüphane yoksa (backend ≥ 1.120 — bu
   gövdenin koşulu) önce `library/`'den kurulur. Kurulum + tüketim reçetesi: `playbook/howto-ui5-ortak-kutuphane.md` ·
   kural: std/03 §10.0.2 · §8.
 - **`app-bagimsiz/` — KÜTÜPHANESİZ GÖVDE** — iki kullanım: **(1) rapor ekranı, backend UI5 < 1.120** · **(2) işlem
   ekranı, her sürümde** (rapor ↔ işlem ayrımı: std/03 §10.0.2 KAPSAM). Backend ≥ 1.120'de kütüphanesi olmayan
   projenin rapor ekranı bu gövdeye DÜŞMEZ — önce kütüphane kurulur (std/03 §10.0.2 madde 2). Varyant + kolon filtresi
-  uygulamanın kendi `util/`'indedir, toplam / ara toplam YOKTUR — rapor ekranında (kullanım 1) toplam ve varyant
-  kararı FS'te gerekçesiyle yazılır. §0–§6 bu gövdeyi anlatır.
+  uygulamanın kendi `util/`'indedir, toplam / ara toplam ve seçim varyantı YOKTUR — rapor ekranında (kullanım 1)
+  toplam, varyant ve seçim varyantı kararı FS'te gerekçesiyle yazılır (std/03 §10.0.2 madde 4). §0–§6 bu gövdeyi anlatır.
 
 ```
 ui5-freestyle/
@@ -105,7 +105,7 @@ Issue aç — `playbook/howto-cekirdek-bulgu-bildirimi.md`):
    | Ekran | Backend UI5 | Gövde | Toplam / varyant |
    |---|---|---|---|
    | Rapor (grid liste) | ≥ 1.120 | `app/` (+ projede yoksa önce `library/` kurulumu) — §8 | kütüphaneden; toplam: tutar/miktar kolonu varsa yöntem A, yoksa FS kararı (std/03 §10.0.2) |
-   | Rapor (grid liste) | 1.114 – 1.119 | `app-bagimsiz/` + `surum/1.71` | kütüphane ÇALIŞMAZ: taban ≥ 1.120 (1.114.10: `sap/ui/core/Lib` var ama `Lib.getResourceBundleFor` YOK — kütüphane bunu 4 modülde çağırır); 1.115–1.119 CDN'de yok ⇒ FS'te gerekçeli karar |
+   | Rapor (grid liste) | 1.114 – 1.119 | `app-bagimsiz/` + `surum/1.71` | kütüphane ÇALIŞMAZ: taban ≥ 1.120 (1.114.10: `sap/ui/core/Lib` var ama `Lib.getResourceBundleFor` YOK — kütüphane bunu 7 modülde çağırır); 1.115–1.119 CDN'de yok ⇒ FS'te gerekçeli karar |
    | Rapor (grid liste) | < 1.114 (ECC / 1.71 dahil) | `app-bagimsiz/` + `surum/1.71` | kütüphane yüklenemez (`sap/ui/core/Lib` 1.71.85 + 1.108.57'de 404) ⇒ FS'te gerekçeli karar |
    | İşlem ekranı (giriş / onay / değişiklik) | her sürüm | `app-bagimsiz/` + `surum/<v>` | kapsam dışı (kullanıcı kararı, std/03 §10.0.2) |
 
@@ -142,6 +142,8 @@ Issue aç — `playbook/howto-cekirdek-bulgu-bildirimi.md`):
 | `<BSP_ADI>` · `<SAP_PAKET>` · `<TRANSPORT_NO>` · `<UYGULAMA_ACIKLAMASI>` | `ui5-deploy.yaml`, `package.json` | deploy hedefi (deploy yalnız `deploy_ui.py` ile). `<BSP_ADI>` doldurulmadan kalırsa ad çözülmez: `deploy_ui.py --all` / `verify_ui_static_assets.py --all` app'i atlamaz, `[FAIL]` sayar (çıkış 1) |
 | `ZSD001_*` adları | `util/Config.js`, `view/*.xml`, `controller/List.controller.js` | demo entity/VH adları — servisin gerçek adlarıyla değişir |
 | `ZSD000_UI_VARIANT_O2` · `ZSD000_C_UI_VARIANT` | `app-bagimsiz`: `util/Config.js` `VARIANT` · kütüphane: `library/src/<ns-yolu>/util/Config.js` `VARYANT_SERVISI` | varyant servisi (`backend-referans/`) |
+| `PERSO_KEY` `ZSD001_LIST` · `SECIM_KIMLIGI` `ZSD001LISTSEL` | `app/webapp/util/Config.js` | düzen varyantı ve seçim varyantı rapor kimlikleri (servisteki `ReportId`) — İKİSİ harf duyarsız karşılaştırmada FARKLI olmak zorunda; seçim kimliği BÜYÜK harf, ≤ 40 (std/03 §10.0.2 madde 6; şablon testi A11) |
+| `"minVersion": "1.1.0"` (kütüphane bağımlılığı) | `app/webapp/manifest.json` `sap.ui5.dependencies.libs` | projedeki kütüphanenin `util/Surum.js` `SURUM`'u — kütüphane `1.1.0`'dan farklı sürümle kurulduysa değeri ona eşitle |
 | `com.example.sd.reuse` / `com/example/sd/reuse` | `library/` her dosya · `app/` manifest + index.html + `define` yolları | **kütüphane** kimliği (projede tek; adlandırma std/03 §2). İki biçimin İKİSİ de değiştirilir |
 | `Example Company` | `library/src/<ns-yolu>/.library` `<vendor>` + `<copyright>` | kurum adı |
 | `<KUTUPHANE_BSP_KUCUK>` | `app/webapp/index.html` resource-roots · `app/ui5.yaml` servestatic `path` | kütüphane BSP adı **küçük harf** (ICF yolu `/sap/bc/ui5_ui5/sap/<bsp>/`) |
@@ -248,22 +250,27 @@ sentetik projeye kopyalar, üç validator'ı koşar, sürüm yüzeyi kuralını 
 ## 7. Ortak ekran kütüphanesi (`library/`) — UI5 reuse library
 
 `library/` projenin **ortak ekran kütüphanesinin tam, çalışan, jenerik gövdesidir** (B120, 2026-11-30): çalışan bir
-kurulumun 1.3.0 sürümünden alınıp arındırıldı, sürümü `1.0.0`'a çekildi. Kütüphane kendi ui-root'unda tek başına
+kurulumun 1.3.0 sürümünden alınıp arındırıldı, sürümü `1.0.0`'a çekildi; seçim varyantı ve varyant kodunun
+`VaryantServisi` + `VaryantPenceresi`'ne ayrılması aynı kurulumun 1.4.0'ından aynı yolla eklendi (2026-12-10 —
+şablon sürümü `1.1.0`'a çıktı, şablon `app/` manifest'i kütüphaneyi `"minVersion": "1.1.0"` ile bağlar; yorumları çıkarılmış kod kaynağıyla satır satır aynı). Kütüphane kendi ui-root'unda tek başına
 durur (`<paket>/<ui-root>/<lib-dizini>/`), `webapp/` taşımaz; kaynak `src/<ns-yolu>/` altındadır.
 
 | Modül (`src/<ns-yolu>/util/`) | Görev |
 |---|---|
-| `TablePersonalizer` | kolon penceresi + düzen varyantları (kişisel / **genel**, varyant servisinde) + kolon filtresi menü öğesi · varsayılan varyant tarayıcıda (`<persoKey>_defVar`) · servis yoksa varyant işlemleri kapanır + ileti (sessiz yerel yedek YOK) |
+| `TablePersonalizer` | kolon penceresi + düzen varyantları (kişisel / **genel**, varyant servisinde) + kolon filtresi menü öğesi · varsayılan varyant (`<persoKey>_defVar`) ve son kolon görünürlüğü (`<persoKey>`) tarayıcıda · servis yoksa varyant işlemleri kapanır + ileti (sessiz yerel yedek YOK) |
+| `VaryantServisi` · `VaryantPenceresi` | varyant servisi istemcisi (okuma/yaratma/güncelleme/silme, ad normu, "benim mi", ★ tarayıcıda, ana modelin `sap-client`'ını devralan model — std/03 §18.5b) + varyant listesi penceresi (kaydet / farklı kaydet / genel yap / sil / ★); yükten bağımsız — düzen varyantı (`TablePersonalizer`) ve seçim varyantı (`SecimVaryanti`) ikisi de kullanır |
+| `SecimVaryanti` · `TarihKurali` | rapor **seçim ekranı varyantı** (std/03 §10.0.2 madde 6): seçim değerlerini ayrı rapor kimliğiyle kaydeder/uygular, ★ yalnız doldurur; tarih alanı sabit ya da 7 dinamik kural (yerel yıl/ay/gün aritmetiği) · `Config.BUGUN_TEST` = URL `?ortak-bugun=YYYY-MM-DD` (sınır günü testi) |
 | `KolonFiltrePenceresi` · `ColumnFilterParser` · `Sayi` · `Tarih` | kolon filtresi penceresi + kutu ayrıştırma; sayı/tarih oturum dilinin biçimiyle |
 | `ToplamYoneticisi` · `Toplam` · `TumSatir` · `PanelVeri` · `ToplamMenusu` · `ToplamPaneli` | toplam / ara toplam (yöntem A satır arası + B panel); kipler OData / yükleniyor / JSON / panel · `fragment/ToplamPopover` · `fragment/ToplamPaneli` |
 | `ExcelAktar` | kapsam sorusu · filtreye uyan tüm satırlar · toplam görünürken düzey özeti · "Uygulanan Filtre" sayfası |
-| `Config` | `VARYANT_SERVISI` · `TOPLAM_TAVAN` · `PANEL_GRUP_MAX` · `SEVIYE_MAX` (proje başına bir kez ayarlanır) |
+| `Config` | `VARYANT_SERVISI` · `TOPLAM_TAVAN` · `PANEL_GRUP_MAX` · `SEVIYE_MAX` (proje başına bir kez ayarlanır) · `BUGUN_TEST` (URL'den, yalnız test) |
 | `Surum` | `SURUM` — her yayında artırılır (`.library` + `library.js` + `package.json` ile aynı; fixture K2) |
 
-Metinler `messagebundle(_tr).properties` (113 anahtar); tüketici bunları manifest `ortak` modeliyle okur. Yorumlardaki
+Metinler `messagebundle(_tr).properties` (136 anahtar; seçim varyantının 23 `sv.*` anahtarı dahil — 2026-12-10'a kadar
+113); tüketici bunları manifest `ortak` modeliyle okur. Yorumlardaki
 `K-…` / `H…` / `F…` / `TS §…` etiketleri kaynak kurulumun karar ve tasarım kayıtlarıdır — yeni projede karşılığı yoktur,
-gerekçe metni yanlarında yazılıdır. Yorumlardaki ve `messagebundle*.properties` başlığındaki `1.3.0` sürüm notları
-kaynak kurulumun tarihçesidir.
+gerekçe metni yanlarında yazılıdır. Yorumlardaki ve `messagebundle*.properties` başlığındaki `1.3.0` / `1.4.0` sürüm
+notları kaynak kurulumun tarihçesidir.
 
 Build + deploy (ölçülmüş üç fark, 2026-11-27, @ui5/cli 4.0.61 · @sap/ux-ui5-tooling 1.30.0):
 
@@ -305,6 +312,7 @@ Tam akış (kütüphane kurulumu dahil): `playbook/howto-ui5-ortak-kutuphane.md`
 | Yerelde kütüphane: `fiori-tools-servestatic` proxy bloğundan SONRA + `beforeMiddleware: fiori-tools-proxy`; önce `npm run build-lib` | `ui5.yaml` · `package.json` |
 | Yaşam döngüsü: `TablePersonalizer` → `ToplamYoneticisi` → `perso.setToplam` → `setModel(…, "tm")` → `ToplamMenusu`; girişte `baslat()`, başka rotada `durdur()`, `onExit` üçünü de `destroy` | `controller/List.controller.js` |
 | `rowsUpdated=".onUpdateFinished"` → `rowsGuncellendi()` (tüketici yükümlülüğü) | `view/List.view.xml` · `List.controller.js` |
+| Seçim varyantı: `new SecimVaryanti({ view, raporKimligi: Config.SECIM_KIMLIGI, tarihAlanlari, al, kirliMi, uygula, sifirla })` + `baslat()` (★ yalnız doldurur — `_secimUygula` liste isteği / `navTo` YOK) · başlık düğmesi `.onSecimVaryanti` + etiket `{sv>/etiket}` · Temizle → `standart()` · `onExit` → `destroy()` (reçete §3.3) | `controller/Filter.controller.js` · `view/Filter.view.xml` · `util/Config.js` |
 | ⭐ **Toplam'lı grid'de satır modu `visibleRowCountMode="Auto"`** — `rowMode` / `SurumParca.satirModu` DEĞİL (aşağıda); "toplam yok" kararında `SurumParca.satirModu` (adım 5) | `view/List.view.xml` |
 | Σ satırı (`_rt` = `SUB`/`GT`) vurgusu + gezinme yok | `view/List.view.xml` `rowSettingsTemplate` · `List.controller.js` `onOpen` |
 

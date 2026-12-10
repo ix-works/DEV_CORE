@@ -13,7 +13,7 @@ sap.ui.define([
   //   $orderby anahtar (sayfa kayması/tekrar olmasın) · iptal (loadToken) · ilerleme geri çağrısı.
   //
   // ⛔ FE-48: geçici model ana modelin istemci parametrelerini (sap-client) AÇIKÇA devralır — manifest dışı model bunu
-  //   kendiliğinden taşımaz (TablePersonalizer._mainModelClientParams ile aynı desen).
+  //   kendiliğinden taşımaz (VaryantServisi._mainModelClientParams ile aynı desen).
   // UI5 1.120.23: ODataModel yanıtı önbelleğe DERİN KOPYA olarak alır (ODataModel.js `merge({}, oResultData)`), success'e
   //   ORİJİNAL nesne gider ⇒ `__metadata` success nesnesinden yerinde atılabilir. Önbellek kopyası model destroy()'una kadar yaşar.
   //

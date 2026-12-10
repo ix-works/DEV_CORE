@@ -35,6 +35,10 @@ Bileşen (m.Table-LEGACY mekaniği — yalnız mobil-istisna; grid için yukarı
 4. Excel export (`sap.ui.export.Spreadsheet`): tüm filtreli satırlar,
    kapsam sorulu (Görünür/Tüm).
 5. localStorage kalıcı; selection/scr1 filtresiyle AND.
+   *(Şerh 2026-12-10 — standards/03 §16 madde 5: 3. ve 5. maddedeki localStorage `<persoKey>_vars` bugün
+   geçerli DEĞİL; kalıcılık DB varyant servisidir (kişisel + genel düzen varyantı servis tablosunda), tarayıcıda
+   yalnız ★ varsayılan seçimi (`<persoKey>_defVar`) ve son kolon görünürlüğü (`<persoKey>`) kalır. Seçim ekranı
+   değerlerinin varyantı ayrı kuraldır: standards/03 §10.0.2 madde 6.)*
 
 **Why:** Kullanıcılar liste ekranlarını SAP ALV gibi kullanıyor;
 tutarlılık + ORDER'de bu kanıtlandı. `P13nDialog`/`TablePersoController`
@@ -48,3 +52,5 @@ i18n (`op.* flt.* exp.* btn.cols btn.excel`); sort/filtre grid NATIVE menüden
 pattern: playbook/ui-freestyle-odata-v2.md §E; checklist UI-PERSO-01. Bağlı:
 [[feedback_freestyle-ui-preflight]] · [[project_sprint-plan-rap-revize]] (sprint şablonuna
 da bu DoD girer).
+
+Son-doğrulama: 2026-12-10 (yalnız madde 5 şerhi — kalıcılık yeri) · Applies-to: freestyle UI5 liste/rapor ekranı (ortak kütüphaneli ve kütüphanesiz gövde)

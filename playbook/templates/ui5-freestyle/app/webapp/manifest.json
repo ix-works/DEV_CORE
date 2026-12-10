@@ -35,7 +35,7 @@
         "sap.ui.layout": {},
         "sap.ui.table": {},
         "sap.ui.export": {},
-        "com.example.sd.reuse": {}
+        "com.example.sd.reuse": { "minVersion": "1.1.0" }
       }
     },
     "contentDensities": { "compact": true, "cozy": false },

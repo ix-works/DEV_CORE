@@ -876,7 +876,7 @@ Rapor/liste **seçim (filtre) ekranı** ABAP SELECT-OPTIONS pariteli olmalı —
   - **Ölçüm:** kaynak okuması yetmez — yaz + Enter → token sayısı, ardından Listele'nin ağ izindeki `$filter`'ında değer VAR MI (kod ≠ kablolama).
 - **Kanonik kaynak (kopyala): çekirdek şablonu [`playbook/templates/ui5-freestyle/`](../playbook/templates/ui5-freestyle/README.md)** — desen bileşenleri: filtre view'ı (MultiInput+VHD), VH yardımcıları (`_openVH`/`_applyVHSearch`/`_syncTokens`/`_parseSearchTerm`), util kolon filtresi (`TablePersonalizer._onColumnFilter` kutu + `_onMenuAc` → `KolonFiltrePenceresi`, ayrıştırma `ColumnFilterParser`; rapor ekranında bu üçü projenin ortak kütüphanesinden gelir — §10.0.2). ⚠ **Eskiden kanonik sayılan proje-içi kopyada validator YOKTU (2026-10-16 ölçüldü)** — ondan türeyen kopyalar aynı kusuru taşıdı; çekirdek şablonu bu boşluğu kapatmak üzere *Yazılı metin → token* maddesiyle üretildi (Issue #381). Kural kopya kaynağından bağımsızdır: kopyanda `addValidator` + Listele kapısı yoksa eksik say. Teknik + tuzaklar: [`playbook/ui-freestyle-odata-v2.md` §C](../playbook/ui-freestyle-odata-v2.md).
 
-### 10.0.2 Rapor ekranı = PROJENİN ORTAK KÜTÜPHANESİ (varyant penceresi + kolon filtresi + toplam / ara toplam) — STANDART (B120)
+### 10.0.2 Rapor ekranı = PROJENİN ORTAK KÜTÜPHANESİ (varyant penceresi + kolon filtresi + toplam / ara toplam + seçim varyantı) — STANDART (B120)
 
 > Kullanıcı kararı (27.11.2026): *"A ile ilerle"* — rapor ekranında toplam / ara toplam **yöntem A** ile ve ortak
 > kütüphaneden; kapsam **yalnız rapor ekranları**. Reçete: [`../playbook/howto-ui5-ortak-kutuphane.md`](../playbook/howto-ui5-ortak-kutuphane.md) ·
@@ -884,10 +884,10 @@ Rapor/liste **seçim (filtre) ekranı** ABAP SELECT-OPTIONS pariteli olmalı —
 
 - **NE:**
   1. **Bağla, kopyalama.** Rapor (seçim → grid liste) ekranının varyant penceresi, kolon filtresi ve Excel'i
-     **projenin ortak ekran kütüphanesinden** gelir: manifest `sap.ui5.dependencies.libs["<kütüphane>"] = {}`
-     (`lazy` DEĞİL) + `ortak` ResourceModel (`<kütüphane>.messagebundle`) + `index.html` resource-roots'ta kütüphane
-     kökü. Uygulamaya `TablePersonalizer` / `KolonFiltrePenceresi` / `ColumnFilterParser` / `Toplam*` / `ExcelAktar`
-     kopyası **konmaz**. Uygulamaya özel fark kütüphane seçenekleri ve kancalarıyla verilir (reçete §4), kütüphane
+     **projenin ortak ekran kütüphanesinden** gelir: manifest `sap.ui5.dependencies.libs["<kütüphane>"]`
+     (`lazy` DEĞİL; tüketicinin bağlandığı modülü getiren sürüm `"minVersion"` ile yazılır — reçete §5 madde 3) + `ortak` ResourceModel (`<kütüphane>.messagebundle`) + `index.html` resource-roots'ta kütüphane
+     kökü. Uygulamaya `TablePersonalizer` / `VaryantServisi` / `VaryantPenceresi` / `SecimVaryanti` / `TarihKurali` /
+     `KolonFiltrePenceresi` / `ColumnFilterParser` / `Toplam*` / `ExcelAktar` kopyası **konmaz**. Uygulamaya özel fark kütüphane seçenekleri ve kancalarıyla verilir (reçete §4), kütüphane
      kodu kopyalanıp değiştirilerek değil.
   2. **Projede kütüphane yoksa ve backend UI5 ≥ 1.120 ise önce kurulur** — çekirdek şablonundan
      (`templates/ui5-freestyle/library/`, reçete §2). Backend < 1.120 ise kütüphane kurulmaz; yol aşağıdaki
@@ -898,13 +898,18 @@ Rapor/liste **seçim (filtre) ekranı** ABAP SELECT-OPTIONS pariteli olmalı —
      ("toplam yok" da gerekçeli bir karardır). **Yöntem B** (grid dışında toplam paneli) yalnız FS'te gerekçesi
      yazılmış istisnadır (kütüphane B'yi `ToplamYoneticisi` panel seçenekleriyle — `panelTable` · `panelModel` ·
      `panelEntity` — taşır; reçete §3).
-  4. **FS taslağı iki kararı açıkça yazar — her biri kendi satırında, öğeleri tam:**
+  4. **FS taslağı üç kararı açıkça yazar — her biri kendi satırında, öğeleri tam:**
      - **Toplam satırı** = yöntem (A · B + gerekçe · yok + gerekçe) + A ya da B'de toplanan kolonlar + birim eşlemesi
        (tutar → para birimi kolonu, miktar → ölçü birimi kolonu, birimsiz).
-     - **Varyant satırı** = **mekanizma** + rapor kimliği (`persoKey`, varyant servisinde `ReportId`). Mekanizma:
-       backend ≥ 1.120'de projenin ortak kütüphanesinin varyantı (kişisel + genel); backend < 1.120'de (kütüphanesiz
-       gövde) kullanılan alternatif (ör. uygulamanın kendi varyant penceresi) + gerekçesi; mevcut kopya util'li raporun
-       taşınmayan revizyonunda uygulamanın mevcut varyant mekanizması (taşıma ayrı iştir — KAPSAM).
+     - **Varyant satırı** (grid **düzen** varyantı: kolon görünürlüğü / sırası / filtresi) = **mekanizma** + rapor
+       kimliği (`persoKey`, varyant servisinde `ReportId`). Mekanizma: backend ≥ 1.120'de projenin ortak kütüphanesinin
+       varyantı (kişisel + genel); backend < 1.120'de (kütüphanesiz gövde) kullanılan alternatif (ör. uygulamanın kendi
+       varyant penceresi) + gerekçesi; mevcut kopya util'li raporun taşınmayan revizyonunda uygulamanın mevcut varyant
+       mekanizması (taşıma ayrı iştir — KAPSAM).
+     - **Seçim varyantı satırı** (seçim ekranı değerleri — madde 6) = **mekanizma** + seçim varyantı kimliği (düzen
+       `persoKey`'inden harf duyarsız karşılaştırmada FARKLI) + dinamik tarih kuralı alan tarih alanları (tarih alanı yoksa "yok"). Mekanizma: backend
+       ≥ 1.120'de kütüphanenin `SecimVaryanti`'si; kütüphanesiz gövdede ya da mevcut kopya util'li raporun taşınmayan
+       revizyonunda "yok" ya da kullanılan alternatif + gerekçesi.
      Satırlardan biri yoksa ya da bir satırda bu öğelerden biri eksikse karar eksiktir.
   5. **Toplam'lı grid'de satır modu `visibleRowCountMode="Auto"`** (+ `minAutoRowCount`) — `rowMode` /
      `sap.ui.table.rowmodes.Auto` DEĞİL ve şablonun `SurumParca.satirModu`'su çağrılmaz. Ölçüldü (UI5 1.120.23):
@@ -912,6 +917,36 @@ Rapor/liste **seçim (filtre) ekranı** ABAP SELECT-OPTIONS pariteli olmalı —
      yalnız kaydırınca görünür. §2.6'daki "1.120 hattında `rowMode`" eşleşmesi **toplamsız** grid içindir.
      **Geçerlilik:** kütüphaneli (≥ 1.120) her Toplam'lı grid'de; gerekçe 1.120.23'te ölçüldü — sonraki sürümde
      `rowMode` davranışı ölçülüp reçete §8'e işlenene kadar geçerli (1.120 dışındaki 1.12x/1.13x ÖLÇÜLMEDİ — reçete §8).
+  6. **Seçim varyantı — rapor seçim ekranında ZORUNLU** (kullanıcı kararı 10.12.2026). Kullanıcı seçim ekranının
+     değerlerini ad vererek kaydeder, sonra seçip uygular. Kütüphanenin `SecimVaryanti` modülü bağlanır (bağlantı
+     örneği: şablon `app/` `Filter.controller.js` + `Filter.view.xml`; reçete §3.3):
+     - **Düzen varyantından ayrıdır:** aynı varyant servisi ve tablosu, **farklı rapor kimliği** — seçim varyantı
+       kimliği düzen `persoKey`'inden **harf duyarsız karşılaştırmada** farklı olmak ZORUNDA (aynıysa iki varyant türü
+       tek kayıt kümesinde karışır; düzen kimliği istemciden karışık harfle gidip sunucuda büyük harfle saklanır —
+       `<önek>_list` ile `<ÖNEK>_LIST` aynı kimliktir).
+       Kimlik **BÜYÜK harfle** yazılır, ≤ 40 karakter (servisteki `ReportId` büyük harf biçimlidir — kaynak kurulumun
+       `$metadata`'sında `MaxLength 40` + `sap:display-format="UpperCase"` ölçüldü); öneri `<persoKey öneki>SEL`.
+     - **Tarih alanı** sabit ya da dinamik kuralla saklanır: Bugün · Dün · Bu hafta (Pazartesi–Pazar) · Bu ay ·
+       Geçen ay · Bu yıl · Son N gün (bugün dahil, N 1–366). Dönem tamdır (ör. "Bu ay" = ayın 1'i – son günü); gün
+       tarayıcının yerel takviminde yıl/ay/gün ile hesaplanır — milisaniye eklemek yaz saati geçişinde günü kaydırır.
+     - **★ varsayılan varyant yalnız DOLDURUR:** açılışta seçim ekranını doldurur, **listeyi getirmez** (liste
+       isteği / `navTo` YOK — kullanıcı Listele'ye kendisi basar). Ekranda henüz Enter'lanmamış yazı varsa
+       (`kirliMi`) ★ uygulanmaz — kullanıcının girdisi ezilmez.
+     - **Temizle → Standart** (`standart()`). Görünen adlar: düğme "Seçim Varyantı", etiket "Varyant: <ad>" /
+       "(Standart)" (kütüphanenin `sv.*` metinleri).
+     - **Tüketici yükümlülükleri (kütüphane zorlayamaz):** `kirliMi` kancası **verilir** — kütüphanede isteğe
+       bağlıdır; verilmezse ★ yalnız `al()` anlık görüntüsüne bakar ve henüz Enter'lanmamış yazıyı `sifirla()` ile
+       sessizce siler (`SecimVaryanti` `_yarisKapisi`) · `al()` / `uygula()` / `kirliMi()` seçim ekranının **TÜM**
+       alanlarını kapsar (ekrana alan eklenince üçüne de eklenir; `al()`'da olmayan alan varyantta saklanmaz,
+       `kirliMi()`'de olmayan alandaki yazı ★ ile silinir) · `al()` token değerini kontrolden okur (modeldeki bayat
+       diziden değil) · `uygula()` model ile kontrolü birlikte yazar (programatik değişiklik `change` olayı doğurmaz)
+       ve VH alanının hata durumunu temizler (FE-34) · `uygula()` liste isteği atmaz / `navTo` yapmaz.
+     **İşlem ekranında** seçim varyantı kendiliğinden EKLENMEZ — eklemeden önce kullanıcıya sorulur (kullanıcı kararı
+     10.12.2026). **Kütüphanesiz gövde** (`app-bagimsiz/`) şablonu seçim varyantı taşımaz; o gövdedeki rapor ekranında
+     FS'te gerekçeli karar yazılır (madde 4). Kullanıcı işlem ekranı için **evet** derse ekran kendi gövdesinde
+     (`app-bagimsiz/`) kalır: backend ≥ 1.120 ise yalnız kütüphane bağlanır (madde 1'in üç bağ öğesi; util
+     kopyalanmaz) ve `SecimVaryanti` bu maddedeki gibi kurulur (bağlantı örneği şablon `app/`); < 1.120'de kütüphane
+     yüklenemez ⇒ seçim varyantı kurulamaz — bu kullanıcıya söylenir.
 - **KAPSAM:** YALNIZ rapor ekranları. **İşlem ekranları** (giriş · onay · değişiklik · iş akışı ekranı) **kapsam
   dışıdır — kullanıcı kararı (27.11.2026)**; orada bu bölüm uygulanmaz, kütüphane modülleri gerekirse kullanılabilir.
   **Rapor ↔ işlem ekranı ölçütü** *(ölçüt: kullanıcı kararının lider yorumu — kullanıcı onayı 2026-12-03)*: ekranın birincil
@@ -923,7 +958,8 @@ Rapor/liste **seçim (filtre) ekranı** ABAP SELECT-OPTIONS pariteli olmalı —
   "toplam yok" yazılır (yöntem B de kütüphanenin `ToplamYoneticisi` panel seçenekleriyle gelir — madde 3). O rapora tutar/miktar kolonu ya da toplam eklenen revizyonda ve
   rapor kütüphaneye taşınırken madde 3-4 FS'te karara bağlanır.
 - **SÜRÜM TABANI (ölçülmüş): ≥ 1.120.** Kütüphane `sap/ui/core/Lib` modülünün `getResourceBundleFor` fonksiyonunu
-  4 modülde (`TablePersonalizer` · `ToplamYoneticisi` · `ExcelAktar` · `Surum`) çağırır. Ölçüm
+  7 modülde (`TablePersonalizer` · `VaryantServisi` · `VaryantPenceresi` · `SecimVaryanti` · `ToplamYoneticisi` ·
+  `ExcelAktar` · `Surum`) çağırır. Ölçüm
   `GET https://ui5.sap.com/<sürüm>/resources/sap/ui/core/Lib-dbg.js` (2026-11-30): 1.71.85 → 404 · 1.108.57 → 404 ·
   **1.114.10 → 200 ama `getResourceBundleFor` 0 eşleşme** · 1.120.52 → 200 + 2 eşleşme; 1.115.1–1.119.0 CDN'de 404
   (ÖLÇÜLEMEDİ). Tüketici şablonu 1.120 hattında doğrulandı (kaynak kurulum backend UI5 1.120.23; şablon `ui5 build`,
@@ -931,8 +967,8 @@ Rapor/liste **seçim (filtre) ekranı** ABAP SELECT-OPTIONS pariteli olmalı —
 
   | Backend UI5 | Rapor ekranı |
   |---|---|
-  | ≥ 1.120 | madde 1-5 (kütüphane + yöntem A) |
-  | 1.114 – 1.119 | kütüphane ÇALIŞMAZ (1.114.10'da `Lib.getResourceBundleFor` yok; 1.115–1.119 ölçülemedi) ⇒ kütüphanesiz gövde (`app-bagimsiz/` + `surum/1.71`) + FS'te toplam ve varyant için gerekçeli karar |
+  | ≥ 1.120 | madde 1-6 (kütüphane + yöntem A + seçim varyantı) |
+  | 1.114 – 1.119 | kütüphane ÇALIŞMAZ (1.114.10'da `Lib.getResourceBundleFor` yok; 1.115–1.119 ölçülemedi) ⇒ kütüphanesiz gövde (`app-bagimsiz/` + `surum/1.71`) + FS'te toplam, varyant ve seçim varyantı için gerekçeli karar |
   | < 1.114 (ECC / 1.71 dahil) | kütüphane yüklenemez (`sap/ui/core/Lib` yok) ⇒ kütüphanesiz gövde + FS'te gerekçeli karar |
 
   Eski sürüm **muafiyet değil yönlendirmedir**: FS kararı yine yazılır. Bu standardın profil kapsamı
@@ -941,9 +977,13 @@ Rapor/liste **seçim (filtre) ekranı** ABAP SELECT-OPTIONS pariteli olmalı —
 - **NEDEN:** rapor başına kopyalanan varyant / filtre / toplam kodu bir düzeltmenin her kopyaya ayrı ayrı taşınmasını
   gerektirir ve kopyalar zamanla ayrışır (proje kopyalarının ayrışma ölçümü: `playbook/ui-freestyle-odata-v2.md` §E).
   Kaynak kurulumda kütüphaneye geçiş pilot 2 + iki dalgada 11 rapor olarak yapıldı ve kullanıcı testinden geçti;
-  tutar/miktar raporunda toplamın grid içinde (A) olması kullanıcı kararıdır.
+  tutar/miktar raporunda toplamın grid içinde (A) olması kullanıcı kararıdır. Seçim varyantı (madde 6) kullanıcı
+  kararıdır (10.12.2026: raporlarda varsayılan, işlem ekranında sorulur); kaynak kurulumda pilot raporda kullanıcı
+  testinden geçti. Kütüphanede olması aynı gerekçeyledir — rapor başına yazılan seçim kaydetme kodu kopyalar gibi
+  ayrışır.
 - **NE ZAMAN:** yeni rapor ekranı kurulurken · rapora tutar/miktar kolonu eklenirken · mevcut rapora toplam eklenirken ·
-  rapor kütüphaneye taşınırken · rapor FS taslağı yazılırken ·
+  kütüphaneli rapora seçim varyantı bağlanırken (madde 6) · rapor kütüphaneye taşınırken · rapor FS taslağı yazılırken ·
+  işlem ekranına seçim varyantı istendiğinde (önce kullanıcıya sor — madde 6) ·
   kütüphaneye dokunan her değişiklikte (yayın sırası ve geri dönüş: reçete §5).
 - **NEREDE:** kanonik metin bu bölüm. Uygulama: reçete + şablon (yukarıda). Hatırlatma: `claude/rules/ui5-freestyle.md`
   §1 · bug-checklist **FE-58** · doc-checklist **DOC-FS-09** (FS yazarına `standards/04-documentation-fs-ts.md` §2.3 ile
@@ -951,7 +991,11 @@ Rapor/liste **seçim (filtre) ekranı** ABAP SELECT-OPTIONS pariteli olmalı —
 - **prior-art:** çekirdekte rapor toplamı / ortak kütüphane tüketimi için yazılı kural YOKTU (2026-11-30 aranan: `standards/` ·
   `playbook/` · `claude/rules/` · `claude/memory-seed/` · ADR'ler — "ortak kütüphane" · "reuse library" · "ara toplam" ·
   "subtotal"); mevcut olan yalnız kütüphane **araç zinciri** idi (B113 library kipi · B114 kütüphane FE denetimleri). Güç:
-  madde 1-5 **MUST** (rapor ekranında); yöntem B ve "toplam yok" **gerekçeli istisna**.
+  madde 1-6 **MUST** (rapor ekranında); yöntem B ve "toplam yok" **gerekçeli istisna**. Madde 6 prior-art (2026-12-10;
+  aranan `standards/` · `playbook/` · `claude/` · ADR'ler — "seçim varyant" · "seçim ekranı varyant" · "selection
+  variant" · `VariantManagement`): seçim ekranı varyantı için yazılı kural YOKTU; tek ilgili satır sürüm tablosundaki
+  "`sap.m.VariantManagement` kullanılmaz — varyant util'in DB varyantıdır" kararıdır (madde 6 bununla uyumlu: aynı DB
+  servisi, ayrı rapor kimliği).
 
 ### 10.1 `sap.ui.layout.Splitter` Namespace Kullanımı
 
@@ -1226,7 +1270,10 @@ Her liste ekranı (grid; m.Table yalnız mobil-istisna) şunları **zorunlu** sa
 4. **Excel export** (`sap.ui.export.Spreadsheet`): gerçek `.xlsx`,
    OData binding'den **filtreye uyan TÜM satırlar**; kapsam sorulur
    (Görünür / Tüm kolonlar). `manifest` libs → `sap.ui.export`.
-5. State **localStorage** kalıcı; selection/scr1 filtreleriyle **AND**.
+5. State **localStorage** kalıcı; selection/scr1 filtreleriyle **AND**. *(Şerh 2026-12-10: kalıcılık bugün DB
+   varyant servisidir — kişisel + genel düzen varyantı servis tablosunda, ★ varsayılan seçimi (`<persoKey>_defVar`)
+   ve son kolon görünürlüğü (`<persoKey>` anahtarı — `TablePersonalizer` `_load`/`_save`) tarayıcıda; kütüphanede servis yoksa varyant işlemleri kapanır, yerel yedek yoktur. Bu madde grid
+   **düzen** varyantıdır; seçim ekranı değerlerinin varyantı ayrı kuraldır — §10.0.2 madde 6.)*
 
 **Kanonik implementasyon (kopyala-uyarla) — GRID sürümü (§10.0):** çekirdek şablonu
 [`playbook/templates/ui5-freestyle/`](../playbook/templates/ui5-freestyle/README.md) — grid

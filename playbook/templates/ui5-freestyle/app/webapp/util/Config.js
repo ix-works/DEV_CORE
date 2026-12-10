@@ -18,6 +18,11 @@ sap.ui.define([], function () {
     // Varyant servisi burada YAZILMAZ: kütüphanenin util/Config VARYANT_SERVISI varsayılanıdır (projede tek servis).
     PERSO_KEY: "ZSD001_LIST",
 
+    // Seçim ekranı varyantının ReportId'si (std/03 §10.0.2 madde 6): aynı varyant servisi, düzen varyantından AYRI kayıt kümesi.
+    // PERSO_KEY'den harf duyarsız karşılaştırmada FARKLI olmak ZORUNDA (sunucu büyük harf saklar; aynıysa iki varyant türü tek listede karışır) ve BÜYÜK harf yazılır (servis
+    // $metadata'sında ReportId `sap:display-format="UpperCase"`). Öneri: <PERSO_KEY öneki>SEL, ≤ 40 karakter.
+    SECIM_KIMLIGI: "ZSD001LISTSEL",
+
     // Seçim ekranı alanları (SELECT-OPTIONS pariteli; std/03 §10.0.1). Anahtar = Filter.view'daki MultiInput id'si.
     //   prop  : ana entity'deki $filter alanı · set/key/text: VH değer kümesi (set yoksa yalnız "Koşulları tanımla")
     //   i18n  : VH başlığı · lbl: alan etiketi (token'a dönüşmemiş metin hatasında alan adı)

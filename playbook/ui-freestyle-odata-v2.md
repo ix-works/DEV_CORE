@@ -181,7 +181,10 @@ Yeni freestyle UI iskeletini kurarken, kod yazmadan önce bunları **karara bağ
 > mevcut kopyaya düzeltme taşırken her kopyayı ayrı tara.
 >
 > ⚠ **Kopyalamadan önce (2026-09-25):** util'in varyant modeli (`_varModel` → `new ODataModel(VAR_SERVICE_URL)`)
-> ana modelin `sap-client`'ını taşımalı — eski kopyalar taşımıyordu (std/03 **§18.5b**, FE-48). Kopyaladığın
+> ana modelin `sap-client`'ını taşımalı — eski kopyalar taşımıyordu (std/03 **§18.5b**, FE-48). Ortak kütüphanede
+> (2026-12-10'dan beri) bu model `TablePersonalizer`'da değil **`VaryantServisi._varModel`**'dedir; düzen varyantı
+> (`TablePersonalizer`) ve seçim varyantı (`SecimVaryanti`) bu servis sınıfı üzerinden okur/yazar — kütüphanesiz gövdede
+> (`app-bagimsiz/`) `TablePersonalizer`'da kalır. Kopyaladığın
 > sürümde std/03 §18.5b'deki `_mainClientParams` karşılığı yoksa ekle; ana modeli util'e verilen kontrolün sahip
 > bileşeninden al — `Component.getOwnerComponentFor(<kontrol>).getModel()` (onInit'te tablonun modeli henüz `undefined`).
 

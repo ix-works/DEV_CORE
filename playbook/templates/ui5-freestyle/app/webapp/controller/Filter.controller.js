@@ -14,10 +14,11 @@ sap.ui.define([
   "sap/m/MessageToast",
   "com/example/alan/uygulama/util/TokenValidator",
   "com/example/alan/uygulama/util/Config",
-  "com/example/alan/uygulama/util/SurumParca"
+  "com/example/alan/uygulama/util/SurumParca",
+  "com/example/sd/reuse/util/SecimVaryanti"
 ], function (BaseController, ValueHelpDialog, FilterBar, SearchField,
              UiColumn, MColumn, ColumnListItem, MLabel, MText, Filter, FilterOperator,
-             MessageBox, MessageToast, TV, Config, SurumParca) {
+             MessageBox, MessageToast, TV, Config, SurumParca, SecimVaryanti) {
   "use strict";
 
   // ============================================================================================
@@ -29,6 +30,8 @@ sap.ui.define([
   //  · caseSensitive parametresi HİÇBİR Filter'a verilmez (gateway toupper/tolower → HTTP 400)
   // Sürüme bağlı TEK nokta: çok satırlı yapıştırma (SurumParca.yapistirmaBagla — UI5-özel olay kullanır,
   // bu yüzden ortak gövdede DEĞİL, surum/<v>/ parçasında).
+  //  · SEÇİM VARYANTI (std/03 §10.0.2 madde 6 — raporda ZORUNLU): ortak kütüphanenin SecimVaryanti'si; uygulama yalnız
+  //    ekran durumunu okur/yazar (_secimAl · _secimUygula · _sifirla · _secimKirliMi). Kütüphane kontrol türünü BİLMEZ.
   // ============================================================================================
 
   var VH = Config.FIELDS;
@@ -51,6 +54,85 @@ sap.ui.define([
           function (aBad) { this._pasteReport(aBad); }.bind(this));
       }, this);
       this._readMaxLengths();
+
+      // Seçim varyantı: ★ (bu tarayıcıda varsayılan) varsa ekran DOLAR — liste isteği / navTo YOK, Listele'ye kullanıcı basar.
+      this._oSecim = new SecimVaryanti({
+        view: this.getView(),
+        raporKimligi: Config.SECIM_KIMLIGI,
+        tarihAlanlari: [{ ad: "date", tur: "aralik", etiket: this.i18n("fld.date") }],
+        al: this._secimAl.bind(this),
+        kirliMi: this._secimKirliMi.bind(this),
+        uygula: this._secimUygula.bind(this),
+        sifirla: this._sifirla.bind(this)
+      });
+      this._oSecim.baslat();
+    },
+
+    onExit: function () {
+      if (this._oSecim) { this._oSecim.destroy(); this._oSecim = null; }
+    },
+
+    onSecimVaryanti: function () {
+      this._oSecim.ac();
+    },
+
+    // ── Seçim varyantı: ekran durumu → düz JSON (kütüphane Config'e yazar) ──
+    // Token değeri KONTROLDEN okunur (ui>/filter/ranges yalnız _syncTokens'ta yazılır — bayat olabilir). Tarih: kütüphane
+    // `tarihAlanlari`ndaki ad ("date") altında {from: Date|null, to: Date|null} bekler.
+    _secimAl: function () {
+      var f = this.getModel("ui").getProperty("/filter") || {};
+      var oSel = { ranges: {} };
+      Object.keys(VH).forEach(function (sId) {
+        var oMI = this.byId(sId);
+        var a = oMI ? SecimVaryanti.tokenDizisi(oMI) : [];
+        if (a.length) { oSel.ranges[VH[sId].prop] = a; }
+      }, this);
+      oSel.date = { from: f.dateFrom || null, to: f.dateTo || null };
+      return oSel;
+    },
+
+    // ★ yarış kapısı: `_secimAl` yalnız TAMAMLANMIŞ değerleri (token · change olmuş tarih) görür. Kullanıcı bir alana yazıp Enter/odak
+    // kaybı vermeden ★ uygulanırsa `_sifirla` o yazıyı silerdi ⇒ yazılı-ama-işlenmemiş metin varsa "kirli" (★ uygulanmaz).
+    // DateRangeSelection: ekrandaki DOM metni ≠ getValue() ise yazı işlenmemiştir (ilk tüketicide UI5 1.120 ölçümü).
+    _secimKirliMi: function () {
+      var fnDom = function (o) { var d = o && o.getFocusDomRef && o.getFocusDomRef(); return d ? d.value : (o ? o.getValue() : ""); };
+      var bMI = Object.keys(VH).some(function (sId) {
+        var oMI = this.byId(sId);
+        return !!oMI && String(fnDom(oMI) || "").trim() !== "";
+      }, this);
+      if (bMI) { return true; }
+      var oDR = this.byId("fDate");
+      return !!oDR && fnDom(oDR) !== oDR.getValue();
+    },
+
+    // sel → ekran. `_sifirla` kütüphane tarafından ÖNCE çağrılmıştır (eksik anahtar = Standart). Programatik değişiklik change /
+    // tokenUpdate olayı DOĞURMAZ ⇒ model + kontrol ikisi birden yazılır, token alanları _syncTokens ile eşitlenir. Liste isteği /
+    // navTo YOK. Dönüş = tanınmayan anahtarlar (kütüphane "yok sayıldı" uyarısı gösterir).
+    _secimUygula: function (oSel) {
+      var oUi = this.getModel("ui"), aTanimsiz = [];
+      Object.keys(oSel).forEach(function (s) { if (s !== "ranges" && s !== "date") { aTanimsiz.push(s); } });
+      var mRanges = (oSel.ranges && typeof oSel.ranges === "object") ? oSel.ranges : {}, mProp = {};
+      Object.keys(VH).forEach(function (sId) {
+        var cfg = VH[sId], oMI = this.byId(sId);
+        mProp[cfg.prop] = true;
+        if (!oMI || !Array.isArray(mRanges[cfg.prop])) { return; }
+        SecimVaryanti.tokenKur(oMI, mRanges[cfg.prop], cfg.prop);
+        oMI.setValue("");
+        oMI.setValueState("None");                                    // FE-34: geçerli değer yazıldı → hata durumu temizlenir
+        this._syncTokens(oMI);
+      }, this);
+      Object.keys(mRanges).forEach(function (sProp) { if (!mProp[sProp]) { aTanimsiz.push("ranges." + sProp); } });
+      var oD = oSel.date;                                             // kütüphane HESAPLANMIŞ yerel gece yarısı Date verir (sabit de dinamik de)
+      if (oD && typeof oD === "object") {
+        var oDR = this.byId("fDate");
+        oDR.setDateValue(oD.from || null);
+        oDR.setSecondDateValue(oD.to || null);
+        oDR.setValueState("None");
+        this._dateInvalid = false;
+        oUi.setProperty("/filter/dateFrom", oD.from || null);
+        oUi.setProperty("/filter/dateTo", oD.to || null);
+      }
+      return aTanimsiz;
     },
 
     // Alan uzunlukları: ana entity'nin $metadata MaxLength'i. Okunamazsa Config.FIELDS yedekleri kalır.
@@ -87,7 +169,13 @@ sap.ui.define([
       oUi.setProperty("/filter/dateTo", oDR.getSecondDateValue());
     },
 
+    // Temizle: ekranı Standart'a getirir + seçim varyantı etiketini "(Standart)" yapar (★ tarayıcı kaydına dokunulmaz).
     onClear: function () {
+      if (this._oSecim) { this._oSecim.standart(); } else { this._sifirla(); }
+    },
+
+    // Ekranı Standart duruma getirir (seçim varyantının `sifirla` işlevi de budur).
+    _sifirla: function () {
       this.getModel("ui").setProperty("/filter", { ranges: {}, dateFrom: null, dateTo: null });
       this.byId("fDate").setValue("");
       this.byId("fDate").setValueState("None");
