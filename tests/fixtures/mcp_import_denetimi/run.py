@@ -205,7 +205,9 @@ def _req_metni() -> str:
         return (KAYNAK_DIZINI / "requirements.txt").read_text(encoding="utf-8")
     m = REQ.read_text(encoding="utf-8")
     if "--mutasyon-pinsiz" in KIP:
-        m = _degistir(m, "mcp>=1.0.0,<2", "mcp>=1.0.0", "pinsiz")
+        # Satır requirements'tan TÜRETİLİR (alt sınır sabit değil: 2026-12-10'da 1.0.0 → 1.30.0)
+        satir = next(s for s in m.splitlines() if re.match(r"\s*mcp\s*>=", s))
+        m = _degistir(m, satir, re.sub(r"\s*,\s*<\s*2(?:\.0)*(?![\d.])", "", satir), "pinsiz")
     return m
 
 
@@ -390,7 +392,8 @@ def main() -> int:
         mcp_satiri = next((s.strip() for s in req.splitlines()
                            if re.match(r"\s*mcp\s*(?:[<>=!~;,\[]|$)", s)), "")
         kontrol("M1 requirements `mcp` satiri 2.x'i DISLAR (<2) + alt sinir korunur",
-                bool(re.search(r"<\s*2(?:\.0)*(?![\d.])", mcp_satiri)) and ">=1.0.0" in mcp_satiri,
+                bool(re.search(r"<\s*2(?:\.0)*(?![\d.])", mcp_satiri))
+                and bool(re.search(r">=\s*1\.\d+", mcp_satiri)),   # alt sınır 1.x hattında (değeri sabit değil)
                 f"mcp satiri={mcp_satiri!r}")
 
         # ── M2/M3 yardımcı: gerçek core (proje `core` bağı) + "kurulu" sahte mcp ─────
