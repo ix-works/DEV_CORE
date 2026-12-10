@@ -4321,3 +4321,53 @@ UI5_CLI=<ui5.cjs yolu> python tests/run_battery.py ui5_ortak_kutuphane_sablonu -
   `git add -N` ile index'te) · batarya-3 (kayıt eki) `bootstrap_modul_klasoru` + `guard_check_adlari` · `ix_doctor_memory_git` ·
   `b0_secim` · `parca_tamlik` `--kardes-tam` → **21/21 PASS** · `run_fixture_tests --degisen <bootstrap/init_project/ix_doctor/
   project-guard>` → 23/23 PASS. Tam süit CI'da (koşucu değişti ⇒ seçim TAM).
+
+## B123 — Rapor seçim ekranı varyantı: kütüphane şablonu (`VaryantServisi` · `VaryantPenceresi` · `SecimVaryanti` · `TarihKurali`) + `app/` bağlantısı · std/03 §10.0.2 madde 6 · FE-58 ④ · DOC-FS-09 (2026-12-10)
+
+```
+UI5_CLI=<ui5.cjs yolu> python tests/fixtures/ui5_ortak_kutuphane_sablonu/run.py      # taban 23/23 (CLI'sız E1/E2 tek [ATLA])
+UI5_CLI=<ui5.cjs yolu> python tests/run_battery.py ui5_ortak_kutuphane_sablonu --kardes ui5_freestyle_sablon ui5_library_kipi core_index_kapsam --kardes-tam --precommit
+python scripts/validators/checklist_check.py --harita-denetim     # FE-58 · DOC-FS-09 map ↔ checklist
+python scripts/validators/checklist_check.py --reach             # FE-58 → claude/rules/ui5-freestyle.md · DOC-FS-09 → std/04
+```
+
+- **Yeni değişmezler:** K3 önek kümesine `sv` (kodun andığı `sv.*` anahtarları iki dilde; önceden kapalı önek listesi
+  `sv`'yi görmüyordu) · **A11** app `Config.SECIM_KIMLIGI` `[A-Z0-9_/]{1,40}` ve `PERSO_KEY`'den harf duyarsız karşılaştırmada farklı (`.upper()`) · Filter.controller
+  `new SecimVaryanti(` + `raporKimligi: Config.SECIM_KIMLIGI` + `.baslat()` · `_secimUygula` gövdesinde `navTo(` /
+  `onList(` / `.bindRows(` / `.read(` YOK · `onClear` gövdesinde `.standart()` · Filter.view `press=".onSecimVaryanti"` +
+  `{ortak>sv.btn}` + `{sv>/etiket}` (sözdizimsel) · **T1** kütüphane `util/TarihKurali.js` + `util/Config.js` node alt
+  sürecinde `sap.ui.define` saplamasıyla GERÇEK kodla: 7 kural (T = 10.12.2026; buHafta 07–13.12, gecenAy 01–30.11,
+  sonNGun 7 04–10.12) + sınırlar (Pazar/Pazartesi · Ocak → geçen yılın Aralığı · N 1/366 · N 0/367 ve bilinmeyen tip
+  istisna · taşan gün `null` · `gecerliN(1.5)` false · `uygunTipler("tek")`) + `?ortak-bugun=` (geçerli / taşan →
+  gerçek bugün) + yaz saati (08.03.2026 geçişinde "son 7 gün" 04.03'ten başlar). Vaka sayısı 22 sabit (kısmi koşu
+  yeşil sayılmaz); rc ≠ 0 ya da ayrıştırılamayan çıktı FAIL.
+- **Düzeltme turu (2026-12-10):** **A1**'e `minVersion` ayağı (şablon `app/` manifest'inde kütüphane bağımlılığı
+  `minVersion` taşır ve değeri ≤ kütüphane `SURUM`; şablon sürümü `1.1.0`) · **A11**'e "kurucuda `kirliMi:` → tanımlı
+  metot" ayağı (`new SecimVaryanti({…})` gövdesinde `kirliMi: this.<ad>` + controller'da `<ad>: function` gövdesi).
+  SINIR: `minVersion`'ın app'in kullandığı modülleri getiren sürüme EŞİT olduğu ölçülmez; eski kütüphanede UI5'in
+  `minVersion` davranışı ÖLÇÜLMEDİ (asıl önlem reçete §1 modül kontrolü).
+- **Saat dilimi (ölçüldü 2026-12-10, node 24, Git Bash):** ortam değişkeni `TZ=America/Los_Angeles` node'a geçmez
+  (ofset −180 kaldı) ⇒ T1 dilimi süreç içinde `process.env.TZ` ile kurar (ofset 480/420) ve dilimin değiştiğini
+  `dst` alanıyla ayrıca zorlar — değişmezse T1 FAIL (yaz saati ekseni kör koşu olarak yeşil sayılmaz).
+- **Mutasyonlar (16, düşen küme EŞİTLİKLE; 4 yeni):** `--mutasyon-secim-kimlik-ayni` {A11} (SECIM_KIMLIGI = PERSO_KEY
+  değeri) · `--mutasyon-secim-navto` {A11} (YALNIZ `_secimUygula` sonuna `this.navTo("list")`) · `--mutasyon-sv-anahtar`
+  {K3} (TR bundle'dan YALNIZ `sv.err.dateN`, kütüphane kodunun andığı anahtar) · `--mutasyon-tarih-ms` {T1} ("son N gün"
+  milisaniye aritmetiğine döner — yalnız yaz saati vakası düşer). Önceki 12 kip aynen (B120 + B122).
+  Düzeltme turunda +2 (toplam 18): `--mutasyon-minversion-yok` {A1} (YALNIZ `minVersion` çıkar, kütüphane libs'te
+  kalır) · `--mutasyon-secim-kirlimi-yok` {A11} (YALNIZ kurucudaki `kirliMi:` satırı silinir; metot yerinde kalır).
+  `--mutasyon-libs-yok` çapası değere değil anahtara bağlıdır (regex) — `minVersion` değeri sürümle değişir.
+- **KAHİN (taşıma eşdeğerliği):** kaynak kurulumun kütüphane commit'i ile şablon — `/* */` ve `//` yorumları çıkarılıp
+  kütüphane ad alanı dönüştürülünce 7 modülün kod satırları satır satır EŞİT (VaryantServisi 274 · VaryantPenceresi
+  338 · SecimVaryanti 304 · TarihKurali 65 · TablePersonalizer 481 · Config 48 · TumSatir 125); messagebundle(_tr)
+  `#` dışı satır kümesi EŞİT. Kaynak kurulumda: refaktör kapısı (4 ekran ağ izi fark 0) + gate PASS + pilot raporda
+  kullanıcı testi OK (UI5 1.120.23).
+- **Sonuç (bu PR):** batarya → **66/67 PASS + 1 ATLA** [739 s] (taban 23/23 + 16 kip · `ui5_freestyle_sablon` 47/47 +
+  17 kip · `ui5_library_kipi` 21 kip · `core_index_kapsam` 8 kip; ATLA = `core_precommit --all` rc 0, 1216 dosya —
+  33 izlenmeyen dosyanın 33'ü de `--wt-ac` provizyonu (`.claude/` 32 + `core` 1); bu PR'ın 4 yeni dosyası
+  `git add -N` ile index'te). `node --check` 9 JS hata 0. Kum: koşu öncesi/sonrası `ls -d /c/AB /c/NSPC
+  <wt>/SOURCE_CODES <wt>/dist <wt>/…/library/dist <wt>/…/app/dist` → hepsi "No such file".
+- **ÖLÇÜLMEDİ:** şablon `app/` bağlantısının tarayıcıda açılması (statik: A11 + T1; davranış kaynak kurulumda pilot
+  raporda ölçüldü) · `Config` alanının sunucu tarafı fiili boyut sınırı · başka kullanıcının genel seçim varyantı
+  canlıda iki gerçek kullanıcıyla · tek tarih / dönem türündeki alanlar (kütüphane yalnız `"aralik"` kodlar) ·
+  küçük harfli seçim kimliğiyle okuma süzgecinin davranışı · CI'da gerçek build (ui5 CLI yok ⇒ E1/E2 `[ATLA]`) — T1
+  CI'da node varsa koşar, yoksa `[ATLA]` (ATLA ≠ PASS).

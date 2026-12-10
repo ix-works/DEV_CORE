@@ -962,7 +962,7 @@ maddeler:
     kontrol: null
     seviye: bilgi
     yazan_kanali: claude/rules/ui5-freestyle.md
-    not: "hatırlatma (ADR 0019 yeni gate yok): yeni rapor ekranı ①②③ · mevcut rapora tutar/miktar kolonu ②③ · mevcut rapora toplam ②③ — bu iki dalda ① yalnız diff'in eklediği kütüphane adlı kopyada (mevcut kopya util zorla taşınmaz, yeni kopya eklenemez — std/03 §10.0.2 KAPSAM) · kütüphaneye taşıma ①②③ · toplam A + Toplam'lı grid visibleRowCountMode; işlem ekranı, UI5 < 1.120 ve tetikleyicisiz bakım diff'i (toplam / kütüphane bağına dokunmayan) uygulanmaz (B120)"
+    not: "hatırlatma (ADR 0019 yeni gate yok): yeni rapor ekranı ①②③④ · mevcut rapora tutar/miktar kolonu ②③ · mevcut rapora toplam ②③ — bu iki dalda ① yalnız diff'in eklediği kütüphane adlı kopyada (mevcut kopya util zorla taşınmaz, yeni kopya eklenemez — std/03 §10.0.2 KAPSAM) · kütüphaneye taşıma ①②③④ · kütüphaneli rapora seçim varyantı ④ · seçim varyantlı rapora seçim alanı ④ (al/uygula/kirliMi kapsamı) · toplam A + Toplam'lı grid visibleRowCountMode · seçim varyantı (SecimVaryanti, raporKimligi persoKey'den harf duyarsız farklı + BÜYÜK harf, kirliMi verilir, ★ yalnız doldurur); işlem ekranı (seçim varyantı kullanıcıya sorulur), UI5 < 1.120 ve tetikleyicisiz bakım diff'i (toplam / kütüphane bağına dokunmayan) uygulanmaz (B120 · B123)"
   - id: DOC-KD-01
     sinif: C
     uygulanir: ["**/KD-*.md", "**/KD-*.html", "**/KD-*.htm"]
@@ -1125,7 +1125,7 @@ maddeler:
     kontrol: null
     seviye: bilgi
     yazan_kanali: standards/04-documentation-fs-ts.md
-    not: "hatırlatma (ADR 0019 yeni gate yok): rapor FS'inde toplam + varyant karar satırı, öğeleri tam (std/03 §10.0.2 madde 4: toplam = yöntem + A/B'de kolonlar + birim · varyant = mekanizma + rapor kimliği); revizyon FS'inde yalnız tutar/miktar kolonu ekleyen · toplam ekleyen · raporu kütüphaneye taşıyan revizyonda; işlem ekranı FS'i uygulanmaz (B120). Yazım kanalı std/04 §2.3: FS/EK düzenlenince post_validate onu ÖNCE OKU der; claude/rules/ui5-freestyle.md paths: yalnız webapp dosyasında yüklenir (FS yazımında değil)"
+    not: "hatırlatma (ADR 0019 yeni gate yok): rapor FS'inde toplam + varyant + seçim varyantı karar satırı, öğeleri tam (std/03 §10.0.2 madde 4: toplam = yöntem + A/B'de kolonlar + birim · varyant = mekanizma + rapor kimliği · seçim varyantı = mekanizma + persoKey'den harf duyarsız farklı kimlik + dinamik tarih alanları; kütüphaneli rapora seçim varyantı bağlayan revizyonda yalnız o satır — B123); revizyon FS'inde yalnız tutar/miktar kolonu ekleyen · toplam ekleyen · raporu kütüphaneye taşıyan revizyonda; işlem ekranı FS'i uygulanmaz (B120). Yazım kanalı std/04 §2.3: FS/EK düzenlenince post_validate onu ÖNCE OKU der; claude/rules/ui5-freestyle.md paths: yalnız webapp dosyasında yüklenir (FS yazımında değil)"
   - id: DOC-TS-01
     sinif: C
     uygulanir: ["**/TS-*.md"]

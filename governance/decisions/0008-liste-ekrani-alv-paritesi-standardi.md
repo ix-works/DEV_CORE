@@ -29,6 +29,14 @@
 > birebir aynı değildir (bir tüketici projede 18 kopyanın uzunluğu 278–844 satır — 2026-11-02 ölçümü).
 > Kararın kendisi (her liste ekranı ALV-paritesi, AI istemeden uygular) **aynen geçerlidir.**
 
+> ## ⚠️ ŞERH 2026-12-10 — "varyant" iki ayrı türdür (karar değişmedi, kapsam genişledi)
+>
+> Aşağıdaki madde 5 ("State localStorage'da kalıcı — ALV varyant mantığı") grid **düzen** varyantını anlatır;
+> bugün kalıcılık DB varyant servisidir (kişisel + genel; ★ varsayılan seçimi + son kolon görünürlüğü tarayıcıda) —
+> standards/03 §16 madde 5 şerhi. Rapor **seçim ekranı** değerlerinin varyantı (ALV'deki seçim ekranı
+> varyantının karşılığı) ayrı kuraldır: standards/03 §10.0.2 madde 6 (aynı servis, ayrı rapor kimliği;
+> raporda zorunlu, işlem ekranında kullanıcıya sorulur — kullanıcı kararı 10.12.2026).
+
 ## Bağlam
 
 <PROJECT_NAME> freestyle SAPUI5 (OData V2 / RAP) uygulamalarında liste

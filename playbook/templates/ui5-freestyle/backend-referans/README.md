@@ -6,9 +6,12 @@ type: template
 ---
 # Varyant servisi — backend referansı (RAP, S/4HANA)
 
-Ortak kütüphanenin `library/src/<ns-yolu>/util/TablePersonalizer.js`'i (ve kütüphanesiz gövdenin
-`app-bagimsiz/webapp/util/TablePersonalizer.js`'i) düzen varyantlarını (kolon görünürlüğü + genişlik + sıra +
-kolon filtreleri + toplam/ara toplam düzeni) bir OData V2 servisinde saklar. Bu klasör, o servisin **çalışan bir
+Ortak kütüphanenin `library/src/<ns-yolu>/util/VaryantServisi.js`'i (kullananlar: `TablePersonalizer` düzen varyantı ·
+`SecimVaryanti` seçim ekranı varyantı) ve kütüphanesiz gövdenin `app-bagimsiz/webapp/util/TablePersonalizer.js`'i
+varyantları bir OData V2 servisinde saklar: düzen varyantı (kolon görünürlüğü + genişlik + sıra + kolon filtreleri +
+toplam/ara toplam düzeni) ve seçim varyantı (seçim ekranı değerleri + dinamik tarih kuralı — std/03 §10.0.2 madde 6).
+İki tür **aynı tabloda, farklı `ReportId` ile** durur; `config` sunucuda yorumlanmaz ⇒ seçim varyantı yeni backend
+nesnesi gerektirmez. Bu klasör, o servisin **çalışan bir
 kurulumundan alınmış** kaynak kopyasıdır (demo adlandırma `ZSD000_*`; B120 ile kişisel + **genel (paylaşılan)**
 varyant kurallarını taşıyan son hâline tazelendi, 2026-11-30). Yeni bir sistemde objeler **kopyalanmaz**, bu dosyalar
 referans alınarak o sistemin paketinde ve adlandırmasında yaratılır (ADR 0005-D: etiketler projenin
@@ -42,7 +45,8 @@ herkes kendine varsayılan yapabilir, başkasının satırını değiştirmeden.
 | `serviceUrl` = `/sap/opu/odata/sap/<SRVB_ADI>/` | servis bağlaması (OData V2, UI) |
 | `entitySet` = `/<C_VIEW_ADI>` | projeksiyon view adı |
 | `nameMaxLen` = `14` | `variant_name` tipi `variant` (CHAR 14) |
-| okuma süzgeci `ReportId eq <persoKey>` | `report` alanı (`programm`) |
+| okuma süzgeci `ReportId eq <persoKey>` (düzen) · `ReportId eq <seçim varyantı kimliği>` (seçim; düzen kimliğinden harf duyarsız karşılaştırmada FARKLI, BÜYÜK harf) | `report` alanı (`programm`, CHAR 40). Kaynak kurulumun `$metadata`'sında `ReportId` `MaxLength 40` + `sap:display-format="UpperCase"`; mevcut düzen kayıtları büyük harfle saklı ⇒ seçim varyantı kimliği baştan büyük harf yazılır |
+| `config` (düzen ya da seçim JSON'u; seçimde `{"v":1,"sel":{…},"dyn":{…}}`) | `config` (`abap.string(0)`; OData `Edm.String`, `MaxLength` yok — sunucu tarafı fiili boyut sınırı ÖLÇÜLMEDİ) |
 
 ## Backend sürüm sınırı
 
@@ -75,8 +79,8 @@ uçtan uca kurulum ÖLÇÜLMEDİ):**
 - **ECC / UI5 1.71:** RAP ve CDS view entity S/4HANA ister (sürüm sınırı: yukarıdaki §Backend sürüm sınırı —
   1909'da kaynaklar uyarlamasız derlenmez). 1.71 UI'ı ECC üzerinde koşuyorsa varyant servisi
   başka yolla (ör. SEGW) kurulmalıdır — bu yol **DOĞRULANMADI**.
-- **Servis yokken davranış iki gövdede FARKLIDIR:** ortak kütüphanenin `TablePersonalizer`'ı varyant işlemlerini
-  kapatır ve iletiyle söyler (`var.err.noService`) — tarayıcıya sessiz yedek YOKTUR. Kütüphanesiz gövde
+- **Servis yokken davranış iki gövdede FARKLIDIR:** ortak kütüphane (`VaryantServisi` üzerinden hem düzen hem seçim
+  varyantı) varyant işlemlerini kapatır ve iletiyle söyler (`var.err.noService`) — tarayıcıya sessiz yedek YOKTUR. Kütüphanesiz gövde
   (`app-bagimsiz/`) açılışta `Log.warning` yazar ve varyantları tarayıcının `localStorage`'ında tutar (cihaza özel).
 - **Genel varyant kurallarında ölçülen / ölçülmeyen:** kaynakların alındığı kurulumda canlı ölçülen = ad tekilliği
   (harf duyarsız; aynı ad ikinci kez 400 + ileti) · görünürlük süzgeci (başkasının özel varyantı görünmez) · ETag.

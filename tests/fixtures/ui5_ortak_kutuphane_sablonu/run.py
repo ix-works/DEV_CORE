@@ -11,11 +11,16 @@
                   ui5.yaml / ui5-deploy.yaml metadata.name · package.json name
   K2  SÜRÜM       `.library` <version> == library.js `version:` == util/Surum `SURUM` == package.json version
   K3  METİN       messagebundle.properties ↔ _tr aynı anahtar kümesi; kütüphane kodunun/fragment'ının andığı her
-                  anahtar (`"tot.x"` dizgisi · `{ortak>x}` · dinamik önek `"kfp.op." +`) iki dilde VAR
+                  anahtar (`"tot.x"` dizgisi · `{ortak>x}` · dinamik önek `"kfp.op." +`) iki dilde VAR. Önek kümesi
+                  flt · kfp · tot · var · exp · cols · sv (seçim varyantı; 2026-12-10'a kadar `sv` önek kümesinde YOKTU ⇒
+                  23 sv.* anahtarı ölçülmüyordu)
   K4  MODÜL       kütüphane içi her define bağımlılığı (`./X`, `<ns-yolu>/…`) ve fragment adı dosyaya çözülür
   K5  BAĞIMLILIK  `.library` <dependencies> == library.js `dependencies` ve kodun kullandığı her `sap/<lib>/…`
                   modülünün kütüphanesi bildirilmiş
-  A1  MANIFEST    app manifest `sap.ui5.dependencies.libs` kütüphane kimliğini içerir · `ortak` ResourceModel
+  A1  MANIFEST    app manifest `sap.ui5.dependencies.libs` kütüphane kimliğini `minVersion` ile içerir (minVersion ≤
+                  kütüphane sürümü — bağımlılığın belgesi; eski kütüphanede UI5'in minVersion davranışı ÖLÇÜLMEDİ, asıl
+                  önlem reçete §1 modül kontrolü; SINIR: minVersion'ın app'in kullandığı modülleri getiren sürüme EŞİT
+                  olduğu ölçülmez) · `ortak` ResourceModel
                   bundleName = `<kimlik>.messagebundle`
   A2  BOOTSTRAP   app index.html resource-roots kütüphane kimliğini içerir (yoksa kütüphane CDN'de aranır) · kebab
   A3  YEREL       app ui5.yaml servestatic yolu == index.html kütüphane kökü; proxy bloğundan SONRA + beforeMiddleware
@@ -39,6 +44,18 @@
                   `sap/ui/model/type/Currency`; MİKTAR hücresi (birim kolonu para birimi DEĞİL) kısıtsız `type: 'Decimal'`
                   kalır (FE-35: "14.000" → "14"). Kısıtsız Decimal tutarda sondaki sıfırı düşürür ("12.50" → "12,5",
                   1.120.50 tarayıcı ölçümü 2026-12-05)
+  A11 ⭐ SEÇİM VARYANTI (std/03 §10.0.2 madde 6) app Config `SECIM_KIMLIGI` BÜYÜK harf (≤ 40) ve `PERSO_KEY`'den harf duyarsız karşılaştırmada farklı ·
+                  Filter.controller `new SecimVaryanti(` + `raporKimligi: Config.SECIM_KIMLIGI` + `kirliMi:` + `.baslat()` ·
+                  `_secimUygula`
+                  gövdesinde liste isteği / navTo YOK (★ yalnız doldurur) · `onClear` → `.standart()` · Filter.view düğmesi
+                  `.onSecimVaryanti` + `{ortak>sv.btn}` + etiket `{sv>/etiket}`. SINIR: sözdizimsel; tarayıcı davranışı ilk
+                  tüketicide kullanıcı testiyle ölçüldü, burada değil
+  T1  ⭐ TARİH     kütüphane `util/TarihKurali.js` + `util/Config.js` node'da (sap.ui.define saplaması) GERÇEK kodla koşulur:
+                  7 kural (T = 10.12.2026) + sınırlar (Pazar/Pazartesi haftası · Ocak→geçen yıl Aralık · N=1/366 · N 0/367
+                  ve bilinmeyen tip istisna · taşan gün null) + `?ortak-bugun=` test anahtarı (geçerli / taşan) + YAZ SAATİ:
+                  saat dilimi süreç içinde America/Los_Angeles yapılır, 08.03.2026 geçişinde "son 7 gün" 04.03'ten başlar
+                  (milisaniye aritmetiği 03.03 verir). Dilimin gerçekten değiştiği ayrıca ölçülür (değişmezse FAIL — kör
+                  koşu yeşil sayılmaz). node yoksa [ATLA] (ÖLÇÜLMEDİ)
   I1  ⭐ KİMLİK İZİ şablon dosyalarında (library · app · backend-referans) örnek dışı ad alanı (`com.<x>.` x≠example),
                   demo dışı ZSD0NN adı (NN 02–99), transport no deseni, örnek dışı https host YOK (desenler jeneriktir —
                   gerçek ad listesi PUBLIC çekirdeğe yazılmaz; ad taraması lider/precommit işidir)
@@ -50,6 +67,7 @@
 === MUTASYON KIPLERI (kum kopyasını bozar; İLAN edilen kontrol(ler) düşmeli, başkası DÜŞMEMELİ) ===
   --mutasyon-kopya-util      app webapp/util'e kütüphanenin TablePersonalizer.js'i kopyalanır → A4
   --mutasyon-libs-yok        app manifest libs'ten kütüphane çıkarılır → A1
+  --mutasyon-minversion-yok  app manifest kütüphane bağımlılığından YALNIZ `minVersion` çıkarılır → A1
   --mutasyon-resource-root   app index.html resource-roots'tan kütüphane kökü çıkarılır → A2 + A3
   --mutasyon-vrcm-yok        YALNIZ view'dan visibleRowCountMode="Auto" silinir → A7 (tek değişken)
   --mutasyon-satirmodu-cagri YALNIZ List.controller SurumParca.satirModu çağırır (view aynen) → A7 (tek değişken)
@@ -60,6 +78,12 @@
   --mutasyon-parca-ayrisik   app util/SurumParca.js'e satır eklenir → A6
   --mutasyon-secim-tarihsiz  `_secimFiltreleri`'nden tarih bloğu silinir (K7 öncesi hâl) → A9
   --mutasyon-tutar-decimal   tutar hücresi kısıtsız Decimal'e döner (K7 öncesi hâl; core:require aynen) → A10
+  --mutasyon-secim-kimlik-ayni app Config SECIM_KIMLIGI = PERSO_KEY değeri (iki varyant türü karışır) → A11
+  --mutasyon-secim-navto     YALNIZ `_secimUygula` sonuna `this.navTo("list")` eklenir (★ listeyi getirir) → A11
+  --mutasyon-secim-kirlimi-yok YALNIZ SecimVaryanti kurucusundan `kirliMi:` satırı silinir (★ Enter'lanmamış metni
+                             sessizce ezer) → A11
+  --mutasyon-sv-anahtar      kütüphane messagebundle_tr'den YALNIZ kütüphane kodunun andığı `sv.err.dateN` silinir → K3
+  --mutasyon-tarih-ms        TarihKurali "son N gün" milisaniye aritmetiğine döner (yaz saati kayması) → T1
 Çıkış: 0 taban yeşil · 1 mutasyon İLAN edilen kümeyle düştü · 2 SAPMA (fazla/eksik düşen) · 3 KURULAMADI.
 TAMAMEN ÇEVRİMDIŞI (SAP / CDN isteği YOK). Yazma yalnız tempfile.mkdtemp altına.
 Koşum: python tests/fixtures/ui5_ortak_kutuphane_sablonu/run.py [--mutasyon-...]
@@ -85,6 +109,7 @@ for _s in (sys.stdout, sys.stderr):
 ILAN = {
     "--mutasyon-kopya-util": {"A4"},
     "--mutasyon-libs-yok": {"A1"},
+    "--mutasyon-minversion-yok": {"A1"},
     "--mutasyon-resource-root": {"A2", "A3"},
     "--mutasyon-vrcm-yok": {"A7"},
     "--mutasyon-satirmodu-cagri": {"A7"},
@@ -95,6 +120,11 @@ ILAN = {
     "--mutasyon-parca-ayrisik": {"A6"},
     "--mutasyon-secim-tarihsiz": {"A9"},
     "--mutasyon-tutar-decimal": {"A10"},
+    "--mutasyon-secim-kimlik-ayni": {"A11"},
+    "--mutasyon-secim-navto": {"A11"},
+    "--mutasyon-secim-kirlimi-yok": {"A11"},
+    "--mutasyon-sv-anahtar": {"K3"},
+    "--mutasyon-tarih-ms": {"T1"},
 }
 for _a in sys.argv[1:]:
     if _a not in ILAN:
@@ -184,8 +214,19 @@ W = APP / "webapp"
 # ── mutasyonlar (yalnız kum kopyası) ─────────────────────────────────────────────────────────
 if "--mutasyon-kopya-util" in KIP:
     shutil.copy2(LS / "util" / "TablePersonalizer.js", W / "util" / "TablePersonalizer.js")
+# Kütüphane bağımlılığının DEĞERİ (`{ "minVersion": "x.y.z" }`) sürümle değişir → çapa değere değil anahtara bağlı (regex).
+_LIB_BAG = re.compile(r',\r?\n\s*"' + re.escape(LIB_ID) + r'":\s*\{[^{}]*\}')
 if "--mutasyon-libs-yok" in KIP:
-    degistir(W / "manifest.json", f',\n        "{LIB_ID}": {{}}', "")
+    s = oku(W / "manifest.json")
+    if len(_LIB_BAG.findall(s)) != 1:
+        dur("libs-yok çapası tek değil")
+    yaz(W / "manifest.json", _LIB_BAG.sub("", s))
+if "--mutasyon-minversion-yok" in KIP:
+    s = oku(W / "manifest.json")
+    yeni = re.sub(r'("' + re.escape(LIB_ID) + r'":\s*)\{[^{}]*"minVersion"[^{}]*\}', r"\1{}", s)
+    if yeni == s:
+        dur("minversion-yok çapası yok")
+    yaz(W / "manifest.json", yeni)
 if "--mutasyon-resource-root" in KIP:
     s = oku(W / "index.html")
     yeni = re.sub(r',\s*"' + re.escape(LIB_ID) + r'":\s*"[^"]*"', "", s)
@@ -214,7 +255,7 @@ if "--mutasyon-bundle-anahtar" in KIP:
         dur("bundle mutasyonu: tot.grandLabel satırı yok")
     yaz(p, _sonra)
 if "--mutasyon-kimlik-izi" in KIP:
-    degistir(W / "manifest.json", f'"{LIB_ID}": {{}}', '"com.acme.sd.reuse": {}')
+    degistir(W / "manifest.json", f'"{LIB_ID}": {{', '"com.acme.sd.reuse": {')
 if "--mutasyon-parca-ayrisik" in KIP:
     p = W / "util" / "SurumParca.js"
     yaz(p, oku(p) + "// ayrisik\n")
@@ -230,6 +271,24 @@ if "--mutasyon-tutar-decimal" in KIP:
     degistir(W / "view" / "List.view.xml",
              "text=\"{ parts: [{ path: 'NetAmount' }, { path: 'Currency' }], type: 'Currency', formatOptions: { showMeasure: false } }\"",
              "text=\"{ path: 'NetAmount', type: 'Decimal' }\"")
+if "--mutasyon-secim-kimlik-ayni" in KIP:
+    degistir(W / "util" / "Config.js", 'SECIM_KIMLIGI: "ZSD001LISTSEL"', 'SECIM_KIMLIGI: "ZSD001_LIST"')
+if "--mutasyon-secim-kirlimi-yok" in KIP:
+    degistir(W / "controller" / "Filter.controller.js", "        kirliMi: this._secimKirliMi.bind(this),\n", "")
+if "--mutasyon-secim-navto" in KIP:
+    degistir(W / "controller" / "Filter.controller.js", "      return aTanimsiz;\n    },",
+             "      this.navTo(\"list\");\n      return aTanimsiz;\n    },")
+if "--mutasyon-sv-anahtar" in KIP:
+    p = LS / "messagebundle_tr.properties"
+    _once = oku(p)
+    _sonra = "".join(ln for ln in _once.splitlines(keepends=True) if not ln.startswith("sv.err.dateN="))
+    if _sonra.count("\n") == _once.count("\n"):
+        dur("sv mutasyonu: sv.err.dateN satırı yok")
+    yaz(p, _sonra)
+if "--mutasyon-tarih-ms" in KIP:
+    degistir(LS / "util" / "TarihKurali.js",
+             "        return { from: new Date(y, m, d - (n - 1)), to: new Date(y, m, d) };",
+             "        return { from: new Date(T.getTime() - (n - 1) * 86400000), to: new Date(y, m, d) };")
 
 # ── K: kütüphane şablonu ─────────────────────────────────────────────────────────────────────
 dotlib = oku(LS / ".library")
@@ -271,7 +330,7 @@ for p in list(LS.rglob("*.js")) + list(LS.rglob("*.xml")):
     s = oku(p)
     if p.suffix == ".js":
         s = yorumsuz_js(s)
-    for k in re.findall(r"""["']((?:flt|kfp|tot|var|exp|cols)\.[A-Za-z0-9_.]*)["']""", s):
+    for k in re.findall(r"""["']((?:flt|kfp|tot|var|exp|cols|sv)\.[A-Za-z0-9_.]*)["']""", s):
         (lib_onek if k.endswith(".") else lib_anahtar).add(k)
     lib_anahtar |= set(re.findall(r"\{ortak>([A-Za-z0-9_.]+)\}", s))
 eksik = sorted(k for k in lib_anahtar if k not in b_en or k not in b_tr)
@@ -322,10 +381,20 @@ except ValueError as e:
     dur(f"app manifest JSON değil: {e}")
 libs = man.get("sap.ui5", {}).get("dependencies", {}).get("libs", {})
 ortak = man.get("sap.ui5", {}).get("models", {}).get("ortak", {})
-kontrol("A1 manifest libs kütüphaneyi içerir + ortak model bundleName kütüphanenin messagebundle'ı",
-        LIB_ID in libs and ortak.get("settings", {}).get("bundleName") == LIB_ID + ".messagebundle"
+
+
+def _surum_t(v):
+    m = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", v or "")
+    return tuple(int(x) for x in m.groups()) if m else None
+
+
+_minv = (libs.get(LIB_ID) or {}).get("minVersion") if isinstance(libs.get(LIB_ID), dict) else None
+_lib_surum = surumler.get("Surum.js")
+_minv_ok = _surum_t(_minv) is not None and _surum_t(_lib_surum) is not None and _surum_t(_minv) <= _surum_t(_lib_surum)
+kontrol("A1 manifest libs kütüphaneyi minVersion (≤ kütüphane sürümü) ile içerir + ortak model bundleName kütüphanenin messagebundle'ı",
+        LIB_ID in libs and _minv_ok and ortak.get("settings", {}).get("bundleName") == LIB_ID + ".messagebundle"
         and ortak.get("type") == "sap.ui.model.resource.ResourceModel",
-        f"libs={sorted(libs)} ortak={ortak}")
+        f"libs={sorted(libs)} minVersion={_minv!r} kütüphane={_lib_surum!r} ortak={ortak}")
 
 idx = oku(W / "index.html")
 rr_m = re.search(r"data-sap-ui-resource-roots='([^']*)'", idx)
@@ -450,6 +519,29 @@ kontrol(f"A10 tutar hücresi ({a10_tutar}) para birimine bağlı Currency tipi �
         a10_tutar > 0 and a10_miktar > 0 and not a10_hata and _req.get("Currency") == "sap/ui/model/type/Currency",
         f"hata={a10_hata[:3]} core:require Currency={_req.get('Currency')!r}")
 
+# ── A11: seçim varyantı bağlantısı (std/03 §10.0.2 madde 6) ─────────────────────────────────
+fc = yorumsuz_js(oku(W / "controller" / "Filter.controller.js"))
+app_cfg = yorumsuz_js(oku(W / "util" / "Config.js"))
+secim_id = _ilk(r'SECIM_KIMLIGI:\s*"([^"]*)"', app_cfg)
+perso_id = _ilk(r'PERSO_KEY:\s*"([^"]*)"', app_cfg)
+_uyg = _govde(fc, "_secimUygula")
+_clr = _govde(fc, "onClear")
+_kurucu = re.search(r"new SecimVaryanti\(\{(.*?)\}\);", fc, flags=re.S)
+_kirli_ad = _ilk(r"\bkirliMi:\s*this\.(\w+)", _kurucu.group(1)) if _kurucu else None
+a11 = {
+    "kimlik BÜYÜK harf ≤40": bool(secim_id) and re.fullmatch(r"[A-Z0-9_/]{1,40}", secim_id or "") is not None,
+    "kimlik ≠ PERSO_KEY": bool(secim_id) and bool(perso_id) and secim_id.upper() != perso_id.upper(),
+    "kurucu + Config.SECIM_KIMLIGI + baslat()": "new SecimVaryanti(" in fc
+    and re.search(r"raporKimligi:\s*Config\.SECIM_KIMLIGI\b", fc) is not None and ".baslat()" in fc,
+    # ★ Enter'lanmamış metni ezmesin diye kurucuya `kirliMi` verilmesi ZORUNLU (std/03 §10.0.2 madde 6 · FE-58 ④).
+    "kurucuda kirliMi: → tanımlı metot": bool(_kirli_ad) and bool(_govde(fc, _kirli_ad)),
+    "_secimUygula liste isteği/navTo yok": bool(_uyg) and re.search(r"navTo\(|onList\(|\.bindRows\(|\.read\(", _uyg) is None,
+    "onClear → standart()": ".standart()" in _clr,
+    "view düğmesi + etiket": 'press=".onSecimVaryanti"' in fv and "{ortak>sv.btn}" in fv and "{sv>/etiket}" in fv,
+}
+kontrol("A11 seçim varyantı: kimlik BÜYÜK harf ≠ PERSO_KEY (harf duyarsız) · kurucu + kirliMi + baslat · uygula liste isteği yok · Temizle standart() · view düğmesi",
+        all(a11.values()), f"kimlik={secim_id!r} perso={perso_id!r} düşen={[k for k, v in a11.items() if not v]}")
+
 a_en, a_tr = anahtarlar(W / "i18n" / "i18n.properties"), anahtarlar(W / "i18n" / "i18n_tr.properties")
 kul, ortak_kul = set(), set()
 for p in list(W.rglob("*.js")) + list(W.rglob("*.xml")):
@@ -497,6 +589,77 @@ for ad in ("check_ui5_freestyle_traps", "check_list_view_grid", "check_filter_se
     n = re.findall(r"\((\d+)\s[^()]*tarandı\)", out)
     kontrol(f"V1 {ad} exit 0 + kapsam N>0", rc == 0 and bool(n) and int(n[-1]) > 0 and "Traceback" not in out,
             f"rc={rc} N={n[-1] if n else None} · {out.strip().splitlines()[-1][:140] if out.strip() else ''}")
+
+# ── T1: TarihKurali GERÇEK kodla (node; sap.ui.define saplaması) ────────────────────────────
+# Saat dilimi süreç İÇİNDE değiştirilir (`process.env.TZ`): Windows'ta ortam değişkeni TZ node'a etkisiz (ölçüldü 2026-12-10,
+# node 24: TZ=America/Los_Angeles ile ofset -180 kaldı; süreç içinde 480/420). Dilim değişmediyse yaz saati ekseni kör
+# kalır ⇒ `dst` alanı ayrıca kontrol edilir.
+T1_JS = r"""
+process.env.TZ = "America/Los_Angeles";
+const fs = require("fs"), path = require("path");
+const util = process.argv[2];
+function yukle(ad, bag, arama) {
+  global.window = { location: { search: arama || "" } };
+  let mod;
+  const sap = { ui: { define: (deps, fn) => { mod = fn.apply(null, deps.map((d) => bag[d])); } } };
+  new Function("sap", fs.readFileSync(path.join(util, ad + ".js"), "utf8"))(sap);
+  return mod;
+}
+const Log = { warning() {}, error() {} };
+function kur(arama) {
+  const Config = yukle("Config", { "sap/base/Log": Log }, arama);
+  return yukle("TarihKurali", { "./Config": Config }, arama);
+}
+const K = kur("");
+const D = (y, m, d) => new Date(y, m - 1, d);
+const s = (r) => K.dizeye(r.from) + ".." + K.dizeye(r.to);
+const T = D(2026, 12, 10);
+const vaka = [];
+const esit = (ad, gercek, beklenen) => vaka.push({ ad, ok: gercek === beklenen, gercek, beklenen });
+const atar = (ad, fn) => { let ok = false; try { fn(); } catch (e) { ok = true; } vaka.push({ ad, ok, gercek: ok ? "istisna" : "istisna yok", beklenen: "istisna" }); };
+esit("bugun", s(K.hesapla("bugun", undefined, T)), "2026-12-10..2026-12-10");
+esit("dun", s(K.hesapla("dun", undefined, T)), "2026-12-09..2026-12-09");
+esit("buHafta (Perşembe)", s(K.hesapla("buHafta", undefined, T)), "2026-12-07..2026-12-13");
+esit("buHafta (Pazar)", s(K.hesapla("buHafta", undefined, D(2026, 12, 13))), "2026-12-07..2026-12-13");
+esit("buHafta (Pazartesi)", s(K.hesapla("buHafta", undefined, D(2026, 12, 7))), "2026-12-07..2026-12-13");
+esit("buAy", s(K.hesapla("buAy", undefined, T)), "2026-12-01..2026-12-31");
+esit("gecenAy", s(K.hesapla("gecenAy", undefined, T)), "2026-11-01..2026-11-30");
+esit("gecenAy (Ocak)", s(K.hesapla("gecenAy", undefined, D(2027, 1, 15))), "2026-12-01..2026-12-31");
+esit("buYil", s(K.hesapla("buYil", undefined, T)), "2026-01-01..2026-12-31");
+esit("sonNGun 7", s(K.hesapla("sonNGun", 7, T)), "2026-12-04..2026-12-10");
+esit("sonNGun 1", s(K.hesapla("sonNGun", 1, T)), "2026-12-10..2026-12-10");
+esit("sonNGun 366", s(K.hesapla("sonNGun", 366, D(2026, 12, 31))), "2025-12-31..2026-12-31");
+esit("sonNGun 7 yaz saati (08.03.2026)", s(K.hesapla("sonNGun", 7, D(2026, 3, 10))), "2026-03-04..2026-03-10");
+atar("sonNGun 0", () => K.hesapla("sonNGun", 0, T));
+atar("sonNGun 367", () => K.hesapla("sonNGun", 367, T));
+atar("bilinmeyen tip", () => K.hesapla("xyz", undefined, T));
+esit("diziden taşan gün", K.diziden("2026-02-30"), null);
+esit("diziden ↔ dizeye", K.dizeye(K.diziden("2026-12-10")), "2026-12-10");
+esit("gecerliN 1.5", K.gecerliN(1.5), false);
+esit("uygunTipler tek", K.uygunTipler("tek").join(","), "bugun,dun");
+esit("ortak-bugun geçerli", K.dizeye(kur("?ortak-bugun=2026-03-10").bugun()), "2026-03-10");
+esit("ortak-bugun taşan → gerçek bugün", K.dizeye(kur("?ortak-bugun=2026-02-30").bugun()), K.dizeye(K.bugun()));
+const dst = D(2026, 3, 8).getTimezoneOffset() !== D(2026, 3, 9).getTimezoneOffset();
+console.log(JSON.stringify({ dst, vaka }));
+"""
+_node = shutil.which("node")
+if not _node:
+    ATLANAN.append(("T1 TarihKurali node koşusu", "node yok — ÖLÇÜLMEDİ"))
+else:
+    _t1 = KOK / "t1_tarih.js"
+    yaz(_t1, T1_JS)
+    r = subprocess.run([_node, str(_t1), str(LS / "util")], capture_output=True, text=True, encoding="utf-8",
+                       errors="replace", timeout=60)
+    try:
+        _o = json.loads((r.stdout or "").strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        _o = None
+    # rc ≠ 0 ya da çıktı ayrıştırılamazsa FAIL (çökme yeşil sayılmaz); vaka sayısı sabittir (kısmi koşu yeşil sayılmaz).
+    _dus = [] if not _o else [f"{v['ad']}: {v['gercek']!r} ≠ {v['beklenen']!r}" for v in _o["vaka"] if not v["ok"]]
+    kontrol("T1 TarihKurali 7 kural + sınırlar + ortak-bugun + yaz saati (node, America/Los_Angeles)",
+            r.returncode == 0 and bool(_o) and _o.get("dst") is True and len(_o["vaka"]) == 22 and not _dus,
+            f"rc={r.returncode} dst={_o and _o.get('dst')} vaka={_o and len(_o['vaka'])} düşen={_dus[:3]} "
+            f"stderr={(r.stderr or '')[-200:]!r}")
 
 # ── E: gerçek ui5 build (CLI varsa) ─────────────────────────────────────────────────────────
 UI5_CLI = os.environ.get("UI5_CLI") or shutil.which("ui5")
