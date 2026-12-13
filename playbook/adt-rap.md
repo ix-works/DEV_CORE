@@ -617,6 +617,30 @@ namespace'li ad) sonuç "kapsam dışı" DEĞİL **ÖLÇÜLEMEDİ**dir
 >     yeniden kayıttan sonra TADIR'a bak.
 > - **Otomatik yol:** released ve paketli bir kayıt yolu BULUNAMADI. Non-released
 >   `/IWFND/CL_COF_FACADE->ACTIVATE_SERVICE` (`IV_PACKAGE`, `IV_TRANSPORT_DEV`) araştırıldı, DENENMEDİ.
+> - **SAP'nin YAZILI yolu (dış araştırma 2026-12-13 — ilk turda aranmamıştı):** SAP Learning
+>   "Defining Business Services" (learning.sap.com/courses/building-odata-services-with-sap-gateway):
+>   ADT Publish **yalnız yerel test içindir**; V2'de *"the service catalog entry is saved as a local object
+>   and can therefore not be assigned to any transport request"*; taşınacak servis için *"first unpublish
+>   the local service endpoint in ADT before you can register the service and assign it to a transport
+>   request in SAP Gateway Service Maintenance"* ⇒ unpublish → `/IWFND/MAINT_SERVICE` Add Service
+>   (paket + istek): hub kaydı baştan paketli doğar. V4 de aynı ("service group is saved as a local
+>   object"), sorun yalnız `/IWFND/V4_ADMIN` + Customizing isteğine kayar — V4'e geçmek çözüm DEĞİL.
+>   - SAP kodunda paket/istek alan yeni süreç VAR ama çağrılmıyor (S/4 2025): `CL_RAP_V2_PRC_SRVB_PUBLISH`
+>     where-used 0; yayın yolu koşulsuz `publish_locally`. `unpublish_locally` ise özellik anahtarına
+>     (`CL_SADL_GW_DEV_PROTOTYPE=>RAP_V2_SERVICE_ACTIVATION_FT`) bağlı olarak SRVB'nin paketini kullanır.
+>   - İlgili KBA'lar (yalnız başlık/belirti görüldü, gövde girişli): **2424613** "$TMP'deki OData servisini
+>     isteğe atama" — belirti: SE03 ile pakete alınan servis hedefte "No service found" + ICF inaktif
+>     (örnek namespace'li) · **3368107** "Publish Locally in ADT locks objects to local namespace" ·
+>     **3764298** transport sonrası V2 system alias hedefte görünmez · **3758560** toplu taşıma
+>     `/IWFND/TL_SERVICE_MAINTENANCE`.
+>   - **Kontrol grubu (bir tüketici S/4 2025 landscape, 2026-12-13):** SE03 ile toplu pakete alınan 28 Z adlı
+>     V2 servisin hub kaydı QA ve PRD'de sorunsuz (kullanıcı teyidi) ⇒ 2424613 belirtisi Z adlı serviste o
+>     landscape'te görülmedi; o proje SE03 yolunda kaldı (*"sorun çıkarsa bakarız"*). Yeniden değerlendirme
+>     tetiği: hedefte "No service found" / ICF inaktif / 403. Namespace'li serviste yukarıdaki elle yol geçerli.
+>   - Dış araçlar: izlenen 9 ADT/MCP aracı (`governance/tooling-plugins.md` §7 — vibing-steampunk,
+>     erpl-adt, abapsmith, abap-adt-mcp, sap-abap-mcp, sap-watt…) aynı `publishjobs` ucunu kullanır, hiçbiri
+>     hub kaydını pakete/isteğe almaz. abapGit IWSG/IWOM'u ayrı objeler olarak (paket + istek) serileştirir;
+>     SRVB deserialize'ı `publish()`'te yalnız V4 yolunu çağırır (V2 davranışı doğrulanmadı).
 > - Adım 3 yayından sonra salt okur ölçer (`create_rap_service.hub_kaydi_olc`, MCP
 >   `adt_publish_service` aynı fonksiyonu sarmalar). Sonuç `[OK]` / `[UYARI]` / `[OLCULEMEDI]`
 >   (MCP: `hub_kaydi` + `hub_kaydi_notice`). Uyarı `ok`'u ve exit kodunu değiştirmez.
