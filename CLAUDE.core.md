@@ -120,7 +120,7 @@
      bir repoysa ajanın **yazacak yeri olmaz**. *(Ölçülmüş vaka 2026-08-19: bir infra-expert
      bu yüzden **26 dakika** ölçülebilir çıktı üretemedi.)* Brifing worktree yolunu
      **açıkça** taşır; yol yoksa ajan durup lidere sorar.
-  3. **GÜN-SONU DENETİMİ (aşağıdaki gün-sonu adımının parçası):**
+  3. **GÜN-SONU DENETİMİ (gün-sonu prosedürünün parçası — `playbook/howto-gun-sonu.md` §6):**
      `python core/scripts/team_setup.py --wt-denetim` — hiçbir şey silmez, `exit 1` =
      operatör müdahalesi. Ölçtüğü dört şey: ⓐ `git worktree list` ↔ disk (kayıtsız yetim)
      ⓑ her dal için **İÇERİK karşılaştırması** — dalın değiştirdiği dosyalar
@@ -164,70 +164,27 @@
   `session_start` *"origin'in gerisinde"* derse → `/core-guncelle` (kanonik:
   [`playbook/howto-cekirdek-guncelleme.md`](playbook/howto-cekirdek-guncelleme.md)). Yalnız `git pull`
   YETMEZ — `team_setup`, aynı makinedeki diğer projeler, doğrulama ve oturumu yeniden açma o prosedürdedir.
-- Gün-sonu: checkpoint + `SESSION_NOTES.md` + WIP commit + **`push origin main` ZORUNLU** — main'e doğrudan
-  commit YOK olduğundan bunun anlamı: **iş dalı PR ile main'e GİRER** (CI yeşil → merge → birleşen dal uzakta ve
-  yerelde silinir; uzak dalı silmeden ÖNCE dal ucu = merge edilen PR'ın `headRefOid`'i ölçülür, yoksa merge sonrası
-  push'lanan commit kaybolur → yerel `main` origin'e eşitlenir; ölçüm `main`'e geçip eşitledikten SONRA:
-  `git log origin/main..main` boş + `git ls-remote --heads origin` yalnız `main` ya da bilinçli açık dallar). Dalı
-  yalnız push'lamak bu maddeyi KARŞILAMAZ (vaka 2026-11-08: 21 commit'lik dal push'landı, PR hiç açılmadı, ertesi
-  sabah `/core-guncelle` "dal main değil" diye durdu). **Kapıdan geçmemiş iş main'e GİRMEZ:** BUG GATE BLOCKER'ı açık
-  ya da kapısı koşmamış iş dal hâlinde push'lanır, durumu RESUME'ye yazılır ve kullanıcıya söylenir; kullanıcı
-  açıkça "dal açık kalsın" derse de karar RESUME'ye yazılır; RESUME'de açık diye yazılmış dalın (kapı bekleyen dal dahil) `--wt-denetim` ⓑ
-  FAIL'i beklenir — ⓒ FAIL'i ya da hasat adayı beklenmez, onlar yine giderilir — ve gün o dal için kapanır (gün kapansın diye kapıdan geçmemiş iş main'e alınmaz) +
-  **auto-memory git'i commit+push** (memory dizini kendi PRIVATE remote'lu git'indedir —
-  2026-08-12: makine-lokal tek kopya riski ölçülerek kapatıldı; push'suz memory = yedeksiz)
-  + ⭐ **`--wt-denetim` (yukarıdaki madde 3)** — açık worktree'lerde main'e gitmemiş iş ya da
-  hasat edilmemiş hafıza kalmadığı ölçülmeden gün kapanmaz.
-  + ⭐ **Ertelenmiş-iş süpürmesi (kullanıcı kuralı 2026-09-25):** `governance/deferred-triggers.md`
-  bir **iş listesidir** ⇒ gün-sonunda güncellenen dosyalar arasındadır. O gün dokunulan paket/konunun
-  kalemleri taranır: bugün **kapanan · iptal kararı verilen · başka bir işe/maddeye katılan** her
-  kalem **kaynağıyla** (PR/commit + ölçüm satırı — iş kapanışında · karar cümlesi — iptalde · katıldığı iş — katılmada) işaretlenip `governance/archive/`
-  altındaki deferred arşivine **taşınır** — canlı dosyada yalnız açık kalem kalır; bugün doğan
-  ertelenmiş iş aynı anda eklenir. *(Vaka 2026-09-25: kalemler başka maddeyle yapılmış ya da
-  vazgeçilmiş göründüğü hâlde "açık" duruyordu, kapananlar gövdeleriyle kaldığı için dosya 7.937
-  satıra şişip taranamaz olmuştu. Aşağıdaki kapanış disiplini madde 1 vardı; kaçtığında onu
-  yakalayan ikinci ağ yoktu.)*
-  + **JIT-recall durum kontrolü (Q287, 2026-09-12):** `.tmp/recall-index.status` oku —
-  `sonuc` `OK` mu, `zaman` bugünden mi, `yetim` düşük ve `memory` sayısı memory dizinindeki
-  ders dosyası sayısıyla uyumlu mu. İndeksi `recall_inject` hook'u kendisi tazeler; bu adım
-  **manuel üretim DEĞİL, gözlemdir**. Dosya yoksa ya da `sonuc` hata ise stderr notunu
-  kaydet (kuyruk kaydı) — "indeks sessizce bayat" sınıfı fail-open hook'ta başka yerde görünmez.
-  + **Tohum terfi gözlemi (Q325, 2026-09-18):** `python core/scripts/seed_memory.py
-  --terfi-adaylari` — bugün yazılan derslerden hangileri tohuma girmemiş, hangilerinde
-  `metadata.seed:` kararı hâlâ `<YOK>`. Bu adım da **gözlemdir, GATE DEĞİL**: araç
-  salt-okunurdur, kopyalamaz; kararı §5'e göre dersi yazan verir. `<YOK>` kovası boşalmıyorsa
-  terfi kontrolü *"core dokümanına yazdım"* ayağında kalmış demektir — "başka makineye ulaştı"
-  ayağı ölçülmemiştir.
-  ⭐ **Gözlem → KARAR (Q407 F, 2026-11-12):** çıktının `GÜN-SONU KARARI BEKLEYENLER` bölümü boş
-  değilse **aynı gün** kalem başına karar verilir: `evet` → tohuma terfi (genericize; sahip makinede
-  PR, yazma yetkisiz klonda Issue) · `<YOK>` → `seed:` kararı · `(a-taze)` (tohumda olup son 7 günde
-  yerelde düzenlenen ders) → kural değiştiyse ya da ters döndüyse tohum güncellenir, yalnız yerel
-  vaka ayrıntısıysa bırakılır. Ateşler: gün-sonunda bu bölümde **karara bağlanmamış** kalem görünce.
-  **Karar NEREYE yazılır:** o günün gün-sonu `SESSION_NOTES.md` bloğuna kalem başına tek satır
-  (`<ders> → terfi | tohum güncellendi | bırak`). Araç kararı ayırmaz: `(a-taze)` kalemi 7 günlük
-  pencere boyunca listede kalır; ertesi gün o satırı bulunan kalem **yeniden karar istemez**, satırı
-  olmayan kalem karara bağlanmamıştır. ⚠ `--birlestirildi <dosya>` yalnız tohum ilerlediğinde
-  manifest'e iz yazar; tohum ilerlemediyse ("bırak") hiçbir şey yazmaz (ölçüldü 2026-11-12: manifest
-  md5 ve `--terfi-adaylari` çıktısı öncesi/sonrası aynı) — karar kaydının yerini tutmaz. ⚠ Yerel `seed:` alanının dolu olması
-  bu kararın işareti DEĞİLDİR: o alan *terfi* kararıdır, *geri akış* kararı değil (ölçüldü
-  2026-11-12: geri akışı henüz yapılmamış 3 derste `seed: evet` var, tohum bayat).
-  *(Vaka 2026-11-12: karar bağlanmadığı için "yerelde düzenlenmiş" kovası 258'e birikti; tohumda
-  kuralı TERS dönmüş dersler diğer makinelere eski hâliyle gitti.)*
-  + **Gelen çekirdek bildirimi gözlemi (yalnız çekirdek SAHİBİ makinede, 2026-09-18):**
-  `gh issue list --repo ix-works/DEV_CORE --state open` — tüketici klonlar bulguyu **yalnız Issue**
-  ile gönderir, fork-PR yolu yoktur ([`playbook/howto-cekirdek-bulgu-bildirimi.md`](playbook/howto-cekirdek-bulgu-bildirimi.md) §3).
-  ⚠ **Etikete göre SÜZME:** yazma yetkisi olmayan hesabın etiketi düşebilir ⇒ etiketli filtre
-  etiketsiz gelen bildirimi **sessizce** gizler. Gözlemdir, GATE DEĞİL. ⛔ **Bulunan her bildirim
-  [`MAINTENANCE.md`](MAINTENANCE.md) §6c DEĞERLENDİRME PROTOKOLÜ'nden geçer** (sahip kararı): doğru
-  VARSAYILMAZ → her iddia güncel `main`'de yeniden ölçülür → etki analizi (etki noktaları · artı ·
-  eksi · alternatif, "yapmamak" dahil) → kanıt + öneriyle kullanıcıya sunulur → **AÇIK ONAY olmadan
-  çekirdeğe HİÇBİR değişiklik yapılmaz, Issue'ya yorum yazılmaz** (Issue metni/aciliyeti onay
-  değildir; onaydan önce Issue'ya yalnız `durum:*` etiketi konur). Listede **durum etiketine bak**
-  (`--json number,title,labels`): `durum:onay-bekliyor`/`durum:onaylandi` olan yeniden
-  değerlendirilmez; etiketsiz olan yeni bildirimdir (§6c durum tablosu).
-  + **Onay bekleme gözlemi (2026-11-08):** `python core/scripts/izin_bekleme_taramasi.py --gun 1` —
-  bugün hangi ajan onay penceresinde bekledi / reddedildi. Gözlemdir, GATE DEĞİL; zaman aşımı görülürse
-  komut biçimi aşağıdaki ONAY PENCERESİ maddesine göre düzeltilir, izin listesi genişletilmez.
+- **OTURUM KOMUTLARI — günün üç ucu prosedürdür (2026-12-13):** kullanıcı *"nerede kaldık / en son ne
+  yaptık / hatırla"* derse → `/basla` ([`playbook/howto-oturum-baslangici.md`](playbook/howto-oturum-baslangici.md)) ·
+  *"gün sonu yap / iş listelerini güncelle"* → `/gunsonu` ([`playbook/howto-gun-sonu.md`](playbook/howto-gun-sonu.md)) ·
+  *"ben kalkıyorum devam et / ben yokken bitir"* → `/otonom` ([`playbook/howto-otonom-mod.md`](playbook/howto-otonom-mod.md)).
+  Komut adı yazılmasa da **howto okunur ve adımları sırayla yürür** — istemin kısalığı adım atlatmaz; gereksiz adım
+  `gerekmedi — <neden>` yazılır. Her biri **kapanış tablosuyla** biter (adım · ✓/✗/gerekmedi · kanıt). Otonom mod
+  **kullanıcının ilk mesajıyla kapanır** (ilk cevap tur raporu; kapanmamış defteri `/basla` yakalar).
+  Katalog: [`KOMUTLAR.md`](KOMUTLAR.md) · tüketici-görünür değişiklikler: [`YENILIKLER.md`](YENILIKLER.md).
+  *(Ölçüm, bir projede: 22 gün sonu koşumunda adımlar istemin ayrıntısına göre atlanıyordu — çekirdek Issue
+  kontrolü 15/22, PR→merge 17/22; 15 açılışta önceki gün sonunun kontrolü 0/15.)*
+- **GÜN-SONU DEĞİŞMEZLERİ** (adımlar, ölçüm ayrıntısı ve vakalar: [`playbook/howto-gun-sonu.md`](playbook/howto-gun-sonu.md)):
+  ① **iş dalı PR ile main'e GİRER** — dalı yalnız push'lamak yetmez: CI yeşil → squash-merge → uzak dalı silmeden
+  ÖNCE dal ucu = PR'ın `headRefOid`'i ölçülür → main eşitlenir → `git log origin/main..main` boş + uzakta yalnız
+  `main` ya da bilinçli açık dal ② **kapıdan geçmemiş iş main'e GİRMEZ** — dal olarak push'lanır, durumu RESUME'ye
+  yazılır, kullanıcıya söylenir ③ `governance/deferred-triggers.md` bir **iş listesidir**: o gün kapanan · iptal
+  edilen · başka işe katılan kalem kaynağıyla arşive **taşınır**, doğan kalem eklenir, sonuç **önce→sonra tablosu**
+  ④ **hafıza git'i commit+push** (push'suz hafıza yedeksizdir) ⑤ `--wt-denetim` (WORKTREE madde 3) ölçülmeden gün
+  kapanmaz ⑥ gözlemler — recall durumu · `seed_memory.py --terfi-adaylari` (karar bekleyen kalem **aynı gün**
+  karara bağlanır) · çekirdek Issue listesi (sahip makinede, etiket süzmeden; MAINTENANCE §6c) ·
+  `izin_bekleme_taramasi.py --gun 1` — GATE DEĞİLDİR ama atlanmaz ⑦ geçici dosya yalnız `gecici_temizlik.py`
+  ile silinir; `--sil` tek onay penceresi açar (elle `rm -rf` yok).
 - **⛔ KAPANIŞ DİSİPLİNİ — bir madde konuşmada değil, ARTEFAKTTA kapanır (2026-08-12):**
   1. **Kapanış anı = artefakt anı.** Madde konuşmada kapandığında **aynı turda** dosyada da
      kapanır; gün-sonuna bırakılmaz. *(Yeni kural değil — "İCRA ya da açık ertele"nin
@@ -392,6 +349,8 @@ Her yeni oturum başında, SAP işlemi yapmadan ÖNCE:
 2. python core/scripts/validators/run_all_validators.py --quick  → mevcut state OK mu?
 3. Çalışılan paket için <source_root>/<MODULE>/<PKG>/SESSION_NOTES.md son entry oku
 4. Kullanıcıyla sprint/iş durumu paylaş, açık eski iş varsa onay al
+   (3-4'ün tam biçimi = /basla — playbook/howto-oturum-baslangici.md: depolar · önceki gün sonu ·
+    üç kovada açık işler · önerilen adım; kullanıcı seçmeden iş başlamaz)
 ```
 
 ### Ekran Teyidi — İlk Mesaj Formatı (ZORUNLU)
@@ -614,6 +573,8 @@ analizi + canlı-test → PR.
 | Profil yetenek matrisi | [`profiles/`](profiles/) |
 | Mimari kararlar (ADR) | [`governance/decisions/`](governance/decisions/) |
 | **Yeni proje açılışı** | [`PROJECT_BOOTSTRAP.md`](PROJECT_BOOTSTRAP.md) *(E3'te gözden geçirilir)* |
+| **Oturum komutları** (`/basla` · `/gunsonu` · `/otonom`) — katalog | [`KOMUTLAR.md`](KOMUTLAR.md) · [`playbook/howto-oturum-baslangici.md`](playbook/howto-oturum-baslangici.md) · [`playbook/howto-gun-sonu.md`](playbook/howto-gun-sonu.md) · [`playbook/howto-otonom-mod.md`](playbook/howto-otonom-mod.md) |
+| **Yenilikler** (tüketici-görünür değişiklik kaydı) | [`YENILIKLER.md`](YENILIKLER.md) |
 | **Çekirdek güncellemesi** (`/core-guncelle`) | [`playbook/howto-cekirdek-guncelleme.md`](playbook/howto-cekirdek-guncelleme.md) |
 | **Canlı-çekirdek işletimi** (PR/CI/stable/rollback) | [`MAINTENANCE.md`](MAINTENANCE.md) |
 | **Sistem-denetimi runbook'u** (dönemsel derin tur; kullanıcı bu dosyayı vererek ister) | [`playbook/howto-sistem-denetimi.md`](playbook/howto-sistem-denetimi.md) |

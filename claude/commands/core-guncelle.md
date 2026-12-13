@@ -10,7 +10,7 @@ göster ve sor.
 **Kanonik prosedür: `core/playbook/howto-cekirdek-guncelleme.md`.** Bu komut onun kopyası
 değil, yürütme sırasıdır; çakışmada **howto kazanır** (tek kaynak ilkesi).
 
-1. **Howto'yu oku → başlangıcı ölç (§1):** `parity_probe` ÖNCE · `git -C core status --short`
+1. **Howto'yu oku → başlangıcı ölç (§1):** `parity_probe` ÖNCE · `.tmp/core-once.sha` (önceki uç) · `git -C core status --short`
    boş mu · dal `main` mi. Kirliyse DUR.
 2. **Çek (§2):** `git -C core pull` **+ proje reposu** (`git pull --ff-only`; ağaç kirli ya da dal
    `main` değilse DUR, sor) — yalnız çekirdeği çekmek yasak damgasını kanonikten ayırır.
@@ -32,7 +32,8 @@ değil, yürütme sırasıdır; çakışmada **howto kazanır** (tek kaynak ilke
    ② **KULLANICI**: şifre/yetki/kurulum/makine geneli ayar/yarım iş, ne gerektiğini söyle ·
    ③ **ÇEKİRDEK HATASI**: çekirdek dosyasına dokunma, Issue taslağı hazırla, yalnız **onayla** aç.
    Emin değilsen ②.
-8. **Ölç ve raporla (§8):** parity ÖNCE/SONRA farkı + proje başına tablo + atlananlar/ölçülemeyenler.
+8. **Ölç ve raporla (§8):** ⭐ raporun başında **"Neler geldi"** — `cekirdek_yenilikler.py --once <core-once.sha>`:
+   yeni girdiler + yeni/değişen komutlar + elle yapılacak adımlar · parity ÖNCE/SONRA farkı + proje başına tablo + atlananlar/ölçülemeyenler.
    Son cümle: *"Claude Code'u kapatıp açın; yeni oturumun ilk mesajında `✓ Yükleme: … core=YÜKLENDİ`
    görünmeli (diğer projelerde de ilk açılışta)."*
 
