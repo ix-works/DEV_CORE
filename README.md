@@ -88,6 +88,13 @@ o kurar); kurulum sonrası kontrol + iş özeti içindir.
 Yeni PROJE açılışı: [`PROJECT_BOOTSTRAP.md`](PROJECT_BOOTSTRAP.md) (STEP 0–6 + kabul gate'i).
 Kurulum doğrulama: `python core/scripts/ix_doctor.py` (proje kökünde; 7-katman sağlık taraması).
 
+## Günlük komutlar — `/basla` · `/gunsonu` · `/otonom`
+
+Günün üç ucu prosedüre bağlıdır; komut adını yazmak şart değil ("nerede kaldık", "gün sonu yap",
+"ben kalkıyorum devam et" aynı prosedürü başlatır). Tüm komutlar ve ne zaman kullanıldıkları:
+[`KOMUTLAR.md`](KOMUTLAR.md). Çekirdekte kullanıcıyı ilgilendiren her değişiklik [`YENILIKLER.md`](YENILIKLER.md)'de
+yazılıdır ve `/core-guncelle` raporunun başında "Neler geldi" olarak görünür.
+
 ## Güncelleme (kurulu makine) — `/core-guncelle`
 
 Çekirdek kurulu bir makinede güncelleme **tek komuttur.** Herhangi bir proje klasöründe Claude
@@ -101,7 +108,8 @@ Ek talimat gerekmez. Komut [`playbook/howto-cekirdek-guncelleme.md`](playbook/ho
 prosedürünü uçtan uca yürütür: çekirdeği çeker, bu projede ve **aynı makinedeki diğer projelerde**
 `team_setup` koşar (junction · kural/ajan kopyaları · ayarlar · memory tohumu), makineye özel
 ayarları hizalar, `run_all_validators` + `ix_doctor` ile doğrular ve önce/sonra ölçümünü
-(`parity_probe`) proje başına raporlar.
+(`parity_probe`) proje başına raporlar. Raporun başında **"Neler geldi"** bölümü vardır: bu güncellemeyle
+gelen yeni komutlar ve [`YENILIKLER.md`](YENILIKLER.md) girdileri (elle yapılacak adımlarıyla).
 
 - ⛔ **Yalnız `git pull` YETMEZ** — pull dosyaları getirir; kurulumu hizalamaz, doğrulamaz.
 - Bitince **Claude Code'u kapatıp açın.** Yeni oturumun ilk mesajında

@@ -317,7 +317,8 @@
       "Bash(shred:*)",
       "Bash(kill:*)",
       "Bash(killall:*)",
-      "Bash(pkill:*)"
+      "Bash(pkill:*)",
+      "Bash(python core/scripts/gecici_temizlik.py --sil:*)"
     ],
     "deny": [
       "Bash(rm -rf /:*)",

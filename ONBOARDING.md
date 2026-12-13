@@ -7,6 +7,8 @@
 > (`claude/commands/onboard.md`) bir projede ancak `team_setup` koştuktan sonra görünür
 > (`.claude/commands` bağı git'e girmez, onu `team_setup` kurar) ⇒ ilk adım olamaz; kurulum
 > sonrası kontrol + iş özeti içindir. **Güncelleme** ayrı yoldur: `/core-guncelle`.
+> **Günlük kullanım:** `/basla` (nerede kaldık) · `/gunsonu` · `/otonom` — katalog [`KOMUTLAR.md`](KOMUTLAR.md);
+> çekirdekteki yenilikler [`YENILIKLER.md`](YENILIKLER.md).
 >
 > İlişkili: [`README.md`](README.md) (mimari özet) · [`MAINTENANCE.md`](MAINTENANCE.md)
 > (core işletimi) · [`PROJECT_BOOTSTRAP.md`](PROJECT_BOOTSTRAP.md) (YENİ proje açılışı —

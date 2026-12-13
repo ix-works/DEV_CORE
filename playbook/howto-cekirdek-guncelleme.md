@@ -35,7 +35,10 @@ applies_to: [all]
 python core/scripts/parity_probe.py --out .tmp/parity-ONCE.json
 git -C core status --short
 git -C core branch --show-current
+git -C core rev-parse HEAD > .tmp/core-once.sha
 ```
+
+`core-once.sha` = güncelleme ÖNCESİ çekirdek ucu; §8 "neler geldi" raporu buna karşı ölçülür (dosyanın üzerine yazılır, silinmez).
 
 **Beklenen:** `status --short` boş, dal `main`.
 
@@ -406,6 +409,18 @@ python core/scripts/parity_probe.py --out .tmp/parity-SONRA.json
 **Proje başına tablo (§3e):** proje · `team_setup TAMAM` mı · yasak damgası `[EŞ]` mi ·
 `ix_doctor` FAIL/WARN sayısı ve §6a sınıflarına dağılımı · CORE-INDEX commit'i (PR no ya da
 `commit edilmedi: <sebep>`) · atlandıysa nedeni.
+
+**Neler geldi (tüketici için):**
+
+```bash
+python core/scripts/cekirdek_yenilikler.py --once "$(cat .tmp/core-once.sha)"
+```
+
+[`../YENILIKLER.md`](../YENILIKLER.md)'ye bu turda eklenen girdiler + git farkından eklenen/değişen/silinen
+komut · skill · ajan. Raporun **başında** kısa bir "Neler geldi" bölümü olarak verilir: her girdinin başlığı +
+nasıl kullanılır + **elle yapılacak adım** (varsa — ör. projeye izin kuralı eklemek; bu adımlar bu turda
+yapılır ya da kullanıcıya açıkça söylenir). Yeni komut varsa adıyla söylenir: kullanıcı onu `/` menüsünde
+yeni oturumda görecektir. Araç yoksa: `git -C core diff --name-status <önce>..HEAD -- claude/commands claude/skills claude/agents YENILIKLER.md`.
 
 Rapora ayrıca: ① adım 3b'de **ezilen** bir elle-düzeltme oldu mu ② atlanan adım ve **nedeni**
 ③ yol üstünde görülüp **düzeltilmeyen** kusurlar ④ ⛔ ölçemediğin her maddeyi
