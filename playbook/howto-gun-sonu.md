@@ -152,6 +152,24 @@ Onaylı bir davranış-yüzeyi değişikliği merge olduysa `behavior_manifest.p
 kökü araçların durum dosyalarına aittir (recall indeksi, yükleme logu vb.) — oraya gevşek dosya
 bırakılmaz. Geçici çıktı silinmez, **üzerine yazılır**.
 
+**Silme alanı (araçta sabit; her koşumun çıktısının başında basılır):**
+
+| | Yol |
+|---|---|
+| ✅ Silinebilir | `<proje>/.tmp/` klasörünün **doğrudan** alt girdileri · `<proje>/.tmp/is/` klasörünün **doğrudan** alt klasörleri |
+| ⛔ Asla | `.tmp` ve `.tmp/is` klasörlerinin kendisi · `.tmp` dışındaki her yol (proje dosyaları, `core/`, worktree'ler, işletim sistemi geçici klasörü, harness scratchpad) · araç durum dosyaları (recall indeksi, yükleme/ayar logları, fetch önbelleği, denetim çıktıları…) · açık RESUME / deferred / otonom defterinde `.tmp/<ad>` diye anılan girdi · dışarıdan bir bağın (junction/symlink) işaret ettiği girdi |
+
+Araç şu durumlarda **hiçbir şey yapmadan** durur: proje kökü kanıtlanamıyor (`.git` / `project.yaml` yok) ·
+`.tmp` kendisi bir bağ · `.tmp` proje kökü dışına çözülüyor · proje kökü sürücü kökü ya da ev dizini ·
+plan dosyasında izinli alan dışında bir yol var (elle düzenlenmiş plan → silmenin tamamı reddedilir).
+
+**Bağlar (junction / symlink) — kırık bağ dahil:** hiçbir bağın içine girilmez; bağ yalnız **bağ olarak**
+kaldırılır, hedefi silinmez (çıktıda `BAĞ kaldırıldı, hedef korunarak: <hedef>`). Hedefi olmayan
+(kırık) bağ "yok" sanılıp atlanmaz ve özyinelemeli silmeye düşmez; kapsam kontrolü bağın hedefine göre
+değil kendi yoluna göre yapılır. Ters yön: proje içinden ya da worktree'lerden `.tmp` içine işaret eden
+bir bağ varsa hedef girdi silinmez (silinse o bağ kırılırdı). İzlenen belgelerde (`.md`) adı geçen girdi
+silinebilir ama **kırılacak referanslar** (`dosya:satır`) listede gösterilir.
+
 1. Listele (hiçbir şey silmez; plan dosyası yazar):
    ```bash
    python core/scripts/gecici_temizlik.py
@@ -159,7 +177,7 @@ bırakılmaz. Geçici çıktı silinmez, **üzerine yazılır**.
    Aday: `.tmp/is/` altındaki ve eski düzenden kalan `.tmp/` girdileri, en yeni dosyası N günden
    (vars. 7) eski olanlar. Korunanlar: araç durum dosyaları · açık bir RESUME / deferred / otonom
    defterinde `.tmp/<ad>` diye anılanlar. Junction/symlink'in içine girilmez.
-2. Listeyi kullanıcıya göster (aday sayısı · toplam boyut · ilk satırlar).
+2. Listeyi kullanıcıya göster: silme alanı satırı · aday sayısı · toplam boyut · ilk satırlar · korunanlar ve nedeni · kırılacak referanslar.
 3. Kullanıcı ekrandaysa sil — **tek onay penceresi açar, bilinçli olarak:**
    ```bash
    python core/scripts/gecici_temizlik.py --sil
