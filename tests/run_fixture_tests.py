@@ -227,6 +227,10 @@ OZEL_TESTLER = [
      ".tmp temizlik araci: listele silmez + plan; --sil yalniz argv[1] + kanonik argv0 + ask "
      "kurali + plan<=120 dk + yeniden dogrulama; KORU/capa/yeni/bicim-disi korunur; junction/"
      "symlink HEDEFI silinmez (nobetci); KORU taramasi SINIFLAMA'yi bayatlatmaz"),
+    ("cekirdek_yenilikler",
+     "cekirdek ref arasi yenilik ozeti: YENILIKLER.md ust duzey ATX girdileri (coklu kume, kod citi, "
+     "BOM/CRLF, bicim disi gorunur) + komut/skill/ajan diff (ortak ata, yeniden adlandirma kapali) + "
+     "sure siniri; session_start gerilik satirinin altina ozet, hata fail-open (SystemExit dahil)"),
     ("team_setup_hook_kablolama",
      "E-05: overlay ONAY kapisi (normal T2.5 fark-onayi) git-hook kablolamasini DURDURMAMALI "
      "— eskiden erken `return 1` yuzunden yeni klonda `core.hooksPath` set edilmiyor "
@@ -1464,10 +1468,13 @@ HARITA: list[tuple[str, tuple[str, ...], str]] = [
     ("scripts/gecici_temizlik.py", ("O:gecici_temizlik",),
      ".tmp temizlik araci: aday olcutu + KORU SINIFLAMA + bag-guvenli silme + izin on kosulu "
      "burada yasar; fixture araci alt surecte (kalkanli) ve gercek komutla kosar"),
+    ("scripts/cekirdek_yenilikler.py", ("O:cekirdek_yenilikler",),
+     "cekirdek yenilik ozeti: girdi sozlesmesi + diff siniflamasi + sure siniri burada yasar; "
+     "session_start bu dosyayi surec icinde yukler"),
     ("scripts/hooks/session_start.py",
      ("O:overlay_oto_tazeleme", "O:negatif_test_harness", "O:worktree_yasam_dongusu",
       "O:session_start_compact_dali", "O:d7_drift_imzasi", "O:core_fiziksel_kopya",
-      "O:session_start_origin_geriligi"),
+      "O:session_start_origin_geriligi", "O:cekirdek_yenilikler"),
      "oto-tazeleme kablolaması + parse-fail notu + `source` dalı (compact gövdesi ile "
      "startup gövdesinin AYRIŞMASI; startup tarafı BAYT-EŞ kalmalı) + D7 kolunun ölçütü "
      "`ix_doctor` ile ORTAK (Q212)"),
