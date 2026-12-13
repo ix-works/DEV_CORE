@@ -762,6 +762,12 @@ OZEL_TESTLER = [
      "kopyasi / OS Permission denied / komut zaman asimi) · sessiz kacis (SINIFLANMADI dusurulmez) · "
      "sessiz temiz (kok-yok/kapsam-sifir -> OLCULEMEDI + exit 2) civilenir; sira beklemesi onceki "
      "kardesin sonucundan, config kabulu GEC-OTOKABUL, user_permanent GEC-ONAY kalir (bug-gate #403) — 53 vektor + 24 mutasyon"),
+    # 2026-12-13: oturum acilisi / gun sonu veri toplayici — GOZLEMCI, kapi DEGIL, salt-okur.
+    ("oturum_durumu",
+     "oturum_durumu: is listesi UC kalem bicimi (## (T-X) · ### T-X · - **T-X) + 7 gun suzgeci + "
+     "kova sirasi · aktif paket uc kaynak drift'i · gh daima --repo · salt-okur (.git disi md5) · "
+     "OLCULEMEDI + KAPSAM sifir-bulguda da · git'siz/gh'siz kok cokmez · ag acik ls-remote — "
+     "38 vektor + 10 mutasyon (project.yaml okuyucusu PyYAML kahiniyle esli)"),
     # 2026-09-25 (DEV_CORE Issue #302): get_object_revisions sinif/include/arayuzde surum
     # gecmisini okuyamiyor (obje GET 406, atom: onekli GORELI baglanti) ve her hatayi [] yapiyordu.
     ("revizyon_okuma",
@@ -1733,6 +1739,15 @@ HARITA: list[tuple[str, tuple[str, ...], str]] = [
     ("scripts/izin_bekleme_taramasi.py", ("O:izin_bekleme_taramasi",),
      "izin olayı imzaları + yapısal alan eşlemesi + GEÇ-ONAY süre ölçütü burada yaşar; çıkış "
      "kodu hüküm taşımadığı için regresyon YALNIZ olay listesinden ölçülür"),
+    # 2026-12-13: açılış / gün sonu veri toplayıcı — kapı DEĞİL, salt-okur. Araç
+    # `hooks/session_start._core_geri_sayisi`'ni ve `utils/claude_paths`'i İTHAL eder.
+    ("scripts/oturum_durumu.py", ("O:oturum_durumu",),
+     "iş listesi kalem ayrıştırıcısı (üç biçim) + aktif paket üç kaynak + gh --repo türetimi + "
+     "KAPSAM BEYANI burada yaşar; çıkış kodu hüküm taşımadığı için regresyon rapor satırından ölçülür"),
+    ("scripts/hooks/session_start.py", ("O:oturum_durumu",),
+     "`_core_geri_sayisi` + modül içe-aktarımı oturum_durumu A5'te yeniden kullanılır"),
+    ("scripts/utils/claude_paths.py", ("O:oturum_durumu",),
+     "hafıza deposu yolu (`auto_memory_dizini`) oturum_durumu'nun üçüncü deposudur"),
     ("scripts/switch_tier.py", ("O:tier_fail_closed",), "tier çözümleme"),
     ("scripts/statusline.py",
      ("O:tier_fail_closed", "O:worktree_yasam_dongusu", "O:statusline_token_esikleri"),
