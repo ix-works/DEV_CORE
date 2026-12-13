@@ -104,11 +104,11 @@
 - **49 ders:** [tam indeks](_indeks-kanit-olcum.md)
 - ⭐ [Aktardigin olcum emre donusunce kanitini tasi](feedback_aktardigin-olcum-emre-donusunce-kanitini-tasi.md) — Talimattaki olgu iddiasının ölçümünü taşı ya da 'ölçülmedi' yaz — brifteki beklenen sonuç da olgu iddiasıdır
 - ⭐ [Ayni sinif ayni duzeltme degildir](feedback_ayni-sinif-ayni-duzeltme-degildir.md) — Kusur SINIFI nereye bakılacağını söyler, ne yapılacağını SÖYLEMEZ — kardeş vakanın düzeltmesini taşımadan önce mekanizmayı yeniden ölç
-- ⭐ [Bulgu listesi ornektir sinif duzeltmesi tarama ister](feedback_bulgu-listesi-ornektir-sinif-duzeltmesi-tarama-ister.md) — Kapının verdiği bulgu listesi bir ÖRNEKLEMDİR, sayım değil — bir SINIF düzeltilirken liste değil TARAMA kapatır; kapı bile ilk turda 4'ün 3'ünü görmüştü
+- ⭐ [Bulgu listesi ornektir sinif duzeltmesi tarama ister](feedback_bulgu-listesi-ornektir-sinif-duzeltmesi-tarama-ister.md) — Kapının bulgu listesi ÖRNEKLEMDİR, sayım değil — bir SINIFI liste değil TARAMA kapatır
 
 ### Ajan · takım yönetimi
 - **19 ders:** [tam indeks](_indeks-ajan-takim.md)
-- ⭐ [Ajan bulgusu dogru mekanizmasi yanlis](feedback_ajan-bulgusu-dogru-mekanizmasi-yanlis.md) — Ajanın POZİTİF bulgusunu kabul ederken GEREKÇESİNİ ayrı ölç — bulgu doğru, mekanizma yanlış olabilir; yanlış mekanizma kayda geçerse sonraki okuyucu yanlış yerde arar
+- ⭐ [Ajan bulgusu dogru mekanizmasi yanlis](feedback_ajan-bulgusu-dogru-mekanizmasi-yanlis.md) — Ajanın POZİTİF bulgusunu kabul ederken GEREKÇESİNİ ayrı ölç; yanlış mekanizma kayda geçerse sonraki okuyucu yanlış yerde arar
 - ⭐ [Ajan kurali brifingde degil taniminda yasar](feedback_ajan-kurali-brifingde-degil-taniminda-yasar.md) — Her yeni ajanın tekrarladığı bir hata varsa kural brifingde değil ajan TANIMINDA eksiktir — brifing uçucu, tanım kalıcıdır
 - ⭐ [Brifinge koydugun yolu once kendin kos](feedback_brifinge-koydugun-yolu-once-kendin-kos.md) — Spawn brifingine yazdığın dosya yolu/komut bir İDDİADIR — göndermeden önce kendin koş; yanlış yol o ekseni SESSİZCE koşmamış bırakır
 
@@ -160,12 +160,13 @@
 ### 2026-11-13 tohum terfisi (tek ders — doğrudan satır)
 - ⛔⛔ [Engellenen silmeyi kullanıcıya komut olarak verme](feedback_engellenen-silmeyi-kullaniciya-komut-olarak-verme.md) — harness'ın engellediği silme kullanıcıya hazır komut olarak verilmez; `$`'lı yol çift tırnakta boşa açılır (vaka: tüm proje kökü silindi)
 
-### 2026-11-12 … 11-29 tohum terfileri (konu başlıklı)
+### 2026-11-12 … 12-12 tohum terfileri (konu başlıklı)
 - **11 ders:** [tam indeks](_indeks-terfi-2026-11-12.md) — Karar 4 · Ajan 2 · Araç 2 · SAP 2 · UI 1 (tüm kullanıcılar: Türkçe · test onayı · az yorum)
 - **20 ders (11-15):** [tam indeks](_indeks-terfi-2026-11-15.md) — UI 7 · Kanıt 4 · Ajan 3 · Süreç 3 · SAP 3
 - **3 ders (11-15b):** [tam indeks](_indeks-terfi-2026-11-15b.md) — Ajan 2 · UI 1
 - **10 ders (11-29):** [tam indeks](_indeks-terfi-2026-11-29.md) — SAP/UI5 4 · Süreç 3 · Git 2 · Karar 1
 - **1 ders (11-29b):** [tam indeks](_indeks-terfi-2026-11-29b.md) — SAP/RAP 1
+- **4 ders (12-12):** [tam indeks](_indeks-terfi-2026-12-12.md) — SAP 2 · Ajan 1 · Kanıt 1
 
 ### Araç kök-fix tarihçesi (regresyon sözlüğü)
 - **10 kayıt:** [tam indeks](_indeks-arac-kok-fixleri.md) — *"bu bug daha önce oldu mu"* sorusunun yeri; güncel kural DEĞİL
