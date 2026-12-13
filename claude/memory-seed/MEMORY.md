@@ -167,6 +167,7 @@
 - **10 ders (11-29):** [tam indeks](_indeks-terfi-2026-11-29.md) — SAP/UI5 4 · Süreç 3 · Git 2 · Karar 1
 - **1 ders (11-29b):** [tam indeks](_indeks-terfi-2026-11-29b.md) — SAP/RAP 1
 - **4 ders (12-12):** [tam indeks](_indeks-terfi-2026-12-12.md) — SAP 2 · Ajan 1 · Kanıt 1
+- **1 ders (12-13):** [tam indeks](_indeks-terfi-2026-12-13.md) — Kanıt 1
 
 ### Araç kök-fix tarihçesi (regresyon sözlüğü)
 - **10 kayıt:** [tam indeks](_indeks-arac-kok-fixleri.md) — *"bu bug daha önce oldu mu"* sorusunun yeri; güncel kural DEĞİL
