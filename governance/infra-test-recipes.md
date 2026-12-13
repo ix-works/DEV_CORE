@@ -4372,6 +4372,24 @@ python scripts/validators/checklist_check.py --reach             # FE-58 → cla
   küçük harfli seçim kimliğiyle okuma süzgecinin davranışı · CI'da gerçek build (ui5 CLI yok ⇒ E1/E2 `[ATLA]`) — T1
   CI'da node varsa koşar, yoksa `[ATLA]` (ATLA ≠ PASS).
 
+## B124 — `gecici_temizlik` (proje `.tmp/` listele + tek onaylı silme) · `cekirdek_yenilikler` + session_start gerilik satırı özeti (2026-12-13)
+
+```
+python tests/fixtures/gecici_temizlik/run.py                    # 44/44 (Windows'ta J2 A1b A1c gerçek symlink SKIP — WinError 1314; POSIX CI koşar)
+python tests/run_battery.py gecici_temizlik --precommit         # 24 kip; her kip ilan ettiği vektörü düşürür (fixture docstring'i)
+python tests/fixtures/cekirdek_yenilikler/run.py                # 24/24 (araç Y1-Y6 · K1-K5 · O1-O2 · R1 · T1-T2 + hook H1-H6)
+python tests/run_battery.py cekirdek_yenilikler --kardes session_start_origin_geriligi session_start_compact_dali --precommit   # 9 kip
+```
+
+- **gecici_temizlik kum kalkanı:** araç alt süreçte `KALKAN_KOD` sarmalayıcısıyla koşar — KUM dışına her `remove/unlink/rmdir/rename/open(w)` `kalkan.log`a yazılır ve `PermissionError` olur (Z0 vektörü log'un boş olduğunu ölçer). Sarmalayıcı `exec(compile(...))` kullanır: `runpy.run_path` `sys.argv[0]`'ı dosya yoluyla EZER, araç ise `argv[0]`ın kanonik `core/scripts/gecici_temizlik.py` olmasını şart koşar (gerçek komutla Z2 ayrıca ölçer). Koşu öncesi ve sonrası `ls -d C:/.tmp ~/.tmp <worktree>/.tmp/gecici-temizlik-plan.json $TEMP/ix_gt_*` — iki koşuda da "No such file".
+- **Bağ koruması İKİ katmanlıdır** (bağ tespiti `lstat` + reparse/`S_ISLNK`, ve `kaldir` içinde her girdide `icinde_mi`). Tek katmanı söken mutasyon J1'i düşürmez; bu yüzden katman başına ayrı kip vardır: `--mutasyon-bag-takip` (A2 B5b), `--mutasyon-bag-takip-icinde-kor` (J1), `--mutasyon-reparse-kor` (yalnız Windows). Junction'da `os.path.islink` False döner (Python 3.11, ölçüldü) — tespit bu yüzden `st_file_attributes & 0x400` ile yapılır.
+- **KORU taraması (T1):** `scripts/` + `mcp_servers/` + `tests/*.py` içindeki `.tmp/<ad>` literalleri `SINIFLAMA`'da sınıflanmış olmalı; yeni sınıflanmamış ad T1'i düşürür. HARITA'da `scripts/**` glob'u YOK (b0_secim sayaçları); başka bir betiğe yeni `.tmp` literali eklenmesini yalnız CI TAM yakalar (lider kararı 2026-12-13). Kâhin: Python AST, 243 dosya — regex okuyucu AST'in bulduklarının hepsini bulur (+1 yorum içi ad).
+- **Tüketici projede ölçüm:** yalnız `--plan-yok` ile LİSTELE (salt okuma). `--sil` tüketici `.tmp` üzerinde fixture dışında koşulmaz.
+- **cekirdek_yenilikler girdi sözleşmesi:** üst düzey ATX `## YYYY-MM-DD — başlık`. Kâhin markdown-it 4.2 (commonmark) ile 21 kenar vakası: setext / alıntı / liste içi h2 bilerek girdi değildir (biçim dışı listesinde görünür), HTML bloğu içi `## ` girdi sayılır. Sözleşme değişirse önce bu kâhin kıyası yeniden koşulur.
+- **Diff üç noktalıdır** (`once...sonra`); K4 yerelde önde olan commit'in komutunun "silinen" görünmediğini, K4b ortak atasız geçmişte iki noktaya düşüşü ölçer.
+- **Hook tarafı:** fixture, `session_start_origin_geriligi` kurulumunu kopyalar (core + `.claude` bağları, yerel çıplak origin, taze önbellek ⇒ fetch YOK). H3/H4 hook'u KUM'a kopyalar (`scripts/hooks` + `scripts/utils` + araç yok / `raise SystemExit(3)`). Kardeş fixture'ların KUM hook kopyalarında araç bulunmaz → gerilik olan vakada stderr'e "yenilik ozeti atlandi" notu düşer, sonuçları değişmez.
+- **ÖLÇÜLMEDİ:** gerçek Claude Code oturumunda hook çıktısının ekranda görünümü (yalnız `additionalContext` metni ölçüldü) · ağlı fetch ile birlikte toplam açılış süresi (özet adımı ağsız, fixture deposunda 0,125 sn).
+
 ## B125 — `oturum_durumu.py` (`/basla` · `/gunsonu` durum tablosu, 2026-12-13)
 
 ```
