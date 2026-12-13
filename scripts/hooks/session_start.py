@@ -16,7 +16,8 @@ Dinamik (v3 mimarisi):
   D25 — 4 junction TEK TEK sağlam mı (kopuk agents/skills SESSİZ semptom verir)
   D7  — settings.json + hook_shim.py template-drift'i
   F2  — behavior-manifest diff (kayıtsız/değişmiş davranış dosyası → BÜYÜK uyarı)
-  Ö3  — DEV_CORE origin-geride mi (THROTTLE: saatte 1 fetch, 2 sn timeout, cache .tmp/)
+  Ö3  — DEV_CORE origin-geride mi (THROTTLE: saatte 1 fetch, 2 sn timeout, cache .tmp/);
+        geriyse altına `cekirdek_yenilikler` özeti (ağsız, ~1 sn bütçe, fail-open)
   D20b— detached@stable ise sakin bilgi (origin-geride yanlış-alarmı üretme)
 
 Proje kökü: env CLAUDE_PROJECT_DIR → cwd (B9-fix: __file__ junction'la CORE'a çözülür).
@@ -482,9 +483,43 @@ def _origin_kontrol() -> list[str]:
             pass
     behind = _core_geri_sayisi()
     if behind > 0:
-        out.append(f"DEV_CORE origin'in {behind} commit GERISINDE — `/core-guncelle` calistir "
-                   "(yalniz `git pull` YETMEZ: kurulum + diger projeler + dogrulama adimlari var)")
+        satir = (f"DEV_CORE origin'in {behind} commit GERISINDE — `/core-guncelle` calistir "
+                 "(yalniz `git pull` YETMEZ: kurulum + diger projeler + dogrulama adimlari var)")
+        ozet = _yenilik_ozeti()
+        if ozet:
+            satir += "\n  yenilikler (HEAD..origin/main): " + ozet
+        out.append(satir)
     return out
+
+
+YENILIK_SURESI = 1.0  # sn — toplam bütçe; aşılırsa satır eklenmez (fail-open)
+
+
+def _yenilik_ozeti() -> str | None:
+    """Gerilik satırının altına `cekirdek_yenilikler` tek satır özeti (HEAD..origin/main).
+
+    AĞSIZ: `_origin_kontrol`'ün (throttle'lı) fetch'inden sonra yalnız yerel ref okunur.
+    Araç bu dosyanın çekirdek kökünden (`parents[1]`) DOSYA YOLUYLA yüklenir — `sys.path`e
+    eklenmez (aynı adlı başka modül gölgeleyemez). Her hata sessiz düşer, stderr'e not
+    bırakır: STDOUT harness'ın JSON'udur, oturum açılışı bozulmaz. `BaseException`:
+    araç içi `SystemExit` da açılışı düşürmesin."""
+    try:
+        import importlib.util
+        yol = Path(__file__).resolve().parents[1] / "cekirdek_yenilikler.py"
+        spec = importlib.util.spec_from_file_location("_ix_cekirdek_yenilikler", yol)
+        if spec is None or spec.loader is None:
+            raise ImportError(f"yuklenemedi: {yol}")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod.ozet_satiri(mod.ozetle(CORE, "HEAD", "refs/remotes/origin/main",
+                                          sure=YENILIK_SURESI))
+    except BaseException as e:  # noqa: BLE001
+        try:
+            sys.stderr.write(f"[session_start] yenilik ozeti atlandi ({type(e).__name__}: "
+                             f"{str(e)[:160]}) — gerilik satiri ozetsiz basildi\n")
+        except Exception:
+            pass
+        return None
 
 
 def _inspector() -> list[str]:
