@@ -5,7 +5,8 @@ applies_to: [all]
 # HOWTO — Çekirdek güncellemesi (`core güncelle` / `/core-guncelle`)
 
 > **Ne zaman:** kullanıcı *"core güncelle"* dediğinde · yeni bir çekirdek turu merge edildiğinde ·
-> `session_start` *"origin'in gerisindesin"* uyarısı verdiğinde · yeni bir makinede kurulum
+> `session_start` *"origin'in gerisindesin"* uyarısı verdiğinde (uyarının altındaki `yenilikler (HEAD..origin/main)`
+> satırı gelecek yeni komutları ve [`../YENILIKLER.md`](../YENILIKLER.md) girdilerini söyler) · yeni bir makinede kurulum
 > tazelenirken. **Kim:** o makinede çalışan Claude, kullanıcı gözetiminde.
 >
 > **İlk kurulum değil, GÜNCELLEME prosedürüdür.** İlk kez kurulan bir makine için
