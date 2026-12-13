@@ -4371,3 +4371,19 @@ python scripts/validators/checklist_check.py --reach             # FE-58 → cla
   canlıda iki gerçek kullanıcıyla · tek tarih / dönem türündeki alanlar (kütüphane yalnız `"aralik"` kodlar) ·
   küçük harfli seçim kimliğiyle okuma süzgecinin davranışı · CI'da gerçek build (ui5 CLI yok ⇒ E1/E2 `[ATLA]`) — T1
   CI'da node varsa koşar, yoksa `[ATLA]` (ATLA ≠ PASS).
+
+## B125 — `oturum_durumu.py` (`/basla` · `/gunsonu` durum tablosu, 2026-12-13)
+
+```
+python tests/fixtures/oturum_durumu/run.py                                   # taban 38/38
+python tests/run_battery.py oturum_durumu --kardes b0_secim core_index_kapsam --kardes-tam --precommit
+CLAUDE_PROJECT_DIR=<proje kökü> python scripts/oturum_durumu.py --acilis --no-fetch     # gerçek proje, salt okur
+CLAUDE_PROJECT_DIR=<proje kökü> python scripts/oturum_durumu.py --kapanis --no-fetch --tarih <YYYY-MM-DD>
+```
+
+- **Değişmezler:** rc daima 0 (kullanım hatası 2) · tek yan etki `git fetch` (`--no-fetch` kapatır; `_origin_kontrol`
+  ÇAĞRILMAZ — fetch önbelleğini yazar, `--mutasyon-yazar` A16'yı düşürür) · iş listesi kalemi ÜÇ biçim (`### T-` ·
+  `## … (T-…)` başlığı · `- **T-… — …:**` maddesi) — yalnız birini okumak aktif paket kalemini sahte sıfıra düşürür ·
+  aktif paket kaynakları ayrışınca HER değer taşınır (tek değer seçilmez) · KAPSAM BEYANI koşan satırlardan türetilir.
+- **Gerçek proje kum kontrolü:** koşu öncesi/sonrası `git status --short` aynı · `.tmp/.core_fetch_cache.json` md5 aynı.
+- **Bilinen sınır:** kova ve paket eşlemesi anahtar kelimeyle SEZGİSEL (çıktı bunu yazar).
