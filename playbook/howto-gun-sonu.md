@@ -184,7 +184,10 @@ silinebilir ama **kırılacak referanslar** (`dosya:satır`) listede gösterilir
    ```
    `--sil` her zaman **ilk argümandır** ve bu biçimde yazılır: proje izin ayarında
    `Bash(python core/scripts/gecici_temizlik.py --sil:*)` kuralı `permissions.ask`'tadır; kuralı
-   olmayan projede araç silmeyi reddeder. Silme yalnız son listelemenin planını uygular.
+   olmayan projede araç silmeyi reddeder. Silme yalnız son listelemenin planını uygular. Aynı kural
+   `python3` · `py` · `py -3` biçimleri için de vardır; komut **Bash aracıyla** ve yukarıdaki biçimde koşulur —
+   betik yolu mutlak ya da ters eğik çizgili yazılırsa araç reddeder (kural önekine uymaz). PowerShell aracı
+   üzerinden onay penceresinin açıldığı ÖLÇÜLMEDİ; o yoldan koşulmaz.
    ⛔ `rm -rf` / `Remove-Item -Recurse` ile elle temizlik yapılmaz; araç reddettiyse sebebi kullanıcıya
    söylenir, silme komutu kullanıcıya **komut olarak verilmez**.
 4. Kullanıcı ekranda değilse (otonom tur) yalnız listelenir, silme sabaha kalır.

@@ -27,5 +27,6 @@ elle yapılacak adım (varsa).
 - **Geçici dosya düzeni:** oturum işi `.tmp/is/<YYYY-MM-DD>-<konu>/` altına; `.tmp/` kökü araç durum dosyalarına ait.
 - **Kural değişikliği:** CLAUDE.core §1.1'deki uzun gün sonu maddesi [`playbook/howto-gun-sonu.md`](playbook/howto-gun-sonu.md)'ye taşındı (içerik korunarak).
 - **Elle yapılacak (mevcut projeler):** silme aracı yalnız şu kural projede varsa siler — `.claude/settings.json`
-  `permissions.ask` listesine ekleyin: `"Bash(python core/scripts/gecici_temizlik.py --sil:*)"`.
+  `permissions.ask` listesine ekleyin: `"Bash(python core/scripts/gecici_temizlik.py --sil:*)"` (ve aynı biçimde
+  `python3` · `py` · `py -3` önekli üç satır — şablondaki dört satır).
   Yeni kurulumlar şablondan alır. Kural yoksa araç silmeyi reddeder, listeleme çalışır.

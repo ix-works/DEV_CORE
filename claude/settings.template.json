@@ -318,7 +318,10 @@
       "Bash(kill:*)",
       "Bash(killall:*)",
       "Bash(pkill:*)",
-      "Bash(python core/scripts/gecici_temizlik.py --sil:*)"
+      "Bash(python core/scripts/gecici_temizlik.py --sil:*)",
+      "Bash(python3 core/scripts/gecici_temizlik.py --sil:*)",
+      "Bash(py core/scripts/gecici_temizlik.py --sil:*)",
+      "Bash(py -3 core/scripts/gecici_temizlik.py --sil:*)"
     ],
     "deny": [
       "Bash(rm -rf /:*)",
