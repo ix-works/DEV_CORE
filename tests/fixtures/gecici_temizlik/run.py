@@ -48,6 +48,8 @@ VEKTÖRLER
   B3a proje kökü kanıtsız → rc 2   B3b ev dizini → rc 2   B3c sürücü kökü → rc 2
   B5  silinen her girdi satırı (yol · boyut · tür) + "BAĞ kaldırıldı, hedef korunarak"
   R1  3. BAĞLAM: governance'sız proje, kural yalnız settings.local.json'da, salt-okunur dosya
+  R2  salt-okunur DİZİN (Windows `R` niteliği / POSIX 0o555) iç içe → klasör iskeleti dahil silinir,
+      hata yok (vaka 2026-12-13: 43 klasör WinError 5 ile iskelet kaldı)
   T1  KORU taraması: SINIFLAMA'da karşılığı olmayan `.tmp` literali = 0
   T2  tarayıcı iki yazımı + önek f-string'i GÖRÜR
   Z0  kalkan.log boş        Z1  kalkansız gerçek komut listeler
@@ -76,12 +78,14 @@ MUTASYON (bugünkü kaynaktan; çapa tam 1 kez bulunmazsa exit 2):
   --mutasyon-bag-satiri-kor  kaldırılan bağ raporlanmaz         → B5
   --mutasyon-tmp-bag-kor  `.tmp` bağ denetimi kalkar            → J3 (J3b TUTAR — realpath katmanı)
   --mutasyon-onkosul-kor  ön koşulların tümü kalkar             → B3a/b/c + J3b
+  --mutasyon-ro-dizin-kor salt-okunur dizin yazılabilir yapılmaz → R2
 Çıkış: 0 beklendiği gibi · 1 sapma · 2 KURULAMADI
 """
 from __future__ import annotations
 
 import json
 import os
+import stat
 import subprocess
 import sys
 import tempfile
@@ -108,7 +112,7 @@ GECERLI_KIP = ("--mutasyon-bag-takip", "--mutasyon-bag-takip-icinde-kor", "--mut
                "--mutasyon-icinde-kor", "--mutasyon-tarama", "--mutasyon-konum-hedef",
                "--mutasyon-ters-kor", "--mutasyon-ters-hedef", "--mutasyon-belge-kor",
                "--mutasyon-izinli-genis", "--mutasyon-baslik-kor", "--mutasyon-bag-satiri-kor",
-               "--mutasyon-tmp-bag-kor", "--mutasyon-onkosul-kor")
+               "--mutasyon-tmp-bag-kor", "--mutasyon-onkosul-kor", "--mutasyon-ro-dizin-kor")
 KIP: set[str] = set()
 for _x in sys.argv[1:]:
     if _x in GECERLI_KIP:
@@ -138,6 +142,7 @@ def _degistir(metin: str, eski: str, yeni: str, ad: str) -> str:
 
 
 MUTASYONLAR: dict[str, list[tuple[str, str]]] = {
+    "--mutasyon-ro-dizin-kor": [("            _yazilabilir_yap(p, st)  #", "            pass  # _yazilabilir_yap(p, st)  #")],
     "--mutasyon-bag-takip": [("    try:\n        st = os.lstat(p)\n    except OSError as e:\n"
                               "        hatalar.append",
                               "    try:\n        st = os.stat(p)\n    except OSError as e:\n"
@@ -742,6 +747,31 @@ def main() -> int:
                 "KAPSAM capa 'yok' yazar",
                 r[0] == 0 and not (pr / ".tmp" / "salt_okur_dizin").exists()
                 and "yok: governance/*-RESUME.md" in r1[1], f"rc={r[0]} out={r[1][-300:]!r}")
+
+        # R2 salt-okunur dizin (iç içe): dış ve iç dizin salt-okunur, içte dosya
+        p2 = proje("ro_dizin")
+        dis = p2 / ".tmp" / "ro_dis"
+        ic = dis / "ic"
+        yaz(ic / "a.txt")
+        yaz(dis / "b.txt")
+        for d in (ic, dis):  # önce iç, sonra dış (dış salt-okunurken iç değiştirilemez — POSIX)
+            os.chmod(d, stat.S_IREAD | stat.S_IEXEC if os.name != "nt" else stat.S_IREAD)
+        if os.name == "nt":
+            ro_kurdu = bool(os.stat(dis).st_file_attributes & stat.FILE_ATTRIBUTE_READONLY)
+        else:
+            ro_kurdu = not (os.stat(dis).st_mode & stat.S_IWUSR)
+        if not ro_kurdu:
+            _dur("R2 salt-okunur dizin kurulamadi (chmod niteligi tutmadi)")
+        kos(p2)
+        r = kos(p2, "--sil")
+        kontrol("R2 salt-okunur DIZIN (ic ice) → iskelet dahil silinir, KISMİ/hata yok",
+                r[0] == 0 and not dis.exists() and "KISMİ" not in r[1] and "WinError" not in r[1],
+                f"rc={r[0]} var={dis.exists()} out={r[1][-300:]!r}")
+        if dis.exists():  # mutasyon kipinde kalıntı: KUM temizliği için yazma bitini geri ver
+            for kok_d, dirs, _ in os.walk(dis):
+                os.chmod(kok_d, stat.S_IREAD | stat.S_IWRITE | stat.S_IEXEC)
+                for dd in dirs:
+                    os.chmod(os.path.join(kok_d, dd), stat.S_IREAD | stat.S_IWRITE | stat.S_IEXEC)
 
         # T1-T2 KORU taraması
         bulunan = mod.koru_taramasi(REPO)

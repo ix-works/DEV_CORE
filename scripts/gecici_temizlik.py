@@ -546,6 +546,19 @@ def _bag_kaldir(p: str, st: os.stat_result) -> None:
         os.unlink(p)
 
 
+def _yazilabilir_yap(p: str, st: os.stat_result) -> None:
+    """Silinecek GERÇEK dizini yazılabilir yapar (bağ için ÇAĞRILMAZ — `os.chmod` bağı izler).
+    Windows: `R` niteliğindeki dizin `os.rmdir`'de WinError 5 verir · POSIX: yazma biti olmayan
+    dizindeki çocuk silinemez. Mevcut bitler korunur (`| S_IWRITE`); içerik silinmez.
+    Desen: team_setup `_agac_sil` (Issue #284). Vaka 2026-12-13: 43 klasör iskeleti kaldı."""
+    if os.name == "nt":
+        salt_okur = bool(getattr(st, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_READONLY)
+    else:
+        salt_okur = not (st.st_mode & stat.S_IWUSR)
+    if salt_okur:
+        os.chmod(p, st.st_mode | stat.S_IWRITE)
+
+
 def kaldir(p: str, kok_rp: str, hatalar: list[str], baglar: list[str] | None = None) -> int:
     """Bağ-güvenli özyinelemeli silme; silinen bayt sayısını döndürür. Hata → listeye, devam.
     `baglar`: kaldırılan her bağ için "<bag> → <hedef>" eklenir."""
@@ -566,6 +579,7 @@ def kaldir(p: str, kok_rp: str, hatalar: list[str], baglar: list[str] | None = N
             return 0
         if stat.S_ISDIR(st.st_mode):
             silinen = 0
+            _yazilabilir_yap(p, st)  # salt okunur dizin: çocuk silme + rmdir için (bağ değil — yukarıda ayrıldı)
             with os.scandir(p) as it:
                 cocuklar = [c.path for c in it]
             for c in cocuklar:

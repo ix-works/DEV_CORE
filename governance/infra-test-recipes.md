@@ -4389,6 +4389,7 @@ python tests/run_battery.py cekirdek_yenilikler --kardes session_start_origin_ge
 - **Diff üç noktalıdır** (`once...sonra`); K4 yerelde önde olan commit'in komutunun "silinen" görünmediğini, K4b ortak atasız geçmişte iki noktaya düşüşü ölçer.
 - **Hook tarafı:** fixture, `session_start_origin_geriligi` kurulumunu kopyalar (core + `.claude` bağları, yerel çıplak origin, taze önbellek ⇒ fetch YOK). H3/H4 hook'u KUM'a kopyalar (`scripts/hooks` + `scripts/utils` + araç yok / `raise SystemExit(3)`). Kardeş fixture'ların KUM hook kopyalarında araç bulunmaz → gerilik olan vakada stderr'e "yenilik ozeti atlandi" notu düşer, sonuçları değişmez.
 - **ÖLÇÜLMEDİ:** gerçek Claude Code oturumunda hook çıktısının ekranda görünümü (yalnız `additionalContext` metni ölçüldü) · ağlı fetch ile birlikte toplam açılış süresi (özet adımı ağsız, fixture deposunda 0,125 sn).
+- **Salt-okunur dizin (2026-12-13 düzeltmesi):** R2 iç içe salt-okunur dizini kurar ve niteliğin tuttuğunu ölçer; `--mutasyon-ro-dizin-kor` yalnız R2'yi düşürmeli. Tüketici projede kanıt: `--sil` çıktısında `KISMİ` satırı yok.
 
 ## B125 — `oturum_durumu.py` (`/basla` · `/gunsonu` durum tablosu, 2026-12-13)
 
