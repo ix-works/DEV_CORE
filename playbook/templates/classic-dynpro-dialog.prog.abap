@@ -67,7 +67,7 @@
 *&      kusurdur, FM uyarı VERMEZ. (Ölçüm: howto-classic-dynpro-datafield §1.1)
 *&    ⚠️ Alan ekranı IV_SCREEN_TYPE='DOCKING' ister (CONTAINER'da CC_ALV tüm
 *&      ekranı kaplar → rc=6) ve donör/anahtar parametreleri AÇIKÇA verilir
-*&      (varsayılan minimal donör → &F2..&F5 fcode'ları; bu şablonun PAI'si
+*&      (proje kopyasındaki minimal donör → &F2..&F5 fcode'ları; bu şablonun PAI'si
 *&      BACK/EXIT/CANCEL bekler → howto-dynpro-gui-status-generation §2.1).
 *& ---------------------------------------------------------------------
 *&

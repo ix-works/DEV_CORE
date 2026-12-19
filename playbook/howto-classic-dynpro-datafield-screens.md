@@ -197,7 +197,8 @@ her `IV_RECREATE='X'` ile yeniden üretildiğinde **silinir**. Bu sınıf F4'ler
 ### 3.1 Tur sırası (ZORUNLU)
 
 0. **Donör + davranış anahtarlarını KARARLAŞTIR** (üreteç kılavuzu §2.1/§2.2): `IV_SRC_PROG`/
-   `IV_SRC_STATUS` verilmezse **varsayılan minimal donör** gelir ve `&F2..&F5` fcode'ları üretilir;
+   `IV_SRC_STATUS` verilmezse FM'in varsayılan donörü gelir — çekirdek kopyasında `SAPLKKBL/STANDARD`,
+   projenin kendi kopyasında **minimal bir donör** olabilir ve o `&F2..&F5` fcode'ları üretir;
    `BACK`/`EXIT`/`CANCEL` bekleyen bir PAI ile bu **sessizce uyuşmaz**. `IV_CUA_MERGE`'i
    kapatmak (`' '`/`'-'`) programın DİĞER status/titlebar'larını **siler**.
 1. **`IV_MODE='READ'`** ile mevcut ekranın container/alan/toolbar durumunu ölç (tur-başı
@@ -381,7 +382,7 @@ değil "bu sayı neyi sayıyor?"*
 | T13 | ATC/gate bulgu sayısını "toplam kapsam" sanmak (ör. literal-metin bulguları) | Bir kontrolün bulduğu sayı **alt sınırdır** — kapsamı koddan çıkar, gate'ten değil |
 | T14 | Tanıdık F4 semptomunda direkt yeni deney kurmak | Önce görev-içi geçici dosyalar/SESSION_NOTES/memory'de önceki teşhisi ARA |
 | T15 | Giriş alanı verip etiketin DDIC'ten geleceğini sanmak | Etiket AYRI `TYPE='TEXT'` satırıdır; `FROM_DICT='X'` + `TEXT` BOŞ → metin DDIC'ten (§1.1). Unutmak SESSİZ kusur |
-| T16 | Donör/anahtar parametrelerini vermeden ekran üretmek | Varsayılan minimal donör → `&F2..&F5`; `BACK/EXIT/CANCEL` bekleyen PAI yakalamaz. `nav_remap=ON` sinyalini DOĞRULA (§3.1 adım-0) |
+| T16 | Donör/anahtar parametrelerini vermeden ekran üretmek | Proje kopyasının varsayılanı minimal donörse → `&F2..&F5`; `BACK/EXIT/CANCEL` bekleyen PAI yakalamaz. `nav_remap=ON` sinyalini DOĞRULA (§3.1 adım-0) |
 | T17 | Alan ekranını `CONTAINER` tipiyle üretmek | `CC_ALV` tüm ekranı kaplar → alan çakışması `rc=6`; alan ekranı **DOCKING** ister |
 | T18 | `EV_MESSAGE`'ı kırpmak (`[:400]`) | `DIKKAT:` tanıları mesajın SONUNDADIR; ölçülen uzunluk 559 karaktere çıkıyor — kırpma tanıyı düşürür |
 

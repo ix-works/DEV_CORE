@@ -14,6 +14,25 @@ elle yapılacak adım (varsa).
 
 ---
 
+## 2026-12-19 — Ekran üreteci kurulum paketi çekirdekte
+
+- **Ne geldi:** klasik Dynpro ekranı + GUI status üreten RFC fonksiyonu `ZSD000_FM_SCREEN_GEN`'in
+  tam kurulum paketi: [`playbook/templates/screen-gen/`](playbook/templates/screen-gen/README.md) — FM kaynağı,
+  iki yapı + iki tablo tipi, metin havuzu, kurulum sırası, duman testi. Eskiden kaynak yalnız onu
+  geliştiren projede vardı; üreteci taşımayan bir sistemde ajan FM'i kuramıyordu.
+- **Kimin için:** klasik rapor/diyalog programına ekran üretecek ve sisteminde bu FM olmayan her proje.
+- **Nasıl kullanılır:** ajan FM'i sistemde bulamazsa durur ve kurulumu önerir; paket adını ve açık
+  transport isteğini (K) sizden ister. Kurulum: `python core/scripts/deploy_common_package.py --kaynak cekirdek --package <HEDEF_PAKET> --transport <TR>`
+  (önce aynı komut `--dry-run` ile, elle adımlardan sonra `--kaynak cekirdek --dogrula`). Araç paketin objelerinden
+  biri sistemde zaten varsa ya da projenin dili Türkçe değilse hiçbir şey yazmadan durur; paket metinleri yalnız Türkçedir.
+- **Davranış:** çekirdek kopyasında donör verilmezse standart `SAPLKKBL/STANDARD` kullanılır (F3/Shift+F3/F12 →
+  BACK/EXIT/CANCEL). `IV_MODE` harf duyarsız; tanınmayan kip `EV_RC=302` ile reddedilir. WRITE, programa
+  sonradan eklenmiş menüleri korur.
+- **Elle yapılacak (kurulumda, iki adım):** ① SE37'de FM'i *Uzaktan çağrılabilir modül* yapın ② fonksiyon
+  grubunun metin sembollerini (M01–M07) girin — metinler ve adımlar README'de. Bu ikisi yapılmadan araç
+  `exit 3` (TAMAM DEĞİL) döner; `/sap/bc/soap/rfc` hizmeti SICF'te etkin olmalıdır.
+- **Sınır:** varsayılan donörle üretilen ekrana `MENU` kipi uygulanamaz (`EV_RC=314`) — README.
+
 ## 2026-12-13 — Oturum komutları: `/basla` · `/gunsonu` · `/otonom`
 
 - **Ne geldi:** günlük çalışmanın üç ucu prosedüre bağlandı. Komut adını yazmak şart değil —
