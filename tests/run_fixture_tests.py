@@ -471,6 +471,12 @@ OZEL_TESTLER = [
     ("fm_imza_doc_sync",
      "CLC-SCR7: FM imzasi <-> kilavuz senkronu; 3 durum ayrimi + FP capalari + "
      "`fm_doc_sync_sources` beyani (bos env / yalniz ayrac env / cift kayit-id; CORE-07 beklenen-kume) (20 vektor, 11 mutasyon)"),
+    # 2026-12-19: ekran ureteci cekirdek kurulum paketi + deploy_common_package --kaynak.
+    ("screen_gen_kurulum",
+     "ekran ureteci cekirdek kurulum paketi: dry-run iki kaynak (proje dali eski ciktiyla BIREBIR) + "
+     "sahte istemciyle kurulum sirasi/EKSIK ADIM (metin havuzu, RFC) + KAHIN yapi DDL + imza/metin/"
+     "sizinti/donor degismezleri + FM aktivasyon hukmu kutuphaneden + DUR (FM var / dil) + "
+     "--dogrula salt-okur + plan==yazim + belgelerde tek kurulum komutu + on-varlik DUR + uzerine-yaz FG/TT dokunmaz (36 vektor, 29 mutasyon)"),
     # 2026-10-18: proje-lokal naming kapisi core'a tasindi; gomulu harita yerine sablon okunur.
     ("rules_naming_standard",
      "C-RULES-NAME-01: paket .rules.md naming tablosu <-> sablon (tek kaynak); bootstrap "
@@ -1618,6 +1624,18 @@ HARITA: list[tuple[str, tuple[str, ...], str]] = [
      "MCP tool'larının alt katmanı (`run_sql_query` None sözleşmesi dahil) + "
      "görev(S)→istek(K) çevriminin İKİ yazma yolundaki simetrisi + `get_object_url` "
      "TÜKETİCİLERİ (push_object / run_atc_check → Q228 kapanış kanıtı)"),
+    ("scripts/deploy_common_package.py", ("O:screen_gen_kurulum",),
+     "ekran ureteci kurulumu: --kaynak proje|cekirdek, dry-run plani, EKSIK ADIM cikis 3, DUR cikis 4, --dogrula salt-okur"),
+    ("playbook/templates/screen-gen/**", ("O:screen_gen_kurulum",),
+     "cekirdek kurulum paketi: manifest + FM kopyasi + yapi DDL + metin havuzu + README"),
+    ("playbook/howto-dynpro-gui-status-generation.md", ("O:screen_gen_kurulum",),
+     "FM-IMZA blogu cekirdek FM kopyasinin imzasiyla esit (S3)"),
+    ("playbook/adt-fugr-functions.md", ("O:screen_gen_kurulum",),
+     "FM-IMZA blogu cekirdek FM kopyasinin imzasiyla esit (S3) + kurulum komutu (S7)"),
+    ("YENILIKLER.md", ("O:screen_gen_kurulum",),
+     "ekran ureteci kurulum komutu README ile ayni (S7)"),
+    ("MAINTENANCE.md", ("O:screen_gen_kurulum",),
+     "fm_doc_sync_sources satirindaki kurulum komutu README ile ayni (S7)"),
     ("scripts/deploy_common_package.py", ("O:transport_gorev_istek_cevrimi",),
      "FM helper'ının tek üretim çağıranı: transport'u HAM geçirir ⇒ helper'daki "
      "CORRNR otoritesini MİRASLA alır (kablolama çapası E3)"),

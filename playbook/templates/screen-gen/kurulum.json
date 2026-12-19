@@ -1,0 +1,24 @@
+{
+  "_comment": "Ekran ureteci kurulum paketi — makine-okunur obje listesi. scripts/deploy_common_package.py --kaynak cekirdek bu dosyayi okur; sira = kurulum sirasi (bagimlilik). Aciklamalar kaynak kurulumdan birebir (TR, master_language TR); 'aciklama_oneri': true olan satirin kaynak kurulumda aciklamasi YOKTU, metin ONERIDIR ve kurulumda kullanici onaylar (ADR 0005-D). Ayrinti: README.md.",
+  "kaynak": "calisan bir S/4HANA 2025 kurulumunun 2026-12-19 aktif surumu (TR oturum)",
+  "objeler": [
+    {"tur": "structure", "ad": "ZSD000_S_SCREEN_BUTTON", "dosya": "ZSD000_S_SCREEN_BUTTON.tabl.abap",
+     "aciklama": "Ekran ureteci: app-toolbar buton tanimi"},
+    {"tur": "structure", "ad": "ZSD000_S_SCREEN_FIELD", "dosya": "ZSD000_S_SCREEN_FIELD.tabl.abap",
+     "aciklama": "Ekran ureteci: dynpro alan tanimi"},
+    {"tur": "tabletype", "ad": "ZSD000_TT_SCREEN_BUTTON", "satir_tipi": "ZSD000_S_SCREEN_BUTTON",
+     "erisim": "standard", "anahtar": "nonUnique",
+     "aciklama": "Ekran ureteci: app-toolbar buton listesi"},
+    {"tur": "tabletype", "ad": "ZSD000_TT_SCREEN_FIELD", "satir_tipi": "ZSD000_S_SCREEN_FIELD",
+     "erisim": "standard", "anahtar": "nonUnique",
+     "aciklama": "Ekran ureteci: dynpro alan listesi", "aciklama_oneri": true},
+    {"tur": "function_group", "ad": "ZSD000_FG_SCREEN_GEN",
+     "aciklama": "Ekran/GUI status ureteci (screen-gen)"},
+    {"tur": "function_module", "ad": "ZSD000_FM_SCREEN_GEN", "grup": "ZSD000_FG_SCREEN_GEN",
+     "dosya": "ZSD000_FM_SCREEN_GEN.func.abap",
+     "aciklama": "Dynpro ekran + GUI status ureteci (C1, RFC)"},
+    {"tur": "textpool", "ad": "ZSD000_FG_SCREEN_GEN", "dosya": "textpool/symbols.txt",
+     "yontem": "manuel"},
+    {"tur": "rfc", "ad": "ZSD000_FM_SCREEN_GEN", "yontem": "manuel"}
+  ]
+}

@@ -36,8 +36,10 @@ NASIL (exact-logic; sezgisel eşleştirme YOK):
                  basılmaz; `run_all --ozet` bu satırı da gösterir)
   Beyan VAR ama dosya YOK → ÖLÇÜLEMEDİ (exit 2): bağ kopuk, "üreteç yok" ile aynı şey değil.
 
-KAYNAK YOLU YAPILANDIRMADIR, KOD DEĞİL (2026-10-18): üreteç FM'in ABAP kaynağı PROJENİN
-reposunda yaşar (core yalnız kılavuzu taşır). Yol önceden burada sabit yazılıydı — bir
+KAYNAK YOLU YAPILANDIRMADIR, KOD DEĞİL (2026-10-18): kapının girdisi üreteç FM'in PROJEDEKİ
+kopyasıdır. (2026-12-19'dan beri core da bir KURULUM kopyası taşır —
+`playbook/templates/screen-gen/`; o kopya bu kapıya beyan EDİLMEZ, imzası kılavuz bloklarıyla
+`tests/fixtures/screen_gen_kurulum` S3'te kıyaslanır; proje ↔ core kopyası eşlik kapısı YOK.) Yol önceden burada sabit yazılıydı — bir
 tüketici projenin dosya düzenine kablolu bir core kapısı (ters yön sızıntı). Artık proje
 beyan eder (`MAINTENANCE.md` §6 kataloğu):
     fm_doc_sync_sources: ["screen_gen:<MOD>/<PKG>/functions/<FM>.func.abap"]

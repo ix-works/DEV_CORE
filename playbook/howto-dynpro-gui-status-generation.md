@@ -4,7 +4,7 @@ layer: L3
 scope: project-wide
 type: howto
 applies-to: backend (classic dialog)
-last-updated: 2026-08-18
+last-updated: 2026-12-19
 status: active
 purpose: Klasik Dynpro ekranı + GUI status'un ortak üreteç FM ile (SOAP-RFC, dialog context) üretilmesi — 16-parametrelik imza, donör seçimi, ekran alanı/buton üretimi, CUA merge, doğrulama protokolü
 ---
@@ -22,22 +22,29 @@ purpose: Klasik Dynpro ekranı + GUI status'un ortak üreteç FM ile (SOAP-RFC, 
 > Alan/diyalog ekranına özel (DDIC bağlama, F4, çok-turlu CUA):
 > [`howto-classic-dynpro-datafield-screens.md`](howto-classic-dynpro-datafield-screens.md).
 >
-> **Kanonik doğruluk kaynağı = FM'in KENDİ KAYNAĞI**
-> (`<source_root>/SD/ZSD000_CLC/functions/ZSD000_FM_SCREEN_GEN.func.abap`, 1325 satır, canlıdan
-> senkron). Bu dosyadaki `FM:<satır>` çapaları o sürüme aittir; satır numaraları kayabilir, yanına
-> yazılan **grep çapası** kaymaz. §2'deki imza bloğu `check_fm_signature_doc_sync` gate'i ile
-> kaynağa karşı OTOMATİK denetlenir (§13.2).
+> **Kaynak:** çekirdek kurulum paketi [`templates/screen-gen/`](templates/screen-gen/README.md)
+> FM'in tam kaynağını, DDIC tiplerini, metin havuzunu ve kurulum sırasını taşır (2026-12-19; önceki
+> *"core FM kaynağı taşımaz"* kararı bu yönde geri alındı). Bu dosyadaki `FM:<satır>` çapaları
+> **o kopyaya** aittir (`ZSD000_FM_SCREEN_GEN.func.abap`, 1681 satır); satır kayabilir, yanına yazılan
+> **grep çapası** kaymaz. Projenin kendi kopyası varsa o sistemde otorite odur — satırlar farklı
+> olabilir, davranış farkları paket README'sinin *Bilinçli farklar* tablosundadır. §2'deki imza
+> bloğu projenin kopyasına karşı `check_fm_signature_doc_sync` ile, çekirdek kopyasına karşı
+> `tests/fixtures/screen_gen_kurulum` ile denetlenir (§13.2).
 >
-> ⚠ **Üreteç PROJE TARAFINDAN SAĞLANIR — core'da FM kaynağı YOKTUR.** Core yalnız bu kılavuzu
-> ve kurulum aracını taşır; FM'in ABAP kaynağı projenin ortak paketinde (`<source_root>/<MOD>/
-> ZSD000_CLC/functions/`) ve projenin SAP sisteminde yaşar. **Ne zaman:** klasik programa ekran/
-> status gerektiğinde, üreteci ÇAĞIRMADAN ÖNCE. **Ne yap:** ① FM'in o sistemde var ve
-> RFC-enabled olduğunu canlıda doğrula (ADT'den FM oku; "bu projede de vardır" VARSAYMA).
-> ② **Yoksa DUR → kullanıcıya iki yolu sun:** (a) proje ortak paketinin kaynağı repodaysa
-> `python core/scripts/deploy_common_package.py --dry-run` → onaylı transport ile kurulum, sonra
-> SE37'de "Remote-Enabled Module" (manuel tek adım, `adt-fugr-functions.md` §3); (b) kaynak da
-> yoksa ekran + GUI status operatör tarafından SE51/SE41'de elle oluşturulur. ③ Proje üreteci
-> sağlıyorsa kaynak yolunu `project.yaml` `fm_doc_sync_sources`'ta beyan eder
+> ⚠ **FM hedef sistemde yoksa çağırma — DUR, kullanıcıya kurulumu öner.** **Ne zaman:** klasik
+> programa ekran/status gerektiğinde, üreteci ÇAĞIRMADAN ÖNCE. **Ne yap:** ① FM'in o sistemde var
+> ve RFC-enabled olduğunu canlıda doğrula (ADT'den FM oku, `processingType="rfc"`; "bu projede de
+> vardır" VARSAYMA). ② **Yoksa DUR → kullanıcıya kurulumu öner; paketi ve AÇIK transport isteğini
+> (K) kullanıcıdan iste** (transport/paket YARATILMAZ — ADR 0005-C). Onay gelince önce
+> `python core/scripts/deploy_common_package.py --kaynak cekirdek --package <HEDEF_PAKET> --dry-run`,
+> sonra aynı komut `python core/scripts/deploy_common_package.py --kaynak cekirdek --package <HEDEF_PAKET> --transport <TR>`.
+> Araç yalnız paket objelerini kurar (projenin dizinine bakmaz); paket objelerinden biri SAP'de
+> zaten varsa ya da proje dili TR değilse yazmadan durur (`exit 4`). İki elle adımı `[EKSİK ADIM]` diye listeler ve `exit 3`
+> döner: **metin havuzu** (M01–M07) + **RFC** (SE37 "Remote-Enabled Module") — reçeteleri paket
+> README'sinde. Elle adımlardan sonra `--kaynak cekirdek --dogrula` (salt-okur). Kurulum ancak
+> `--dogrula` `exit 0` dönüp README'deki duman testi `EV_RC=302` verince TAMAM'dır. Kullanıcı
+> kurulumu istemezse ekran + GUI status SE51/SE41'de elle oluşturulur.
+> ③ Projede üretecin kendi kaynağı varsa yolu `project.yaml` `fm_doc_sync_sources`'ta beyan edilir
 > (`MAINTENANCE.md` §6); beyan yoksa imza↔kılavuz kapısı o projede görünür `[SKIP]` basar.
 
 ---
@@ -71,7 +78,7 @@ CALL = {                                  # skaler parametreler (istediğini ver
     "IV_SCREEN_TYPE": "DOCKING",          # DOCKING | CONTAINER
     "IV_MODE":        "WRITE",
     "IV_RECREATE":    " ",
-    "IV_SRC_PROG":    "SAPLKKBL",         # ⭐ donör — §2.1'i OKUMADAN varsayılana bırakma
+    "IV_SRC_PROG":    "SAPLKKBL",         # ⭐ donör — AÇIK ver (çekirdek kopyasının varsayılanı da budur; proje kopyasında farklı olabilir — §2.1)
     "IV_SRC_STATUS":  "STANDARD",
     "IV_TRANSPORT":   "<AÇIK TR — kullanıcı/lider verir; YENİ TR AÇMA (ADR 0005-C)>",
 }
@@ -123,10 +130,10 @@ cevap → etiketler eklenince 166 KB veri).
 | 4 | `IV_TITLE` | `RSMPE_TITT-TEXT` | `'Liste'` | Titlebar + dynpro açıklaması (TR) |
 | 5 | `IV_SCREEN_TYPE` | `CHAR10` | `'DOCKING'` | `DOCKING` / `CONTAINER` (split = CONTAINER + kod). **`IT_FIELDS` ile DOCKING ŞART** (§4.4) |
 | 6 | `IV_CC_NAME` | `SCRCNAME` | `'CC_ALV'` | Custom control adı (CONTAINER tipinde) |
-| 7 | `IV_MODE` | `CHAR10` | `'WRITE'` | `WRITE`(üret) / `READ`(oku) / `DELETE`(`RS_SCRP_DELETE`) |
+| 7 | `IV_MODE` | `CHAR10` | `'WRITE'` | `WRITE`(üret) / `READ`(oku) / `DELETE`(`RS_SCRP_DELETE`) / `CUA_READ`(CUA'yı XML döndür) / `MENU`(status'e menü ekle) — §2.5. **Harf duyarsız** (`to_upper`, `FM:296`); boş → `WRITE`; beyaz liste dışı değer → **`EV_RC=302`**, hiçbir şey yazılmaz |
 | 8 | `IV_RECREATE` | `CHAR1` | `' '` | `'X'` → mevcut ekranı sil+yeniden kur (alan/flow değişiminde ŞART) |
-| 9 | **`IV_SRC_PROG`** | `SCRHPROG` | opt → **varsayılan donör** | **DONÖR program** (2026-08-14). Boş gelirse FM'in `c_def_src_prog` sabiti atanır (`FM:117`; minimal bir müşteri raporunun status'ü, `&F2..&F5`) — §2.1'i oku |
-| 10 | **`IV_SRC_STATUS`** | `RSMPE_STA-CODE` | `'STATUS_0100'` | **DONÖR status kodu**. Donör+status ikilisi tutmazsa `EV_RC=120` |
+| 9 | **`IV_SRC_PROG`** | `SCRHPROG` | opt → **varsayılan donör** | **DONÖR program** (2026-08-14). Boş gelirse FM'in `c_def_src_prog` sabiti atanır (`FM:128`; çekirdek kopyasında `SAPLKKBL`) — §2.1'i oku |
+| 10 | **`IV_SRC_STATUS`** | `RSMPE_STA-CODE` | `'STATUS_0100'` | **DONÖR status kodu**. `IV_SRC_PROG` boşken boş ya da `'STATUS_0100'` gelirse `c_def_src_status` (`STANDARD`) olur (çekirdek kopyası). Donör+status ikilisi tutmazsa `EV_RC=120` |
 | 11 | **`IV_CUA_MERGE`** | `CHAR1` | `'X'` | `'X'`=merge AÇIK (diğer status/titlebar KORUNUR) · `' '`/`'-'` = KAPALI (**SİLER**). Tanınmayan değer AÇIK bırakır + uyarır (§2.2) |
 | 12 | **`IV_NAV_REMAP`** | `CHAR1` | `' '` | `' '`=OTOMATİK (yalnız legacy donörde) · `'X'`=ZORLA AÇ · `'-'`=ZORLA KAPA (§2.1/§2.2) |
 | 13 | `EV_RC` | `I` | — | Sonuç kodu — **bantlar §2.4** |
@@ -142,17 +149,19 @@ cevap → etiketler eklenince 166 KB veri).
 
 ### 2.1 ⭐ TEMP-tarzı ekran üretme reçetesi (PAI'si `BACK`/`EXIT`/`CANCEL` bekleyen aile)
 
-**Hangi aile:** `ZSD000_P_ALV_TEMP1/2/3/4` ve aynı ailedeki **beş** klasik rapor/diyalog programı —
-hepsi `WHEN 'BACK' OR 'EXIT' OR 'CANCEL'` bekliyor (ölçüm 2026-08-17/18; tam liste FM
-kaynağının imza notlarındadır). **Varsayılan donör programın** kendi PAI'si ise
-`&F2`/`&F3`/`&F4`/`&F5` bekler — iki aile bir arada tek sabit kuralla yönetilemezdi,
-bu yüzden anahtar çağırana bırakıldı.
+**Hangi aile:** `ZSD000_P_ALV_TEMP1/2/3/4`, çekirdek şablonları (`templates/classic-*.prog.abap`)
+ve aynı ailedeki klasik rapor/diyalog programları — hepsi `WHEN 'BACK' OR 'EXIT' OR 'CANCEL'` bekliyor
+(ölçüm 2026-08-17/18). Kaynak kurulumda bir de **minimal donörlü** (4 fonksiyonlu bir müşteri raporu)
+aile vardı; onun PAI'si `&F2`/`&F3`/`&F4`/`&F5` bekler — iki aile tek sabit kuralla yönetilemezdi,
+bu yüzden remap anahtarı çağırana bırakıldı. **Çekirdek kopyasında varsayılan donör `SAPLKKBL/STANDARD`'dır**
+(donörsüz çağrı bu aileyi doğru üretir); projenin kendi kopyası başka bir varsayılan taşıyabilir —
+o yüzden donörü yine **açıkça** ver.
 
 ✅ **KANITLI ÇAĞRI — donörü AÇIKÇA ver:**
 
 ```
 IV_SRC_PROG = 'SAPLKKBL'      IV_SRC_STATUS = 'STANDARD'
-IV_NAV_REMAP = ' '            (OTOMATİK: legacy donörde remap KENDİLİĞİNDEN açılır — FM:323
+IV_NAV_REMAP = ' '            (OTOMATİK: legacy donörde remap KENDİLİĞİNDEN açılır — FM:385
                                çapa `ELSE l_legacy_donor`; 'X' aynı sonucu verir, gerekmez)
 IV_CUA_MERGE = (verme → 'X')  IV_MODE = 'WRITE'   IV_RECREATE = ' '
 ```
@@ -160,34 +169,39 @@ IV_CUA_MERGE = (verme → 'X')  IV_MODE = 'WRITE'   IV_RECREATE = ' '
 **Neden kanıtlı (canlı veri, çıkarım değil — ölçüm 2026-08-18 `RS_CUA_INTERNAL_FETCH`):**
 - TEMP1/2/3'ün canlı status'ü `INT_NOTE='Standard for General List Output'` taşıyor — bu
   `SAPLKKBL/STANDARD`'ın **kendi iç notudur** ve FETCH/WRITE onu kopyalar ⇒ bu ekranlar legacy
-  donörden üretilmiştir. (Varsayılan donörün notu farklıdır — kendi ekranının adını taşır.)
+  donörden üretilmiştir. (Minimal donörün notu farklıdır — kendi ekranının adını taşır.)
 - Profil eşleşiyor: TEMP1/2/3 → `FUN 185/186/187` · `PFK 865/866/867` · `ACT 116/117`
-  (legacy donörün "180+ bloat" imzası). Varsayılan (minimal) donörde `FUN 4` · `PFK 4` · **`ACT 0`**.
+  (legacy donörün "180+ bloat" imzası). Minimal donörde `FUN 4` · `PFK 4` · **`ACT 0`**.
 - Remap uygulanmış hâli canlıda görünüyor: üçünde de `pfno 03→BACK`, `12→CANCEL`, `15→EXIT`.
 
 **🔎 DOĞRULAMA SİNYALİ (her koşumda BAK):** `EV_MESSAGE` içinde
-**`nav_remap=ON(F3/Sh+F3/F12->BACK/EXIT/CANCEL)`** görünmeli (`FM:1264`).
+**`nav_remap=ON(F3/Sh+F3/F12->BACK/EXIT/CANCEL)`** görünmeli (`FM:1599`) ve
+**`donor=SAPLKKBL/STANDARD`** — uygulanan donör ikilisi.
 **`nav_remap=OFF…` görünüyorsa ÇAĞRI YANLIŞTIR** — donör parametreleri gitmemiştir; **ekranı
 kullanmadan önce çağrıyı düzelt** (o tur yanlış fcode üretmiştir).
 
-⛔ **Varsayılanlarla üretme:** `IV_SRC_PROG` boş bırakılırsa **varsayılan (minimal) donör**
-devreye girer (adı FM kaynağındaki `c_def_src_prog` sabitindedir — `FM:117`), fcode'ları
-`&F2..&F5` gelir ve `WHEN 'BACK'` bekleyen PAI onları **yakalamaz** (buton görünür, tepkisiz).
+⚠ **Varsayılanlara güvenme — donörü açıkça ver.** `IV_SRC_PROG` boş bırakılırsa `c_def_src_prog`
+(`FM:128`) atanır: çekirdek kopyasında `SAPLKKBL`, `IV_SRC_STATUS` da boş ya da `'STATUS_0100'` ise
+`STANDARD` olur (`FM:365-372`, *DONÖR COZUMLEMESI*) ⇒ doğru aile. **Ama** projenin kendi kopyası
+eski bir minimal donörü varsayılan tutuyor olabilir — o zaman fcode'lar `&F2..&F5` gelir ve
+`WHEN 'BACK'` bekleyen PAI onları **yakalamaz** (buton görünür, tepkisiz). Hangisinin uygulandığı
+`donor=` token'ında yazar. **Bilinen sınır (çekirdek kopyası):** boş `IV_SRC_PROG` + **açıkça**
+`'STATUS_0100'` imza varsayılanından ayırt edilemez → `STANDARD`'a çekilir.
 ⛔ **`IV_SRC_PROG=<hedefin kendisi>` seçenek DEĞİL:** üretilen status adı `STAT<dynnr>`,
 `IV_SRC_STATUS` varsayılanı ise `STATUS_0100` — tutmaz → `EV_RC=120` ("donör status bulunamadı",
 hiçbir şey yazılmaz). Kaynağın kendisi dururken kopyanın kopyası zaten gereksizdir.
 
-⚠ **ALTERNATİF (varsayılan donör + `IV_NAV_REMAP='X'`) — HÂLÂ ÖLÇÜLMEDİ, kabul kriteri
-değildir.** Ölçülen: varsayılan donörün `STATUS_0100`'ünde slotlar MEVCUT (`03→&F2 · 05→&F5 · 12→&F4 · 15→&F3`) ⇒ remap
+⚠ **ALTERNATİF (minimal donör + `IV_NAV_REMAP='X'`) — HÂLÂ ÖLÇÜLMEDİ, kabul kriteri
+değildir.** Ölçülen (kaynak kurulum): minimal donörün `STATUS_0100`'ünde slotlar MEVCUT (`03→&F2 · 05→&F5 · 12→&F4 · 15→&F3`) ⇒ remap
 4'ten 3'ünü yeniden yazardı. **Ama** o donörün `ACT` tablosu **BOŞ (0 satır)** iken `STA-ACTCODE`
 dolu (`000001`); FM'in `l_setcode_miss` guard'ı `STA`'nın **ALANINA** bakar, **tabloya değil**
-(`FM:809/818`) ⇒ bu yolda **uyarı vermez** ve status boş bir `act` havuzuyla kalabilir (00256
+(`FM:1046/1055`) ⇒ bu yolda **uyarı vermez** ve status boş bir `act` havuzuyla kalabilir (00256
 riski). **[ÖLÇÜLMEDİ]** runtime sonucu. *"Muhtemelen çalışır" yazma* — denenecekse ayrı bir test
 programında denensin ve sonuç buraya işlensin.
 
 ### 2.2 Davranış anahtarları — FAIL-CLOSED polarite (İKİ AYRI DAVRANIŞ, karıştırma)
 
-Değerler önce **BÜYÜK HARFE normalize** edilir (`FM:273`), sonra beyaz listeye bakılır:
+Değerler önce **BÜYÜK HARFE normalize** edilir (`FM:323`), sonra beyaz listeye bakılır:
 
 | Gönderilen | `IV_CUA_MERGE` sonucu | `EV_MESSAGE` |
 |---|---|---|
@@ -196,7 +210,7 @@ Değerler önce **BÜYÜK HARFE normalize** edilir (`FM:273`), sonra beyaz liste
 | `'J'` / `'1'` / başka | merge **AÇIK KALIR** (koruyucu) | `DIKKAT: IV_CUA_MERGE taninmayan deger … merge KAPATILMADI` |
 
 `IV_NAV_REMAP` aynı normalizasyondan geçer: `'X'`=zorla aç · `'-'`=zorla kapa · `' '`=otomatik ·
-**tanınmayan** (`'q'` gibi) → OTOMATİK'e düşer **+** `DIKKAT: IV_NAV_REMAP taninmayan deger` (`FM:283`).
+**tanınmayan** (`'q'` gibi) → OTOMATİK'e düşer **+** `DIKKAT: IV_NAV_REMAP taninmayan deger` (`FM:350`).
 ⇒ *"Açmak için gönderdim ama kapandı"* sınıfı sessiz yıkım kapatılmıştır (2026-08-18 fix).
 
 ⚠ **`EV_MESSAGE`'ı KIRPMA.** Ölçülen uzunluklar: guard mesajı **266** · `'x'` **270** · `'J'` **435**
@@ -206,8 +220,8 @@ script'te ölçüldü) **tanıyı düşürür** — `DIKKAT:` satırları mesaj�
 ### 2.3 Z/Y guard (`EV_RC=301`) — ADR 0005-A
 
 `IV_PROGRAM` `Z*`/`Y*` ile başlamıyorsa FM **hiçbir şey yazmadan** `EV_RC=301` ile döner
-(`FM:248-258`, çapa `IV_PROGRAM Z/Y KORUMASI`). Guard **`IV_MODE` dallarından ÖNCE**dir —
-`READ` dahil her mod kapsanır (bilinçli karar: FM RFC ile dışarıdan çağrılabilir; sıkı guard
+(`FM:257-281`, çapa `IV_PROGRAM Z/Y KORUMASI`). Guard **`IV_MODE` dallarından ÖNCE**dir —
+`READ`/`CUA_READ` dahil her mod kapsanır (bilinçli karar: FM RFC ile dışarıdan çağrılabilir; sıkı guard
 geri alınabilir, gevşek guard standart objeye yazma riskidir).
 **Donör (`IV_SRC_PROG`) bu kurala TABİ DEĞİL** — yalnızca OKUNUR, bu yüzden `SAPLKKBL` meşrudur.
 ⚠ Namespace'li ad (`/ABC/ZFOO`) bugün guard'a **takılır** (`301`) — proje kuralı Z/Y olduğu için
@@ -222,14 +236,54 @@ program adıyla test etmek, guard çalışmıyorsa **standart objeyi bozar**.
 |---|---|
 | `0-18` | Bileşik: `l_screen_rc`(0-10, `RPY_DYNPRO_INSERT` OTHERS=10) + status(0-3) + generate(0-5) |
 | `5` | **`IT_FIELDS` ön-doğrulaması** — ekran YARATILMADI, kusurlu alan adları mesajda (§4.5) |
-| `101-113` | Donör CUA fetch hatası (`100+subrc`, `FM:717`) + screen rc |
-| `120-130` | Donör **status satırı** yok (`FM:754`) — CUA'ya HİÇBİR ŞEY yazılmadı, mevcut korundu |
-| `202-213` | Merge fetch hatası (`200+rc`, `FM:1085`) |
-| `300` | `IV_DYNPRO` geçersiz (4 hane rakam değil) — hiçbir adım koşmadı (`FM:342-349`) |
+| `101-113` | Donör CUA fetch hatası (`100+subrc`, `FM:952`) + screen rc |
+| `120-130` | Donör **status satırı** yok (`FM:991`) — CUA'ya HİÇBİR ŞEY yazılmadı, mevcut korundu |
+| `202-213` | Merge fetch hatası (`200+rc`, `FM:1326`) |
+| `300` | `IV_DYNPRO` geçersiz (4 hane rakam değil) — hiçbir adım koşmadı (`FM:401-404`) |
 | `301` | **Z/Y guard** (§2.3) — hiçbir adım koşmadı |
+| `302` | **`IV_MODE` beyaz liste dışı** (harf duyarsız normalizasyondan SONRA; `FM:300-302`) — hiçbir adım koşmadı. Eskiden küçük harfli/yanlış yazılmış kip sessizce yıkıcı `WRITE`'a düşüyordu |
+| `311-313` | `CUA_READ`/`MENU`: hedef CUA okunamadı (`310+subrc`; metin M01) — hiçbir şey yazılmadı |
+| `314-318` | `MENU` ön koşulu tutmadı — hiçbir şey yazılmadı (§2.5) |
+| `321-323` | `MENU`: `RS_CUA_INTERNAL_WRITE` başarısız (`320+subrc`; metin M06) |
 
-> Bantlar **aralıktır** çünkü sonuç daima `l_screen_rc` ile TOPLANIR. Taban `110` bilerek
-> SEÇİLMEMİŞTİR (110..120 donör-fetch bandına binerdi → yanlış teşhis).
+`CUA_READ` başarısı `0` + XML; `MENU` başarısı `0` + `M07` metni (`… ; generate=0.`).
+
+> WRITE bantları **aralıktır** çünkü sonuç daima `l_screen_rc` ile TOPLANIR. Taban `110` bilerek
+> SEÇİLMEMİŞTİR (110..120 donör-fetch bandına binerdi → yanlış teşhis). `302` ve `310+` bantları
+> toplanmaz (tek dönüş noktası).
+
+### 2.5 `CUA_READ` ve `MENU` kipleri (2026-10-16; MENU kontrolleri 2026-12-19)
+
+İkisi de önce hedefin CUA'sını `RS_CUA_INTERNAL_FETCH` ile okur (`FM:417-442`; okunamazsa `311-313`).
+Metinleri FG metin havuzundadır (M01–M07) — havuz kurulmamışsa `EV_RC` doğru, `EV_MESSAGE` boş
+gelir (kurulum: [`templates/screen-gen/README.md`](templates/screen-gen/README.md)).
+
+- **`IV_MODE='CUA_READ'`** — yazmaz. Hedefin tüm CUA tablolarını (`adm sta fun men mtx act but pfk
+  sett doc tit biv`) `CALL TRANSFORMATION id` ile XML olarak `EV_MESSAGE`'a döker (`FM:446-450`).
+  §10'daki `RS_CUA_INTERNAL_FETCH` sondasının tek çağrılık karşılığıdır.
+- **`IV_MODE='MENU'`** — hedef programın **tek** GUI status'üne (`STAT<n>`) bir menü ekler; menü,
+  status'te **zaten var olan** fonksiyonları listeler. Ön koşullar (hepsi yazmadan ÖNCE, ihlal =
+  hiçbir şey yazılmaz):
+
+| `EV_RC` | Koşul |
+|---|---|
+| `314` (M02) | `IV_TRANSPORT` ve `IV_TITLE` dolu, programda tam **1** status, `men`/`mtx`/`act` boş olmalı |
+| `318` | `IV_TITLE` = `'Liste'` (imza varsayılanı — verilmemiş sayılır) ya da 40 karakterden uzun (`RSMPE_MNLT-TEXT` CHAR 40; eskiden sessizce kesiliyordu) |
+| `315` (M03) | status `STAT<IV_DYNPRO>` değil |
+| `316` (M04) | program verilen **değiştirilebilir** istekte kayıtlı değil (E071/E070) |
+| `317` (M05) | menüye konacak fonksiyon sayısı 0 ya da 15'ten fazla (sayaç tamsayı; eskiden 99'da sıfıra dönüyordu) |
+
+⚠ **`act` boş olmalı ⇒ SAPLKKBL/STANDARD kökenli ekranda MENU çalışmaz.** `314` koşulu
+`act IS NOT INITIAL` (`FM:452-453`, grep `OR men IS NOT INITIAL OR mtx IS NOT INITIAL OR act`).
+Legacy donörden üretilen status'ün `act` tablosu doludur (`ACT 116/117`, §2.1 ölçümü) ⇒ çekirdek
+kopyasının varsayılan donörüyle üretilen ekrana MENU `314` döner, hiçbir şey yazılmaz. MENU için
+`act` tablosu boş bir donör gerekir (§2.1'deki minimal donör ölçümü: **`ACT 0`**); çekirdek böyle bir
+donör tanımlamaz. Bu sonuç koddan ve ölçülen `act` sayısından türetildi; SAPLKKBL kökenli bir
+ekrana MENU çağrısı **ÖLÇÜLMEDİ**.
+
+Başarıda `RS_CUA_INTERNAL_WRITE` + `RS_CUA_GENERATE` koşar. Bilinçli sınır: menüye bilerek
+`Liste` adı verilemez. ⚠ Menü eklenmiş bir programa sonradan WRITE koşulursa menü **korunur**
+(§5, §7) — eskiden silinir ya da var olmayan menüye işaret eden kayıt kalırdı.
 
 ## 3. `IT_BUTTONS` — app-toolbar üretimi
 
@@ -281,14 +335,14 @@ Program tarafında work area adı yapı adıyla aynı olmalıdır (`DATA zsd001_
 ### 4.3 Giriş/çıkış varsayılanı — `io_default`
 
 `TYPE='TEMPLATE'` + `INPUT_FLD`/`OUTPUT_FLD` **ikisi de boş** ise FM alanı **GİRİŞ+ÇIKIŞ**'a açar
-(`FM:646-651`) ve kaç satıra uygulandığını `EV_MESSAGE`'a yazar: `fields=N io_default=M`.
+(`FM:880-886`) ve kaç satıra uygulandığını `EV_MESSAGE`'a yazar: `fields=N io_default=M`.
 Salt-okunur isteniyorsa `OUTPUT_FLD='X'` tek başına **ya da** `REQU_ENTRY='N'` ver.
 
 ### 4.4 Kısıtlar
 
 - **`IV_SCREEN_TYPE='DOCKING'` ŞART.** `CONTAINER` modunda `CC_ALV` tüm ekranı kaplar
   (1..200 / 1..255) → koka konan her alan çakışır → `rc=6`. FM bu kombinasyonda `EV_MESSAGE`'a
-  `DIKKAT: CONTAINER modu + IT_FIELDS` yazar (`FM:1321`).
+  `DIKKAT: CONTAINER modu + IT_FIELDS` yazar (`FM:1676`).
 - **`element_of` GÖNDERİLMEZ** (yapıda böyle bir alan yok; SAP INSERT sırasında kendisi atar —
   okumada `el=SCREEN` görünmesi bunun sonucudur, geri yazılırsa `rc=6`).
 - Kök container (`SCREEN`/`SCREEN`) satırını **FM kendisi ekler** (`c_cont_root='SCREEN'`);
@@ -302,7 +356,7 @@ Salt-okunur isteniyorsa `OUTPUT_FLD='X'` tek başına **ya da** `REQU_ENTRY='N'`
 ### 4.5 Negatif doğrulama ÇALIŞIYOR (`EV_RC=5`)
 
 FM, alan verildiğinde **INSERT'ten önce** üç kusur sınıfını toplar ve **hiçbir şey yazmadan**
-döner (`FM:549-601`) — yarım ekran yok:
+döner (`FM:779-830`) — yarım ekran yok:
 
 | Kusur | Neden sert red |
 |---|---|
@@ -319,11 +373,11 @@ CUA **program geneline** aittir: `RS_CUA_INTERNAL_WRITE` programın **TÜM** CUA
 aynı programda `0100 + 0200 + 0300` birlikte yaşar. Her dynpro kendi set kodlarını alır
 (`PFK<n>`/`ACT<n>`/`B<n>`).
 
-**`EV_MESSAGE`'da dört durum AYRI raporlanır** (`FM:1271-1290`):
+**`EV_MESSAGE`'da dört durum AYRI raporlanır** (`FM:1608-1645`):
 
 | Çıktı | Anlamı |
 |---|---|
-| `cua_merge=ok kept_status=N kept_title=M` | merge koştu, N status + M titlebar korundu |
+| `cua_merge=ok kept_status=N kept_title=M menu_kept=X stat_menu=Y` | merge koştu, N status + M titlebar korundu; hedefin **X** menüsü geri yazıldı, `STAT<n>` menü çubuğunda **Y** menü korundu (2026-12-19) |
 | `cua_merge=none(programin onceden CUA'si yoktu -- ilk uretim, normal)` | ilk üretim |
 | `cua_merge=KAPALI(IV_CUA_MERGE='…' verildi -> … SILINDI)` | çağıran kapattı — **yıkıcı** |
 | `cua_merge=KOSMADI(donör CUA fetch basarisiz …)` | status adımına hiç girilmedi |
@@ -332,6 +386,17 @@ aynı programda `0100 + 0200 + 0300` birlikte yaşar. Her dynpro kendi set kodla
 `STAT`/`TIT` silindi, `FUN 186→185`, `BUT 1→0`; sonraki turda onarıldı.
 ℹ Çok ekranlı programda merged sürüm ekrana **özel** `PFK<n>`/`ACT<n>` yazar (set-kodu çakışmasını
 önler); eski sürüm donörün **tüm havuzunu** kopyalıyordu — **regresyon değil, bilinçli temizlenme**.
+
+**Menü koruması (merge AÇIKKEN, 2026-12-19):** hedefin kendi menüleri (`MENU` kipiyle ya da SE41'de
+eklenmiş) WRITE'tan sonra da durur — `men`/`mtx` geri yazılır, `adm-mencode` korunur, eski
+`STAT<n>` menü çubuğu satırları korunur. Sorun sessiz kalmaz; `EV_MESSAGE` sonunda şu üç satırdan
+biri görünürse **SE41'de kontrol et**:
+
+| `DIKKAT:` satırı | Anlamı |
+|---|---|
+| `… menu cubugunda donör/buton kaynakli N satir hedef programin ayni kodlu menusune denk geldi …` | aynı menü kodu iki kaynaktan geldi; o menü bu status'ta da görünür |
+| `N menu … menu cubuguna TASINAMADI (act no 99 siniri) …` | menü tanımı korundu ama çubuğa bağlanamadı — SE41'de elle bağla |
+| `N menu satiri fun'da karsiligi olmayan fonksiyona isaret ediyor …` | hedef CUA önceden tutarsızdı; satırlar değiştirilmedi |
 
 ## 6. Layout tipleri
 
@@ -363,17 +428,21 @@ go_bot   = go_split->get_container( row = 2 column = 1 ).
 
 FM, donör status'ü alıp şöyle sadeleştirir:
 
-- ✅ **`men`/`mtx` (menü) + `but` (app toolbar) REFRESH** → görünür menü+toolbar gider.
+- ✅ **`men`/`mtx` (menü) + `but` (app toolbar) REFRESH** → **donörün** menüsü ve toolbar'ı hedefe
+  taşınmaz. ⚠ **Düzeltme (2026-12-19):** bu satır eskiden *"görünür menü gider"* diyordu — yanlıştı:
+  REFRESH yalnız donörden gelen menüyü atar; **hedef programın kendi menüleri** merge açıkken geri
+  yazılır (§5 *Menü koruması*). Eski cümle, WRITE'ın hedef menüsünü silmesini "beklenen davranış"
+  gibi gösteriyordu; gerçekte bu bir kusurdu ve kapatıldı.
 - ✅ **`act` (fonksiyon geçerlilik listesi) KORUNUR.**
 - ⛔ **`act`/`actcode` TEMİZLENMEZ** → temizlersen BACK/EXIT/CANCEL **geçersiz** olur → runtime
   **`00256 "Geçerli bir işlev seçin"`** (buton tepkisiz). *(Bu hata 3-4 kez patinaja yol açtı.)*
 - ✅ `tit` REFRESH → yalnız `TIT<n>` (title'lar status'tan bağımsız → güvenli prune).
-- ✅ `pfk` re-map (**yalnız remap AÇIKSA** — §2.1): `03`→`BACK`, `15`→`EXIT`, `12`→`CANCEL` (`FM:856`).
+- ✅ `pfk` re-map (**yalnız remap AÇIKSA** — §2.1): `03`→`BACK`, `15`→`EXIT`, `12`→`CANCEL` (`FM:1093`).
 - ✅ BACK/EXIT/CANCEL `fun-type` → **NORMAL'e zorla**; donör `EXIT type='E'` gelir, `AT EXIT-COMMAND`
   modülü yoksa komut işlenmez.
 - ✅ **WRITE sonrası `RS_CUA_GENERATE` ŞART** — yoksa runtime **`00264 "GUI status not generated"`**.
 - ⚠ Donör status'ünde `pfk`/`act` **set kodu** yoksa FM `DIKKAT: donör status'te set kodu YOK` yazar
-  (`FM:1295`). ⚠ Bu guard `STA` **alanına** bakar, **tabloya değil** (§2.1 sonundaki varsayılan-donör notu).
+  (`FM:1651`). ⚠ Bu guard `STA` **alanına** bakar, **tabloya değil** (§2.1 sonundaki minimal-donör notu).
 
 ## 8. ESC / çıkış
 
@@ -384,6 +453,9 @@ başarısız: üretilen ekranda OK command-field yok.)*
 o modül hiç çağrılmaz (TEMP1/2'de duran ölü koddur; TEMP4 taşımaz).
 
 ## 9. READ / RECREATE / DELETE modları
+
+`IV_MODE` harf duyarsızdır; beyaz liste `WRITE`/`READ`/`DELETE`/`CUA_READ`/`MENU` (dışı → `302`).
+`CUA_READ` ve `MENU`: §2.5.
 
 - **`IV_MODE='READ'`** → yazmadan dynpro header/container/`F2C` + CUA `TITLES`/`FUN`/`FUNDTL`/`FLOW`
   dökümü verir (denetim; §10'un asıl aracı).
@@ -446,7 +518,11 @@ teşhisi bir tura indirir.
 
 | Belirti | Sebep / Çözüm |
 |---|---|
-| Butonlar/F3 tepkisiz, ekranda `&F2..&F5` fcode'ları | Varsayılan (minimal) donör gelmiş → `IV_SRC_PROG='SAPLKKBL'` + `IV_SRC_STATUS='STANDARD'` ver (§2.1) |
+| Butonlar/F3 tepkisiz, ekranda `&F2..&F5` fcode'ları | Minimal donör gelmiş (projenin kendi kopyasının eski varsayılanı ya da açıkça verilmiş) → `IV_SRC_PROG='SAPLKKBL'` + `IV_SRC_STATUS='STANDARD'` ver (§2.1) |
+| `EV_RC=302` | `IV_MODE` beyaz liste dışı (yazım hatası) — §2.4 |
+| `EV_RC=314-318` | `MENU` ön koşulu (§2.5) — mesaj boşsa FG metin havuzu kurulmamış |
+| WRITE sonrası `DIKKAT: … menu …` | hedefin menüsü korundu ama SE41'de bakılmalı (§5) |
+| FM sistemde yok / RFC değil | DUR → kurulumu öner: [`templates/screen-gen/README.md`](templates/screen-gen/README.md) |
 | `EV_MESSAGE`'da `nav_remap=OFF…` | Çağrı yanlış — ekranı kullanmadan düzelt (§2.1) |
 | Diğer ekranların status/titlebar'ı gitti | `IV_CUA_MERGE` boş/`'-'` gönderilmiş (§5) |
 | `EV_RC=301` | Hedef program Z/Y değil (§2.3) |
@@ -480,7 +556,10 @@ donör + davranış anahtarları 2026-08-14/18 — 4 gün). Bu yüzden §2'deki 
 `EKSİK` (imzada var, belgede yok) · `HAYALET` (belgede var, imzada yok) · `ÖLÇÜLEMEDİ`
 (blok/dosya yok — "temiz" ile aynı çıkışa DÜŞMEZ). Gate bugün **warn-first**tir (bloklamaz).
 ⇒ **Parametre değiştiren kişi §2 bloğunu da günceller.** Davranış değişikliği (yalnız parametre
-değil) ise §2.1/§2.2/§5'e de işlenir — gate metni değil, **parametre kümesini** korur.
+değil) ise §2.1/§2.2/§2.5/§5'e de işlenir — gate metni değil, **parametre kümesini** korur.
+Çekirdek kopyası (`templates/screen-gen/`) projeden beyan edilmez; onun imzası bu iki belgenin
+FM-IMZA bloklarıyla `tests/fixtures/screen_gen_kurulum` (S3) içinde kıyaslanır. Proje kopyası ile
+çekirdek kopyası arasında eşlik kapısı **bilinçli olarak yoktur** (ADR 0019).
 
 ---
 
@@ -490,5 +569,6 @@ değil) ise §2.1/§2.2/§5'e de işlenir — gate metni değil, **parametre kü
 - [`checklists/classic-dialog-creation.md`](checklists/classic-dialog-creation.md) — üretim öncesi checklist (CLC-SCR1..7)
 - [`../standards/06-coding-classic-dialog.md`](../standards/06-coding-classic-dialog.md) — klasik dialog kodlama standardı
 - [`templates/classic-alv-list.prog.abap`](templates/classic-alv-list.prog.abap) · [`templates/classic-dynpro-dialog.prog.abap`](templates/classic-dynpro-dialog.prog.abap)
-- Canlı örnekler: `<source_root>/SD/ZSD000_CLC/functions/ZSD000_FM_SCREEN_GEN.func.abap` ·
+- [`templates/screen-gen/README.md`](templates/screen-gen/README.md) — **çekirdek kurulum paketi** (FM kaynağı + DDIC + metin havuzu + kurulum/duman testi)
+- Proje kopyası (varsa): `<source_root>/SD/ZSD000_CLC/functions/ZSD000_FM_SCREEN_GEN.func.abap` ·
   `<source_root>/SD/ZSD000_CLC/programs/ZSD000_P_ALV_TEMP1/2/3/4.prog.abap`

@@ -812,6 +812,8 @@ python core/scripts/deploy_common_package.py --dry-run           # once PLANI go
 python core/scripts/deploy_common_package.py --transport <TR>
 ```
 - ⛔ **PAKET YARATMAZ** (ADR 0005-C): paket SAP'de yoksa operatöre yarattır, script onu yapmaz.
+- Ekran üreteci FM'i (`ZSD000_FM_SCREEN_GEN`) sistemde yoksa ve projede kaynağı da yoksa:
+  `--kaynak cekirdek` → [`templates/screen-gen/README.md`](templates/screen-gen/README.md).
 - RFC-enable etmez: FM'i SE37'den "Remote-Enabled" işaretlemek elle bir adımdır (adt-fugr §3).
 - **Doğrulama:** deploy sonrası her obje için `adt_get` readback — "activated" mesajı kanıt değildir.
 - 2026-08-01 bug-avı notu: çağrılmayan/belgesiz script'ti; ölü-kod taramasında incelendi ve

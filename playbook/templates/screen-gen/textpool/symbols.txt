@@ -1,0 +1,20 @@
+@MaxLength:44
+M01=Mevcut CUA okunamadı; hiçbir veri yazılmadı.
+
+@MaxLength:91
+M02=MENU: Request ve başlık dolu, tek status ve mevcut menü tabloları boş olmalıdır; yazılmadı.
+
+@MaxLength:47
+M03=MENU: İstenen GUI durumu bulunamadı; yazılmadı.
+
+@MaxLength:62
+M04=MENU: Program verilen request içinde kayıtlı değil; yazılmadı.
+
+@MaxLength:65
+M05=MENU: En az 1, en çok 15 mevcut fonksiyon desteklenir; yazılmadı.
+
+@MaxLength:27
+M06=MENU: CUA yazımı başarısız.
+
+@MaxLength:30
+M07=Menü eklendi; fonksiyon sayısı
