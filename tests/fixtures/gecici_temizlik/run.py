@@ -27,6 +27,16 @@ VEKTÖRLER
   S9a/B4 plan izinli alan dışı TEK yol → rc 2 + TÜM silme reddi (geçerli aday da yerinde)
   S9b aynı plan, birinci katman devre dışıyken bile dışarıdaki dosya YERİNDE (icinde_mi katmanı)
   S9c plana sokulan KORU adı → ATLANDI 'KORU'
+  S10a-f TAKMA AD (Issue #485): plana elle eklenen `recall-index.json.` · `capali_kok.` ·
+      `recall-index.json ` · `RECALL-INDEX.JSON` · `is/2026-01-02-capali.` · `IS/2026-01-02-capali`
+      → Windows: rc 2 + "gerçek adla birebir eşleşmiyor" + TÜM silme reddi (geçerli aday da yerinde);
+      POSIX: ad girdiye çözülmez → "artık yok", korunanlar yerinde
+  S10g 8.3 kısa ad (çapalı uzun adın `GetShortPathNameW` adı) → aynı ret (8.3 kapalı birim / POSIX: SKIP)
+  S10k KONTROL: birebir KORU/çapa adları plana eklenir → ret YOK, ATLANDI + geçerli aday silinir
+  S10w (Windows) uzun-yol önekiyle (ad normalleştirmesiz) yaratılmış GERÇEK `recall-index.json.`: listeleme onu planlar, `--sil`
+      "Win32 yolu başka girdiye çözülür" diye ATLAR; KORU dosyası yerinde
+  S10x KÂHİN (Windows): 16 adda "sonda '.'/' '" kuralı = normal yol ↔ uzun-yol önekli yol lstat kimlik
+      ayrışması (`_kimlik`; `nul` bilinen fark — aygıta çözülür, `icinde_mi` katmanı atlar)
   J1  ⛔ junction/dizin bağı dışarıya (nöbetçili) + aday dizin içindeki bağ → nöbetçi YERİNDE
   J2  dosya symlink'i → yalnız bağ kalkar (ayrıcalık yoksa SKIP, gerekçeli)
   J3  `.tmp`'nin kendisi bağ → rc 2 + "bir bağ"   J3b aynı vaka rc 2 + hedef yerinde (realpath katmanı)
@@ -64,8 +74,8 @@ MUTASYON (bugünkü kaynaktan; çapa tam 1 kez bulunmazsa exit 2):
   --mutasyon-reparse-kor  Windows reparse bayrağı yok sayılır (①)          → A1 · A2 · A3d · J3 · A4
                           (YALNIZ Windows; POSIX'te S_ISLNK ayrı ⇒ düşmez — beklenir; J1 TUTAR)
   --mutasyon-sil-konum → S2 · --mutasyon-kisaltma → S3 · --mutasyon-argv0 → S4
-  --mutasyon-izin-kor → S1 + S5 · --mutasyon-koru-kor → L1 · --mutasyon-sil-koru → S9c
-  --mutasyon-capa-kor → L1 + S6 · --mutasyon-yeniden-dogrula → S7 · --mutasyon-plan-yas → S8
+  --mutasyon-izin-kor → S1 + S5 · --mutasyon-koru-kor → L1 · --mutasyon-sil-koru → S9c + S10k
+  --mutasyon-capa-kor → L1 + S6 + S10k · --mutasyon-yeniden-dogrula → S7 · --mutasyon-plan-yas → S8
   --mutasyon-rel-kor      plan yolu doğrulaması kalkar          → S9a (S9b TUTAR)
   --mutasyon-icinde-kor   doğrulama + icinde_mi ikisi de kalkar → S9b
   --mutasyon-tarama       SINIFLAMA'dan bir satır silinir       → T1
@@ -79,6 +89,9 @@ MUTASYON (bugünkü kaynaktan; çapa tam 1 kez bulunmazsa exit 2):
   --mutasyon-tmp-bag-kor  `.tmp` bağ denetimi kalkar            → J3 (J3b TUTAR — realpath katmanı)
   --mutasyon-onkosul-kor  ön koşulların tümü kalkar             → B3a/b/c + J3b
   --mutasyon-ro-dizin-kor salt-okunur dizin yazılabilir yapılmaz → R2
+  --mutasyon-birebir-kor  takma ad reddi kalkar                  → S10a-S10g (Windows; S10a/b/c/e/g'de
+                          KORU/çapalı girdi GERÇEKTEN silinir — ölçüldü). POSIX'te düşmez (ad çözülmez)
+  --mutasyon-win32-ad-kor sonda '.'/' ' gerçek ad atlanmaz       → S10w (yalnız Windows; KORU silinir)
 Çıkış: 0 beklendiği gibi · 1 sapma · 2 KURULAMADI
 """
 from __future__ import annotations
@@ -112,7 +125,8 @@ GECERLI_KIP = ("--mutasyon-bag-takip", "--mutasyon-bag-takip-icinde-kor", "--mut
                "--mutasyon-icinde-kor", "--mutasyon-tarama", "--mutasyon-konum-hedef",
                "--mutasyon-ters-kor", "--mutasyon-ters-hedef", "--mutasyon-belge-kor",
                "--mutasyon-izinli-genis", "--mutasyon-baslik-kor", "--mutasyon-bag-satiri-kor",
-               "--mutasyon-tmp-bag-kor", "--mutasyon-onkosul-kor", "--mutasyon-ro-dizin-kor")
+               "--mutasyon-tmp-bag-kor", "--mutasyon-onkosul-kor", "--mutasyon-ro-dizin-kor",
+               "--mutasyon-birebir-kor", "--mutasyon-win32-ad-kor")
 KIP: set[str] = set()
 for _x in sys.argv[1:]:
     if _x in GECERLI_KIP:
@@ -143,6 +157,10 @@ def _degistir(metin: str, eski: str, yeni: str, ad: str) -> str:
 
 MUTASYONLAR: dict[str, list[tuple[str, str]]] = {
     "--mutasyon-ro-dizin-kor": [("            _yazilabilir_yap(p, st)  #", "            pass  # _yazilabilir_yap(p, st)  #")],
+    "--mutasyon-birebir-kor": [("    if takma:\n        raise Red(\"plan yolu .tmp'deki",
+                                "    if False:\n        raise Red(\"plan yolu .tmp'deki")],
+    "--mutasyon-win32-ad-kor": [('                if os.name == "nt" and son != son.rstrip(". "):\n',
+                                 "                if False:\n")],
     "--mutasyon-bag-takip": [("    try:\n        st = os.lstat(p)\n    except OSError as e:\n"
                               "        hatalar.append",
                               "    try:\n        st = os.stat(p)\n    except OSError as e:\n"
@@ -531,6 +549,160 @@ def bolum_liste_ve_sil() -> None:
             f"rc={r[0]} out={r[1][-300:]!r}")
 
 
+def _uzun(p: Path) -> str:
+    """Win32 ad normalleştirmesini atlayan `\\\\?\\` yolu (yalnız Windows)."""
+    return "\\\\?\\" + str(p)
+
+
+def _kimlik(y: str) -> tuple | str:
+    try:
+        st = os.lstat(y)
+    except OSError as e:
+        return f"hata:{type(e).__name__}"
+    return (st.st_dev, st.st_ino, st.st_mode)
+
+
+def kisa_ad(p: Path) -> str | None:
+    """8.3 kısa ad (yalnız Windows; birimde kapalıysa ya da uzun adla aynıysa None)."""
+    if os.name != "nt":
+        return None
+    import ctypes
+    buf = ctypes.create_unicode_buffer(1024)
+    n = ctypes.windll.kernel32.GetShortPathNameW(str(p), buf, 1024)  # type: ignore[attr-defined]
+    ad = os.path.basename(buf.value) if n else None
+    return ad if ad and ad != p.name else None
+
+
+def _plana_ekle(p: Path, yollar: list[str]) -> None:
+    pf = p / ".tmp" / "gecici-temizlik-plan.json"
+    pv = json.loads(pf.read_text(encoding="utf-8"))
+    for y in yollar:
+        pv["adaylar"].append({"yol": y, "tur": "dosya", "boyut": 1, "en_yeni_mtime": 0,
+                              "duzen": "is" if "/" in y else "kok"})
+    pf.write_text(json.dumps(pv), encoding="utf-8")
+
+
+TAKMA_RED = "gerçek adla birebir eşleşmiyor"
+
+
+def bolum_takma_ad() -> None:
+    """S10 — Issue #485: plana elle yazılan TAKMA AD (sonda nokta/boşluk · harf · 8.3 · is/ altı)
+    KORU / çapa korumasını delmez; Windows'ta silmenin TAMAMI reddedilir (geçerli aday da yerinde).
+    POSIX'te bu adlar hiçbir girdiye çözülmez ⇒ "artık yok" + korunan girdi yerinde."""
+    nt = os.name == "nt"
+
+    def kur(ad: str, uzun_capali: bool = False) -> tuple[Path, dict[str, Path]]:
+        p = proje(ad)
+        g = {"gecerli": yaz(p / ".tmp" / "eski.txt"),
+             "koru": yaz(p / ".tmp" / "recall-index.json", "{}"),
+             "capa": yaz(p / ".tmp" / "capali_kok" / "rapor.md"),
+             "is_capa": yaz(p / ".tmp" / "is" / "2026-01-02-capali" / "d.txt"),
+             "is_aday": yaz(p / ".tmp" / "is" / "2026-01-01-konu" / "c.txt")}
+        capa = "`.tmp/capali_kok/rapor.md` · `.tmp/is/2026-01-02-capali/d.txt`"
+        if uzun_capali:
+            g["uzun"] = yaz(p / ".tmp" / "uzun_bir_capali_ad.json", "{}")
+            capa += " · `.tmp/uzun_bir_capali_ad.json`"
+        yaz(p / "governance" / "takma-RESUME.md", f"Durum: {capa}\n")
+        kos(p)
+        return p, g
+
+    def hepsi_yerinde(g: dict[str, Path]) -> bool:
+        return all(f.exists() for f in g.values())
+
+    # S10a-S10f: her vakada plan = listelemenin geçerli planı + TEK takma ad
+    vakalar = [("S10a sonda nokta KORU", "recall-index.json."),
+               ("S10b sonda nokta capa (kok)", "capali_kok."),
+               ("S10c sonda bosluk KORU", "recall-index.json "),
+               ("S10d buyuk harf KORU", "RECALL-INDEX.JSON"),
+               ("S10e is/ altinda sonda nokta capa", "is/2026-01-02-capali."),
+               ("S10f is/ ara parca harf farki (IS/)", "IS/2026-01-02-capali")]
+    for i, (ad, takma) in enumerate(vakalar):
+        p, g = kur(f"s10_{i}")
+        _plana_ekle(p, [takma])
+        r = kos(p, "--sil")
+        if nt:
+            kontrol(f"{ad}: plana {takma!r} → rc 2 + '{TAKMA_RED}' + TUM silme reddi (gecerli aday "
+                    "da yerinde)", red(r, TAKMA_RED) and hepsi_yerinde(g),
+                    f"rc={r[0]} yerinde={ {k: v.exists() for k, v in g.items()} } out={r[1][-300:]!r} "
+                    f"err={r[2][-200:]!r}")
+        else:
+            kontrol(f"{ad} (POSIX): {takma!r} girdiye cozulmez → 'artık yok', korunanlar yerinde",
+                    r[0] == 0 and g["koru"].exists() and g["capa"].exists() and g["is_capa"].exists()
+                    and "artık yok" in r[1], f"rc={r[0]} out={r[1][-300:]!r}")
+
+    # S10g 8.3 kısa ad: çapalı uzun adlı dosyanın kısa adı plana yazılır
+    p, g = kur("s10_83", uzun_capali=True)
+    kisa = kisa_ad(g["uzun"])
+    if kisa is None:
+        print("  [SKIP] S10g 8.3 kisa ad — " + ("POSIX: 8.3 yok" if not nt else
+              "birimde 8.3 kisa ad uretilmiyor (fsutil 8dot3name kapali)"))
+    else:
+        _plana_ekle(p, [kisa])
+        r = kos(p, "--sil")
+        kontrol(f"S10g 8.3 kisa ad {kisa!r} (capali uzun ad) → rc 2 + '{TAKMA_RED}' + hepsi yerinde",
+                red(r, TAKMA_RED) and hepsi_yerinde(g), f"rc={r[0]} err={r[2][-200:]!r}")
+
+    # S10k KONTROL GRUBU: birebir adlı plan (listelemenin kendisi + birebir KORU/çapa adları) → ret YOK
+    p, g = kur("s10_kontrol")
+    _plana_ekle(p, ["recall-index.json", "capali_kok", "is/2026-01-02-capali"])
+    r = kos(p, "--sil")
+    kontrol("S10k kontrol: birebir adlar → rc 0, ret YOK; KORU/capa ATLANDI + yerinde; gecerli aday "
+            "(kok + is/) silindi",
+            r[0] == 0 and TAKMA_RED not in r[2] and g["koru"].exists() and g["capa"].exists()
+            and g["is_capa"].exists() and not g["gecerli"].exists() and not g["is_aday"].exists()
+            and ".tmp/recall-index.json  — KORU" in r[1] and ".tmp/capali_kok  — açık iş çapası" in r[1],
+            f"rc={r[0]} out={r[1][-400:]!r} err={r[2][-200:]!r}")
+
+    # S10w Windows: GERÇEKTEN sonda '.' ile biten girdi (\\?\ ile) — normal yol KORU dosyasına çözülür.
+    # Listeleme onu kendisi plana koyar; --sil o girdiyi ATLAR ("Win32 yolu başka girdiye çözülür").
+    if not nt:
+        print("  [SKIP] S10w/S10x Win32 ad normallestirmesi yalniz Windows'ta var")
+        return
+    p = proje("s10_win32")
+    koru = yaz(p / ".tmp" / "recall-index.json", "KORU\n")
+    gecerli = yaz(p / ".tmp" / "eski.txt")
+    noktali = _uzun(p / ".tmp" / "recall-index.json.")
+    with open(noktali, "w", encoding="utf-8") as f:
+        f.write("NOKTALI\n")
+    try:
+        _rl, outl, _el = kos(p, "--json")
+        planli = "recall-index.json." in {a["yol"] for a in _json(outl).get("adaylar", [])}
+        r = kos(p, "--sil")
+        kontrol("S10w gercek 'recall-index.json.' (\\\\?\\) → --sil ATLAR 'Win32 yolu başka girdiye "
+                "çözülür'; KORU + noktali girdi yerinde, gecerli aday silindi",
+                planli and r[0] == 0 and koru.exists() and os.path.lexists(noktali)
+                and not gecerli.exists()
+                and ".tmp/recall-index.json.  — Win32 yolu başka girdiye çözülür" in r[1],
+                f"planli={planli} rc={r[0]} koru={koru.exists()} out={r[1][-400:]!r} err={r[2][-200:]!r}")
+    finally:
+        if os.path.lexists(noktali):
+            os.remove(noktali)
+
+    # S10x KÂHİN: kuralın (ad sonda '.'/' ' ile bitiyor) OS davranışıyla eşliği — normal yol ile
+    # `\\?\` yolunun lstat kimliği. 'nul' bilinen fark: aygıta çözülür, kural kapsamaz; mevcut
+    # `icinde_mi` katmanı ".tmp dışına çözülüyor" diye atlar (ölçüldü 2026-12-21) ⇒ kümeye alınmadı.
+    kd = KUM / "kahin_win32"
+    kd.mkdir()
+    fark = []
+    for i, ad in enumerate(["a.", "a ", "a. .", "a .", "a..", "x.y.", "a..b", ".a", " a", "a~1",
+                            "con.txt", "aux", "com1", "lpt1.log", "a\u3000", "a\u00a0"]):
+        d = kd / f"d{i}"
+        d.mkdir()
+        uz = _uzun(d / ad)
+        with open(uz, "w", encoding="utf-8") as f:
+            f.write("GERCEK")
+        sade = ad.rstrip(". ")
+        if sade != ad:
+            yaz(d / sade, "KARDES")
+        os_farkli = _kimlik(str(d / ad)) != _kimlik(uz)
+        kural = ad != ad.rstrip(". ")
+        if os_farkli != kural:
+            fark.append((ad, os_farkli, kural))
+        os.remove(uz)
+    kontrol("S10x KAHIN: 16 ad, 'sonda nokta/bosluk' kurali = Win32 kimlik ayrismasi (fark 0)",
+            not fark, f"fark={fark}")
+
+
 def bolum_baglar() -> None:
     # J1/J2 dışarıya bağ
     hedef = KUM / "disari_hedef"
@@ -735,6 +907,7 @@ def main() -> int:
         bolum_liste_ve_sil()
         bolum_baglar()
         bolum_ters_ve_belge()
+        bolum_takma_ad()
         bolum_onkosul_ve_sabit(mod)
 
         # R1 3. bağlam
