@@ -35,5 +35,5 @@ ama tamamen gate ajanının dikkatine kalmıştı** — brifing yanlıştı.
 - İlgili: [[feedback_lane-yesili-birlesim-yesili-degil]] (aynı turda, erken commit + erken
   entegrasyon birlikte çalışır).
 
-Son-doğrulama: 2026-12-21
+Son-doğrulama: 2026-09-17 · Terfi: 2026-12-21
 Applies-to: mutasyon turu / adversarial gate koşturan her iş; commit'siz worktree'de çalışan her ajan

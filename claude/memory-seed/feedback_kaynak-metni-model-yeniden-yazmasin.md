@@ -17,4 +17,4 @@ Kaynak belgenin (docx/pdf/xlsx) metni bir inceleyiciye ya da sonraki adıma akta
 - Aynı ders benim için de geçerli: alt ajana belge "özeti" verirken özet = kayıp; inceleme işinde ham metin verilir. Bkz. [[feedback_brifinge-koydugun-yolu-once-kendin-kos]].
 
 prior-art: yok (aranan: memory "kısalt / yeniden yaz / mekanik çıkar"; komşu ders brifing yolu üzerine, metin sadakati üzerine değil).
-Son-doğrulama: 2026-12-21 · Applies-to: belge karşılaştırmalı inceleme (FS/TS/KD), alt ajan brifingi, türetilmiş depolar ve çekirdek
+Son-doğrulama: 2026-11-17 · Terfi: 2026-12-21 · Applies-to: belge karşılaştırmalı inceleme (FS/TS/KD), alt ajan brifingi, türetilmiş depolar ve çekirdek

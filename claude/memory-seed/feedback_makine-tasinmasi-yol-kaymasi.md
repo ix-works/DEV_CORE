@@ -73,7 +73,7 @@ Taşıma-öncesi denetim *"0 açık worktree"* demişti; DEV_CORE'da yine de `pr
 çıktı (`…\.wt\DEV_CORE\2026-09-14-ajan-bekcisi`). `repair` İMKÂNSIZDI: hedef dizin hiç yok.
 `prune` yasağı mutlak değil, **ölçülmemiş prune** yasaktır. Üç kanıt: ⓐ çalışma dizini yok
 (commit'siz iş fiziksel olarak imkânsız) ⓑ `git cherry -v main <dal>` **boş** ⓒ dal main'in
-gerisinde. `prune` **kaydı** siler, **dalı silmez** — doğrulandı, dal duruyor.
+gerisinde (ⓑ ve ⓒ yalnız **ek sinyal** — hüküm `team_setup.py --wt-denetim` içerik karşılaştırmasıdır, CLAUDE.core §1.1 WORKTREE 3). `prune` **kaydı** siler, **dalı silmez** — doğrulandı, dal duruyor.
 
 **Yan tuzaklar (aynı turlarda ölçüldü):**
 - OneDrive altında çalışmak: placeholder `ReadOnly` özniteliği `--wt-kapat`'ı kilitliyordu (DEV_CORE#284) · MSYS `find`

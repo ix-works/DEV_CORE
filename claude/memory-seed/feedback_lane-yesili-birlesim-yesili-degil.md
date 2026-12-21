@@ -39,5 +39,5 @@ koşumunda ve merge anında** ortaya çıkacaktı.
 
 - **2. kaynak — çoğaltılmış fixture listesi (2026-09-23, türetilmiş bir depo):** bir iş kalemi yeni zorunlu dosyayı üretim listesine ve BİR test fixture'ına ekledi, lane yeşildi; aynı listenin ikinci kopyası (`test_yayin_surumleri`) 8 testi kırdı — birleşimde hedefli koşumda yakalandı. Listeye öğe eklerken listenin TÜM kopyalarını ara (`grep` son öğeyle), yalnız bildiğini değil.
 
-Son-doğrulama: 2026-12-21
+Son-doğrulama: 2026-09-23 · Terfi: 2026-12-21
 Applies-to: çok-lane paralel çalışılan her repo; özellikle "sonda tek toplu CI" stratejisi

@@ -26,5 +26,5 @@ gitti; kullanıcı saatler süren döngüden şikâyet etti ("neden ... saatler 
 - Canlı/gerçek istemci ölçümü (gerçek UI5 tarayıcı baytları) kapıdan önce yapılır: yanlış pozitifi (meşru okumayı
   kesme) yalnız o gösterdi.
 
-Son-doğrulama: 2026-12-21 · Applies-to: güvenlik vaadi taşıyan filtre/proxy/gate düzeltmeleri, bug-gate döngüleri.
+Son-doğrulama: 2026-09-26 · Terfi: 2026-12-21 · Applies-to: güvenlik vaadi taşıyan filtre/proxy/gate düzeltmeleri, bug-gate döngüleri.
 İlgili: [[feedback_duzeltme-turu-kendi-ciktisina-kapi-ister]], [[feedback_lane-yesili-birlesim-yesili-degil]].

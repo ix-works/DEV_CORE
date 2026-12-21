@@ -34,4 +34,4 @@ daralt · aylık sıfırlanmayı bekle.
 beklenen hızlanma HİÇ gelmez — kotayı o mekanizmanın ön koşulu olarak yaz.
 İlgili: [[feedback_github-legacy-status-hayalet-pending]] · [[feedback_monitor-sessiz-oldu-bash-background-ile-dogrula]]
 
-Son-doğrulama: 2026-12-21 · Applies-to: GitHub Actions (private repo/ücretsiz kota); imza ("0 adım = altyapı") sağlayıcıdan bağımsız geçerli
+Son-doğrulama: 2026-09-20 · Terfi: 2026-12-21 · Applies-to: GitHub Actions (private repo/ücretsiz kota); imza ("0 adım = altyapı") sağlayıcıdan bağımsız geçerli

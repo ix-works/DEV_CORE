@@ -216,7 +216,7 @@ main-pr-required (branch, ~DEFAULT_BRANCH):
 > **kendi PR'ını onaylayamaz** (GitHub kuralı) → hiçbir PR merge edilemez. `bypass_actors`
 > bunu çözer. Bypass **dar** olsun: `pull_request` modu → PR zorunlu kalır, main'e doğrudan
 > push YOK. ⚠ Ama bypass aktörü PR merge ederken `required_status_checks`'i de atlayabilir
-> (`--admin` yazmadan da — ölçüm: `claude/memory-seed/feedback_ruleset-bypass-pull-request-ci-yi-de-otomatik-atlar.md`) ⇒ kırmızı CI'nin merge
+> (`--admin` yazmadan da — `RepositoryRole` aktörüyle ölçüldü: `claude/memory-seed/feedback_ruleset-bypass-pull-request-ci-yi-de-otomatik-atlar.md`; `OrganizationAdmin` için GitHub dokümanı, ölçülmedi) ⇒ kırmızı CI'nin merge
 > edilmemesi bir **disiplindir**, ruleset garantisi değil: CLAUDE.core §1.1 MERGE (merge öncesi
 > `statusCheckRollup` kontrolü; kolaylık `scripts/merge_pr.py`).
 >

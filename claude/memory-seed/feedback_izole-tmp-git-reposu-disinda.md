@@ -16,7 +16,7 @@ Test veya probe koşusunda izole TMP/TEMP/TMPDIR ve scratch proje klasörleri **
 - Önce `git -C <yol> rev-parse --show-toplevel` ile repo dışında olduğunu doğrula; hata dönmesi beklenir.
 - Koşu sonuçları ajanın koşusuyla çelişirse önce ortam farkına (TMP, cwd, env) bak, sonra koda.
 
-Son-doğrulama: 2026-12-21
+Son-doğrulama: 2026-09-15 · Terfi: 2026-12-21
 Applies-to: git tespiti yapan script/test takımları (türetilmiş bir deponun kök takımı, doctor/yeni_proje/new_project/behavior_manifest); izole TMP ile koşulan her doğrulama
 
 İlgili: [[feedback_ajan-bekcisi-her-zaman]]

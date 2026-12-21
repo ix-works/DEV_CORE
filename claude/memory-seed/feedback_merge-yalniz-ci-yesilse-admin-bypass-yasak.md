@@ -10,7 +10,7 @@ metadata:
 **Merge komutu hiçbir zaman `watch ; merge` diye koşulsuz zincirlenmez.** 2026-08-29: `gh pr checks --watch … ; gh pr merge --admin` zinciri, CI `gates fail` bitmişken PR #181'i DEV_CORE main'e soktu → revert PR #182 + ileri-fix turu (~1 saat).
 
 **Ölçülen olgular:**
-- DEV_CORE ruleset `main-pr-required`: `required_status_checks(gates)` + `pull_request(reviews=0)`, bypass = OrganizationAdmin. Yani **kapı zaten vardı**; `--admin` onu delen tek şeydi. PR #183 `--admin` OLMADAN merge edildi → bypass DEV_CORE'da hiç gerekmiyordu.
+- DEV_CORE ruleset `main-pr-required`: `required_status_checks(gates)` + `pull_request(reviews=0)`, bypass = OrganizationAdmin. Yani **kapı zaten vardı**; `--admin` onu delen tek şeydi. *(Düzeltme 2026-12-21: bypass aktörü `required_status_checks`'i `--admin` yazmadan da atlayabilir — [[feedback_ruleset-bypass-pull-request-ci-yi-de-otomatik-atlar]]; kapı bir **disiplindir**, mekanik garanti değil.)* PR #183 `--admin` OLMADAN merge edildi → bypass DEV_CORE'da hiç gerekmiyordu.
 - <REPO> ruleset: `pull_request(reviews=1)`, required check YOK → tek geliştiricide her merge `--admin` ister (Δ4-B ayarı bekliyor: reviews=0 + `guard` required).
 
 **How to apply:**

@@ -37,5 +37,5 @@ OKUNDUĞUYLA ilgiliyse, *"süre basılıyor ≠ süre izleniyor"* da öyle.
   kurması**ydı (154 test / 242 alt-süreç). Paralelleştirme duvar saatini böler, **toplam iş
   yükünü bölmez** — yani kotaya olan etkisi paralellikten değil işin kendisini ucuzlatmaktan gelir.
 
-Son-doğrulama: 2026-12-21 · Applies-to: her profil; CI/kotalı koşum ve tekrarlayan yerel tur
+Son-doğrulama: 2026-09-20 · Terfi: 2026-12-21 · Applies-to: her profil; CI/kotalı koşum ve tekrarlayan yerel tur
 prior-art: yok (memory + türetilmiş deponun iş listesi tarandı; en yakın komşu [[feedback_ci-0-adim-failure-billing-duvari]] sonucu anlatıyor, sebebi değil)

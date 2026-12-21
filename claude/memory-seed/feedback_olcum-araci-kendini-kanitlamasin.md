@@ -50,5 +50,5 @@ böylece `s3` bileşik ad içinde ölçülmüş sayılır ama `V6` ≠ `V6d` ayr
 - ⚠ Tarayıcı **daraltma aracıdır, kanıt değildir**: "şu 43 teste bak" der, "43'ü bozuk"
   demez. Kusur kararını yalnız **mutasyon** verir (kuralı kaldır → test yeşilse bulgu).
 
-Son-doğrulama: 2026-12-21
+Son-doğrulama: 2026-09-18 · Terfi: 2026-12-21
 Applies-to: statik tarayıcı / linter / denetim aracı yazan her iş; tüm projeler

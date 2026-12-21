@@ -4,7 +4,7 @@
 > junction'lı TÜM projelere anında yansır. Bu güç disiplinle dengelenir — bu doküman o
 > disiplinin el kitabıdır.
 
-## 1. Yazma disiplini — herkes PR + CI (bypass YOK)
+## 1. Yazma disiplini — herkes PR + CI (bypass YOK — disiplin; ruleset bypass aktörü CI'yi teknik olarak atlayabilir, CLAUDE.core §1.1 MERGE)
 
 - `main` korumalıdır: değişiklik = kısa branch → PR → **CI required-check yeşil** → merge
   (lider dahil; tek-kişi düzeninde `required_approving_review_count=0`, PR yine zorunlu).

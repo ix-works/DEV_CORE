@@ -29,4 +29,4 @@ motor yeni yola yalnız yazdığında disk = blob olur. Ölçülemezse koru (fai
 
 İlgili: [[feedback_olcum-araci-kendini-kanitlamasin]] · [[feedback_lane-yesili-birlesim-yesili-degil]]
 
-Son-doğrulama: 2026-12-21 · Applies-to: koruma/süzgeç koşulu yazan her kod (türetilmiş bir deponun güncelleme kapanışı ölçüldü)
+Son-doğrulama: 2026-09-19 · Terfi: 2026-12-21 · Applies-to: koruma/süzgeç koşulu yazan her kod (türetilmiş bir deponun güncelleme kapanışı ölçüldü)

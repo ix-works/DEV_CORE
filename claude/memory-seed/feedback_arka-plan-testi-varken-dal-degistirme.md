@@ -25,5 +25,5 @@ yazımdır; aradaki durum koşan süreçlere görünür. Hata sessizdir: test k�
 - İlgili: [[feedback_paralel-oturum-ayni-calisma-agacinda-degisikligi-tasir]] (orada kaynak paralel oturum, burada kendi arka plan sürecim).
 
 prior-art: yok (paralel-oturum dersi farklı sınıf — commit'siz değişikliğin taşınması)
-Son-doğrulama: 2026-12-21
+Son-doğrulama: 2026-10-20 · Terfi: 2026-12-21
 Applies-to: tüm git repoları; uzun arka plan test koşan her iş

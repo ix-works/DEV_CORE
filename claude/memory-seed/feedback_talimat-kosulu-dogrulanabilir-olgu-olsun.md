@@ -23,5 +23,5 @@ kural cevabı üreten adımda mı · aynı anda uygulanan rakip bir sıralama ta
 oturum kaydından yap ([[feedback_canli-olcumde-model-beyani-kanit-degil]]). Ajanın kendi "neden atladım" açıklaması kanıt değildir ama
 rakip talimatı GÖSTEREBİLİR — gösterdiğini kodda doğrula.
 
-Son-doğrulama: 2026-12-21
+Son-doğrulama: 2026-09-25 · Terfi: 2026-12-21
 Applies-to: LLM ajan talimatı yazımı (türetilmiş depo skill/çekirdeği, Claude Code kuralları, alt-ajan brifingi)
