@@ -14,8 +14,9 @@
 #   3. ⚠ TEK-KİŞİ KİLİDİ: tek code-owner varsa o kişi KENDİ PR'ını onaylayamaz
 #      (GitHub kuralı) → hiçbir PR merge edilemez. Çözüm:
 #      bypass_actors: [{ actor_type: OrganizationAdmin, bypass_mode: pull_request }]
-#      Bu bypass DAR: PR zorunlu kalır, main'e doğrudan push YOK, CI atlanamaz;
-#      yalnız "birinin onaylaması" şartı aşılır.
+#      Bu bypass DAR: PR zorunlu kalır, main'e doğrudan push YOK. ⚠ Ama bypass aktörü
+#      required_status_checks'i de atlayabilir (--admin yazmadan da) ⇒ kırmızı CI'yi
+#      merge etmemek DİSİPLİNDİR: CLAUDE.core §1.1 MERGE (merge öncesi statusCheckRollup).
 #   4. ⚠ Ruleset'i ilk push'tan SONRA ACTIVE et (PROJECT_BOOTSTRAP STEP 1).
 #
 # `*` BİLEREK YOK: sıradan kod/doküman PR'ları lidere takılmasın; onlar için
