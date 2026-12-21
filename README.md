@@ -125,7 +125,7 @@ gelen yeni komutlar ve [`YENILIKLER.md`](YENILIKLER.md) girdileri (elle yapılac
 
 ## Çalışma kuralları (özet — detay: [`MAINTENANCE.md`](MAINTENANCE.md))
 
-- **Yazma = herkes PR + CI required-check** (lider dahil; `main` branch-protected). Bypass yok.
+- **Yazma = herkes PR + CI required-check** (lider dahil; `main` branch-protected). Bypass yok — bu bir disiplindir: ruleset bypass aktörü CI'yi teknik olarak atlayabilir, merge öncesi CI yeşili ölçülür (`merge_pr.py`).
 - **Genericize-on-write:** Bu repoya proje/müşteri kimliği GİREMEZ (sistem adı, kullanıcı,
   paket numaraları → placeholder; `ZSD000`/`ZSD001` çalışan-demo istisnası). Pre-commit
   hook (`scripts/git-hooks/`) + CI tarar.

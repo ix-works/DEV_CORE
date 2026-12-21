@@ -40,7 +40,7 @@
 - [Freestyle UI PRE-FLIGHT Zorunlu](feedback_freestyle-ui-preflight.md) — GATE ui-freestyle-creation + check_ui5_freestyle_traps; ui-freestyle-odata-v2 + ui-backend-rap §0 baştan
 - [Liste Ekranı ALV Standardı](feedback_liste-ekrani-alv-standardi.md) — GATE check_list_view_grid; sort/filtre+çubuk+göster-gizle/varyant+Excel zorunlu (istemese bile)
 - [Grid Liste Standardı (sap.ui.table)](feedback_grid-liste-standardi.md) — GATE check_list_view_grid; ALV-tarzı=grid+native sort/filter+DB varyant; m.Table mobil istisna
-- [Rapor Filtre = Select-Options + Contains](feedback_rapor-filtre-select-options-contains-standardi.md) — GATE check_filter_search_pattern (FE-32); MultiInput+VHD çoklu+aralık; caseSensitive:false YASAK (/IWBEP toupper 400, Note 1797736); wildcard _parseSearchTerm yalnız seçim ekranı/VH (grid kutusu düz arama + Filtre…); kanonik ZSD001
+- [Rapor Filtre = Select-Options + Contains](feedback_rapor-filtre-select-options-contains-standardi.md) — GATE check_filter_search_pattern (FE-32); MultiInput+VHD çoklu+aralık; caseSensitive:false YASAK (/IWBEP toupper 400, Note 1797736); wildcard yalnız seçim ekranı/VH
 - [Audit Alan Auto-Fill](feedback_audit-alan-autofill-standardi.md) — GATE check_audit_fields_autofill; idempotent setAdmin; create→tümü, update→updated_*
 - [Ortak Value-Help — KULLANICIYA SOR](feedback_ortak-value-help-sor.md) — VH için ortak ZSD000_I_* mı local mi SOR; generic master VH tekrar yaratma, expose+assoc (ADR 0009)
 - [Done = Tam Kapsam Doğrula](feedback_done-tam-kapsam-dogrula.md) — "tamam" demeden TAM kapsama karşı doğrula; ertelenen alt-maddeyi flag+register; canlı teyit
@@ -115,13 +115,13 @@
 ### Karar · iletişim · iş yönetimi
 - **9 ders:** [tam indeks](_indeks-karar-iletisim.md)
 - ⭐ [Alinti onay turu acmaz toren enflasyonu](feedback_alinti-onay-turu-acmaz-toren-enflasyonu.md) — ALINTI onay turu AÇMAZ — provenance damgası (`[TS]`/`[ONERI]`) onay kuyruğu değildir (tören enflasyonu)
-- ⭐ [Github actions asili queued kosu pr kapat ac](feedback_github-actions-asili-queued-kosu-pr-kapat-ac.md) — GitHub Actions koşusu saatlerce `queued` + 0 job asılı kalırsa cancel/rerun çelişkili döner; PR'ı kapat+yeniden aç (tek komutta) yeni koşu doğurur
+- ⭐ [Github actions asili queued kosu pr kapat ac](feedback_github-actions-asili-queued-kosu-pr-kapat-ac.md) — GitHub Actions koşusu saatlerce `queued` + 0 job asılı kalırsa cancel/rerun çelişkili döner; PR'ı kapat+aç yeni koşu doğurur
 - ⭐ [Grup bazli genisletmede her grup kendi dali ve metodu](feedback_grup-bazli-genisletmede-her-grup-kendi-dali-ve-metodu.md) — Yeni müşteri grubu = KENDİ WHEN dalı + KENDİ MODIFY_<GRUP> metodu; OR ile birleştirme YOK
 
 ### İnfra · gate · dosya yetkisi
 - **2 ders:** [tam indeks](_indeks-infra-gate.md)
-- ⛔ [Muafiyetin gerekcesi ALT-KUMEYE aitse muafiyet kor nokta olur](feedback_muafiyetin-gerekcesi-alt-kumeye-aitse-muafiyet-kor-nokta-olur.md) — Gerekçesinden GENİŞ yazılmış muafiyet kapının en uzun yaşayan kör noktası olur — muafiyeti satır/token bazlı daralt
-- ⛔ [Merge-safe dagitimda SATIR yalniz ONARILAN dosyaya ulasir](feedback_merge-safe-dagitimda-satir-yalniz-onarilan-dosyaya-ulasir.md) — Yeni DOSYA herkese ulaşır; mevcut dosyaya eklenen SATIR yalnız dokunulmamış kopyaya — doğrulamayı sahte "mevcut makine"de yap
+- ⛔ [Muafiyetin gerekcesi ALT-KUMEYE aitse muafiyet kor nokta olur](feedback_muafiyetin-gerekcesi-alt-kumeye-aitse-muafiyet-kor-nokta-olur.md) — Gerekçesinden GENİŞ muafiyet kapının en uzun yaşayan kör noktasıdır; satır/token bazlı daralt
+- ⛔ [Merge-safe dagitimda SATIR yalniz ONARILAN dosyaya ulasir](feedback_merge-safe-dagitimda-satir-yalniz-onarilan-dosyaya-ulasir.md) — Yeni DOSYA herkese ulaşır, eklenen SATIR yalnız dokunulmamış kopyaya; sahte "mevcut makine"de doğrula
 - ⛔ [Tek seferlik script paylasilan modulun desenini yeniden turetmez](feedback_tek-seferlik-script-paylasilan-modulun-desenini-yeniden-turetmez.md) — O modülün yorumları senin düşeceğin tuzağın kaydıdır; katmanlar BAĞIMSIZ değilse redundans değildir
 
 ### Araç · kabuk · kodlama tuzakları
@@ -135,12 +135,12 @@
 - **15 ders:** [tam indeks](_indeks-sap-abap-rap.md)
 - ⭐ [Adt include objesi prog tipiyle 404 sahte negatif](feedback_adt-include-objesi-prog-tipiyle-404-sahte-negatif.md) — ADT araclarinda include objesi 'prog' tipiyle sorgulanirsa 404/exists:false doner — SAHTE NEGATIF; dogru tip 'include'
 - ⭐ [Bos gondermek hic gondermemek degildir](feedback_bos-gondermek-hic-gondermemek-degildir.md) — SAP API/BAPI'de bir alanı BOŞ göndermek ile HİÇ göndermemek farklı sonuç verir: boş = boş yaz, yok = kaynaktan türet
-- ⭐ [E070 as4date istegin tarihidir obje degisim tarihi adt versions](feedback_e070-as4date-istegin-tarihidir-obje-degisim-tarihi-adt-versions.md) — "Obje ne zaman değişti" E071×E070 ile ÇÖZÜLEMEZ (AS4DATE isteğin tarihi); doğru araç ADT versions ucu (Accept */*)
+- ⭐ [E070 as4date istegin tarihidir obje degisim tarihi adt versions](feedback_e070-as4date-istegin-tarihidir-obje-degisim-tarihi-adt-versions.md) — "Obje ne zaman değişti" E071×E070 ile ÇÖZÜLEMEZ (AS4DATE isteğin tarihi); doğru araç ADT versions ucu
 - ⭐ [Msag tam put govdeden cikarmak silmez](feedback_msag-tam-put-govdeden-cikarmak-silmez.md) — Mesaj sınıfından mesaj SİLMEK: tam PUT gövdeden çıkarılanı SİLMEZ (200, no-op) — `<mc:deletedmessages>`; araç populate_message_class.py --delete
 
 ### UI · freestyle UI5
 - **6 ders:** [tam indeks](_indeks-ui.md)
-- ⭐ [Playwright pdf page margin ve thead tekrar tuzagi](feedback_playwright-pdf-page-margin-ve-thead-tekrar-tuzagi.md) — HTML→PDF dört tuzak: @page{margin:0} page.pdf margin'ini ezer · thead tekrarı yok (headerTemplate) · marginTop ölçülür · headerTemplate zemin boyamaz
+- ⭐ [Playwright pdf page margin ve thead tekrar tuzagi](feedback_playwright-pdf-page-margin-ve-thead-tekrar-tuzagi.md) — HTML→PDF dört tuzak: @page{margin:0} page.pdf margin'ini ezer · thead tekrarı yok · marginTop ölçülür · headerTemplate zemin boyamaz
 - ⭐ [Tarayici araci secimi playwright vs chrome eklentisi](feedback_tarayici-araci-secimi-playwright-vs-chrome-eklentisi.md) — Playwright (deterministik KAPI) vs Claude in Chrome (canlı GÖZ): hangisi ne zaman + eklenti kurulum durumu
 
 ### Doküman · spec
@@ -168,6 +168,7 @@
 - **1 ders (11-29b):** [tam indeks](_indeks-terfi-2026-11-29b.md) — SAP/RAP 1
 - **4 ders (12-12):** [tam indeks](_indeks-terfi-2026-12-12.md) — SAP 2 · Ajan 1 · Kanıt 1
 - **1 ders (12-13):** [tam indeks](_indeks-terfi-2026-12-13.md) — Kanıt 1
+- **25 ders (12-21):** [tam indeks](_indeks-terfi-2026-12-21.md) — Kanıt 6 · CI 4 · Ajan 4 · Test 3 · Git 3 · Süreç 2 · SAP 2 · Win 1
 
 ### Araç kök-fix tarihçesi (regresyon sözlüğü)
 - **10 kayıt:** [tam indeks](_indeks-arac-kok-fixleri.md) — *"bu bug daha önce oldu mu"* sorusunun yeri; güncel kural DEĞİL

@@ -215,7 +215,10 @@ main-pr-required (branch, ~DEFAULT_BRANCH):
 > ⚠ **TEK-KİŞİ KİLİDİ:** `require_code_owner_review` açıkken tek code-owner varsa, o kişi
 > **kendi PR'ını onaylayamaz** (GitHub kuralı) → hiçbir PR merge edilemez. `bypass_actors`
 > bunu çözer. Bypass **dar** olsun: `pull_request` modu → PR zorunlu kalır, main'e doğrudan
-> push YOK, CI atlanamaz; yalnız "birinin onaylaması" şartı aşılır.
+> push YOK. ⚠ Ama bypass aktörü PR merge ederken `required_status_checks`'i de atlayabilir
+> (`--admin` yazmadan da — `RepositoryRole` aktörüyle ölçüldü: `claude/memory-seed/feedback_ruleset-bypass-pull-request-ci-yi-de-otomatik-atlar.md`; `OrganizationAdmin` için GitHub dokümanı, ölçülmedi) ⇒ kırmızı CI'nin merge
+> edilmemesi bir **disiplindir**, ruleset garantisi değil: CLAUDE.core §1.1 MERGE (merge öncesi
+> `statusCheckRollup` kontrolü; kolaylık `scripts/merge_pr.py`).
 >
 > ⚠ **Geçmiş yeniden yazılacaksa** (repo public'e açılacak vb.): force-push **yetmez** —
 > GitHub'ın `refs/pull/*` ref'leri eski commit'leri canlı tutar. Eski repoyu arşivle,

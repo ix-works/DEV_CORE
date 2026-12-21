@@ -1084,8 +1084,10 @@ gerçek Z-obje adı core'a giremez (Bölüm 15.2).
 > ayarı, org admin'in kuralı **yalnız PR üzerinden** atlamasına izin verir; doğrudan push yine
 > reddedilir. Ama GitHub **kendi PR'ınızı onaylatmaz**. Tek code-owner varsa her merge bir
 > `--admin` bypass'ı olur ve "1 onay zorunlu" kuralı fiilen hiçbir onay kaydetmez. Bu durumda
-> ya ikinci bir reviewer eklenir, ya `required_approving_review_count=0` yapılıp gerçek koruma
-> `required_status_checks`e bırakılır (CI bypass edilemez).
+> ya ikinci bir reviewer eklenir, ya `required_approving_review_count=0` yapılıp koruma
+> `required_status_checks`e bırakılır. ⚠ Bypass aktörü `required_status_checks`'i de atlayabilir
+> (`--admin` yazmadan da) ⇒ kırmızı CI'nin merge edilmemesi ruleset garantisi değil **disiplindir**:
+> CLAUDE.core §1.1 MERGE (merge öncesi `statusCheckRollup` kontrolü; kolaylık `scripts/merge_pr.py`).
 
 ### 13.3 CI
 

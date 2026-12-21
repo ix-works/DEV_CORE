@@ -1,5 +1,6 @@
 # core-ci — DEV_CORE required-check (B12).
-# Pre-commit gate'inin sunucu aynası: hook lokalde atlansa bile merge EDILEMEZ.
+# Pre-commit gate'inin sunucu aynası: hook lokalde atlansa bile kırmızı CI merge EDILMEZ
+# (disiplin: ruleset bypass aktörü teknik olarak atlayabilir — CLAUDE.core §1.1 MERGE).
 # Required-check baglama (B14 push + ilk yesil kosudan SONRA):
 #   main-ruleset'e (`main-pr-required`, id 18718333) "gates" job'u required_status_checks olarak eklenir + ruleset ENABLE edilir.
 #

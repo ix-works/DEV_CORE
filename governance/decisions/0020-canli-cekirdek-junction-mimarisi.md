@@ -71,7 +71,7 @@ Proje-özel genişleme kapıları: `playbook-local/`, `standards-local/`,
 
 ### 4. Yazma disiplini: PR + CI + `stable` tag
 
-- `main` branch-protected; **herkes (lider dahil) PR + CI required-check** — bypass yok.
+- `main` branch-protected; **herkes (lider dahil) PR + CI required-check** — bypass yok (disiplin: ruleset bypass aktörü CI'yi teknik olarak atlayabilir; CLAUDE.core §1.1 MERGE).
 - Sürüm sabitleme YOK (bilinçli trade-off — canlılık ilkesi pinning'le çelişir).
   Yumuşatma (D6): GATE-geçen commit'lerde hareketli **`stable` tag** → core kırılırsa
   `git checkout stable` = deterministik bilinen-iyiye dönüş (prosedür: MAINTENANCE §4).
