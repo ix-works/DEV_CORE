@@ -14,6 +14,19 @@ elle yapılacak adım (varsa).
 
 ---
 
+## 2026-12-21 — Kesin yasak A daraltıldı: bağımsız Z DDIC adını AI önerir (canlı kontrol + onay)
+
+- **Ne değişti:** ADR 0005'e A12-EK eklendi. Standarda **eklenmeyen** Z DDIC objesinin (domain, DTEL, yapı,
+  tablo, tablo tipi) adını AI önerir — ama yalnız sistemden kontrol ettikten sonra: önce mevcut objeyi yeniden
+  kullanmayı arar, ad standardına uyar, her adı canlı sistemde arar (canlıda aranmamış ad sunulmaz), listeyi
+  kanıtıyla sunar ve sizin açık onayınız olmadan obje yaratmaz.
+- **Değişmeyen:** standart objeye eklenecek append alanının adını ve o alanın Z DTEL/domain'ini AI hâlâ önermez
+  ve yaratmaz; standart objeler yalnız okunur. Z obje metinleri (açıklama, etiket, mesaj) bu değişikliğin konusu değildir.
+- **Neden:** yazılı yasak bağımsız Z DDIC adını da yasaklıyordu; fiilî çalışma biçimi "AI önerir, kullanıcı onaylar" idi.
+- **Elle yapılacak adım:** kesin yasak bloğu her projenin kök `CLAUDE.md`'sine damgalı olduğu için güncellemeden sonra
+  `python core/scripts/sync_yasaklar.py` koşulur (`/core-guncelle` bu adımı içerir); koşulmazsa `check_kesin_yasaklar`
+  FAIL verir ve SAP yazma araçları kapalı kalır.
+
 ## 2026-12-19 — Ekran üreteci kurulum paketi çekirdekte
 
 - **Ne geldi:** klasik Dynpro ekranı + GUI status üreten RFC fonksiyonu `ZSD000_FM_SCREEN_GEN`'in

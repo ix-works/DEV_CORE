@@ -586,7 +586,7 @@ alternatif öner → onay → sonra çözüm.** (TAHMİN YASAK / kanıtlı harek
 | ✅ MEŞRU build-time teyit (ertelenebilir) | ⛔ FONKSİYONEL karar (TS'te KAPANMALI) |
 |---|---|
 | Tasarımı **değiştirmez**, canlıda **doğrulanır** | Yanlışsa **tasarım/sonuç yanlış** olur |
-| DTEL/append adı (ADR 0005 — AI önermez zaten) | Eşleştirme mantığı + **çoklu-eşleşme çözümü** |
+| DTEL/append adı (ADR 0005 — append adını AI önermez; bağımsız Z DDIC adı canlıda kontrol edilip onaya sunulur, A12-EK) | Eşleştirme mantığı + **çoklu-eşleşme çözümü** |
 | `CONVERT KEY` pre-key alan adı (sürüme bağlı) | Anahtar çözümü **TÜM key alanlarıyla** (ör. KNMT'de vkorg/vtweg) |
 | Kütüphane alt-metod syntax'i (`xco_*`) | Veri dönüşümü: tarih / ondalık / **ALPHA / padding** |
 | Aktivasyon davranışı (HTTP 200 sahte-OK) | **Birim/UoM** dönüşümü ve karşılaştırma |
@@ -836,7 +836,7 @@ Detaylı mockup (FS'tekinden daha net — gerçek etiketler, bölümler, butonla
 > kullanmak AYNI/yanıltıcı başlık üretir (ör. sipariş-veren + sevk-adresi + ek-muhatap hepsi "Müşteri").
 > Rol-özel standart DTEL VARSA kullan (ör. sipariş-veren `KUNAG`/`NAME_AG`, malı-teslim-alan
 > `KUNWE`/`NAME_WE` → ayrı, doğru başlık + F1). **Standart DTEL YOKSA** (ör. müşteri-özel Z partner
-> fonksiyonu): iki yol — (a) **Z DTEL** (kullanıcı adlandırır — ADR 0005-D, AI önermez) VEYA (b)
+> fonksiyonu): iki yol — (a) **Z DTEL** (AI canlı kontrol sonrası ad önerir, kullanıcı onaylar — ADR 0005 A12-EK) VEYA (b)
 > **`set_coltext` ile kod-etiketi**. Hangisi olursa olsun **o kolonun başlık metni TS'te AÇIKÇA
 > NETLEŞTİRİLİR** (jenerik DTEL etiketine — "Müşteri"/"Ad" — güvenilmez; alanın gerçek iş-anlamı yazılır).
 

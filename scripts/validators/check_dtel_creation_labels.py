@@ -15,8 +15,8 @@ NEDEN VAR (kayıt #30②, 2026-08-29 — ölçümle gerekçelendirildi):
   · `check_struct_field_dtel_active.py` DTEL'lerin KULLANIMINI denetler (struct/tabloda
     aktif mi), YARATILIŞINI değil — kapsam örtüşmesi yok.
 
-⛔ AD ÖNERMEZ (ADR 0005-D): bu gate DTEL/domain **adı önermez, üretmez, düzeltmez** —
-   ad kullanıcının kararıdır. Yalnızca **var/yok · biçim · doluluk · uzunluk** denetler.
+⛔ AD ÖNERMEZ: bu gate DTEL/domain **adı önermez, üretmez, düzeltmez** — ad önerisi
+   canlı kontrolden sonra lider/expert'in, onay kullanıcının işidir (ADR 0005 A12-EK). Yalnızca **var/yok · biçim · doluluk · uzunluk** denetler.
    Bir alan boşsa "şunu yaz" demez; "boş, kullanıcıdan al" der.
 
 DENETLENEN KURALLAR (her biri kaynağından okundu, özetten değil):

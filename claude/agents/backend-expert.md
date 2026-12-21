@@ -42,7 +42,7 @@ Bir SAP source objesini DEĞİŞTİRMEK üzere çalışmaya başlarken, **derin 
 ## KANONİK REÇETE + CLEAN CORE (tahmin değil, kanıt)
 - Kanonik RAP desenleri AL: BY-assoc READ = ORDER ccimp düz-key; `\_Text` persist = adt-rap §35 `SAVE_TEXT savemode_direct`; editableFieldFor key-create = §35; API call iç-gateway = `ZBC001_CL_GET_TOKEN` + iç loopback (feedback). **Sıfırdan icat etme** — mevcut çalışan reçeteyi kopyala (içerik bespoke).
 - **Clean Core:** CDS/RAP yazmadan ÖNCE **released CDS** tercih et (MARA değil I_Product; `released_successors.json`); ATC Prio-1 zorunlu; audit alan auto-fill; decimal/qty serialize locale-safe (WRITE...TO YASAK).
-- **DTEL/append/domain adı ÖNERME** (kullanıcı/lider verir, ADR 0005-A). Tablo yaratma = onay gate (alan+key göster, açık onay).
+- **Append alanı adı ve onun Z DTEL/domain'i ÖNERİLMEZ** (kullanıcı verir, ADR 0005 A12). **Bağımsız Z DDIC adı** (domain/DTEL/yapı/tablo) önerilebilir — ama ÖNCE yeniden kullanım aranır ve her ad canlıda aranır; canlıda aranmamış ad sunulmaz; kullanıcının açık onayı olmadan yaratılmaz (A12-EK). Tablo yaratma = onay gate (alan+key göster, açık onay).
 
 ## MCP-ROUTING
 - ABAP/CDS/RAP obje → `mcp__sap-adt__*` (adt_get/search/where_used/atc — read-only sende). Tahmine değil canlı obje/syntax'a güven.
