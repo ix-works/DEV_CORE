@@ -13,7 +13,8 @@
   PR'ı. Alt-ajanlar core'a yazmaz (pre_tool_guard Ö5 yazım anında da tarar).
 - Commit'ler `core.hooksPath=scripts/git-hooks` gate'inden geçer (`team_setup` kurar):
   genericize-leak + link-audit + applies_to şeması. CI aynı taramayı `--all` (tam-ağaç)
-  koşar — hook atlanmış olsa bile merge edilemez.
+  koşar — hook atlanmış olsa bile kırmızı CI merge edilmez (disiplin: ruleset bypass aktörü
+  teknik olarak atlayabilir — CLAUDE.core §1.1 MERGE).
 
 **ADT-ALTYAPI 'önce uyar+onay' SOMUT KAPSAMI (AGENTS.md'den taşındı, 2026-08-01 D1):**
 
