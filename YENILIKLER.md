@@ -24,7 +24,7 @@ elle yapılacak adım (varsa).
   onayınız olmadan obje yaratmaz.
 - **Değişmeyen:** standart objeye eklenecek append alanının adını ve o alanın Z DTEL/domain'ini AI hâlâ önermez
   ve yaratmaz; standart objeye eklenen her ek (append yapısı, append arama yardımı, append görünüm, CDS extend) ve
-  Z alt objeleri de bu kapsamdadır; standart objeler yalnız okunur. Z obje metinleri (açıklama, etiket, mesaj) bu değişikliğin konusu değildir.
+  onun Z alt objeleri de bu kapsamdadır; standart objeler yalnız okunur. Z obje metinleri (açıklama, etiket, mesaj) bu değişikliğin konusu değildir.
 - **Neden:** yazılı yasak bağımsız Z DDIC adını da yasaklıyordu; fiilî çalışma biçimi "AI önerir, kullanıcı onaylar" idi.
 - **Elle yapılacak adım:** kesin yasak bloğu her projenin kök `CLAUDE.md`'sine damgalı olduğu için güncellemeden sonra
   `python core/scripts/sync_yasaklar.py` koşulur (`/core-guncelle` bu adımı içerir); koşulmazsa `check_kesin_yasaklar`
