@@ -163,8 +163,8 @@ Araç şu durumlarda **hiçbir şey yapmadan** durur: proje kökü kanıtlanamı
 `.tmp` kendisi bir bağ · `.tmp` proje kökü dışına çözülüyor · proje kökü sürücü kökü ya da ev dizini ·
 plan dosyasında izinli alan dışında bir yol var (elle düzenlenmiş plan → silmenin tamamı reddedilir) ·
 plandaki bir ad `.tmp`'deki gerçek adla birebir eşleşmiyor ama Windows'ta bir girdiye çözülüyor (sonda nokta
-ya da boşluk, 8.3 kısa ad, harf farkı — takma ad; silmenin tamamı reddedilir). Adı gerçekten nokta ya da
-boşlukla biten girdi (Windows yolu başka bir girdiye çözülür) silinmez, tek tek atlanır.
+ya da boşluk, 8.3 kısa ad, harf farkı — takma ad; silmenin tamamı reddedilir). Windows'ta adı gerçekten nokta ya da
+boşlukla biten girdi (Windows yolu başka bir girdiye çözülür) silinmez, tek tek atlanır; POSIX'te normal aday gibi silinir.
 
 **Bağlar (junction / symlink) — kırık bağ dahil:** hiçbir bağın içine girilmez; bağ yalnız **bağ olarak**
 kaldırılır, hedefi silinmez (çıktıda `BAĞ kaldırıldı, hedef korunarak: <hedef>`). Hedefi olmayan
