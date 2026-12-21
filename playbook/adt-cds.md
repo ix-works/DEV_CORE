@@ -473,7 +473,7 @@ eski (config-tabanlı) davranış geriye-uyumlu olarak korunur. ⇒ **Yeni bir p
 prefix eklemek GEREKMEZ**; paket adı `<önek><MOD 2-4 harf><3 hane>` kalıbındaysa (önek Z · Y · bildirilmiş
 `/<NS>/`) gate kendi türetir. ⚠ Namespace'li paketin klasik `sqlViewName` öneki uzundur: `/NSPC/SD001_V_`
 tek başına 14 karakter = `SQL_VIEW_MAX_LEN` ⇒ o pakette klasik view sığmaz (3 harfli namespace + 2 harfli
-modülde `/NS/SD001_V_` 12 karakter ⇒ 2 karakter kalır); SAP'nin namespace'li SQL view sınırı ÖLÇÜLMEDİ.
+modülde `/ABC/SD001_V_` 13 karakter ⇒ 1 karakter kalır); SAP'nin namespace'li SQL view sınırı ÖLÇÜLMEDİ.
 
 **RAP view entity istisnası:** `define [root] view entity` / `define abstract entity` içeren dosyalarda
 sqlViewName whitelist'i **uygulanmaz** (view entity sqlView taşımaz; `@AbapCatalog.sqlViewName` varsa
