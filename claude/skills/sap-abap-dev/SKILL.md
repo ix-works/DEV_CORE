@@ -22,7 +22,7 @@ version: 0.1.0
 > ⚠ **Compaction notu:** Skill gövdesi kırpılırsa BAŞI korunur — en kritik talimat burada.
 > **SAP'ye yazmadan önce:** `run_review.py` (BLOCKER → yazma) · PULL-BEFORE-EDIT · yazan tek
 > rol `adt-gateway`. **"Activated/uploaded" mesajına güvenme — `adt_get` ile canlı doğrula.**
-> **TAHMİN YASAK:** alan/DTEL/append adını uydurma; kullanıcı verir.
+> **TAHMİN YASAK:** alan adını uydurma. Standarda eklenecek append alanının adını ve onun Z DTEL/domain'ini kullanıcı verir ve yaratır (ADR 0005 A12); bağımsız Z DDIC adını AI önerir ama ÖNCE canlıda arar, kanıtla sunar, açık onay alır (A12-EK).
 
 Bu skill, bu depodaki her SAP/ABAP işinin **giriş noktasıdır**. Bilgiyi burada tekrarlamaz;
 doğru katmana yönlendirir (ADR 0003). Önce inviolable yasakları hatırlatır, sonra genel →
@@ -38,7 +38,7 @@ Her SAP işleminden önce bunlar geçerlidir. İhlal riski varsa: **DUR → AÇI
 
 > **KANONİK METİN = kök `CLAUDE.md` fiziksel damgası** (ADR 0021; `check_kesin_yasaklar`
 > eşliği zorlar — burada KOPYA tutulmaz, D6 2026-08-01). Özet: **A)** standart objeye
-> dokunma (append/DTEL adını AI önermez) **B)** standart tablo verisine direkt SQL yok
+> dokunma (append alanının adını ve Z DTEL/domain'ini AI önermez, yaratmaz; bağımsız Z DDIC adı: canlı kontrol → öneri → onay) **B)** standart tablo verisine direkt SQL yok
 > (released API→BAPI→RFC→BDC→manuel; `standards/10`) **C)** transport/package yaratma-release, lock silme yok
 > **D)** Z obje = projenin **`master_language`** login'i (hardcoded-TR DEĞİL — `project.yaml`)
 > + 4 label TAM + activate öncesi REST GET.

@@ -43,8 +43,21 @@ Bu kuralları **doküman olarak söylemek yetmez** (LESSONS_LEARNED #4); **kural
 | A9 | Standart **CDS view** veya **DDIC view** değiştirme |
 | A10 | Standart **transaction code** değiştirme |
 | A11 | Bu değişiklikleri yapan **script yazma veya çalıştırma** — script aracılığıyla bypass YASAK |
-| A12 | Append struct, custom field, DTEL adı **AI tarafından önerilmez ve uygulanmaz**. Kullanıcı SAP GUI'den belirler ve uygular, sonucu (field adı, DTEL adı, domain) AI'a bildirir. AI sadece bu sonucu Z'li objelerinde kullanır. |
+| A12 | Standarda eklenecek append struct, custom field ve bu alanın Z DTEL/domain adı **AI tarafından önerilmez, yaratılmaz ve uygulanmaz**. Kullanıcı SAP GUI'den belirler ve uygular, sonucu (field adı, DTEL adı, domain) AI'a bildirir. AI sadece bu sonucu Z'li objelerinde kullanır. Standarda eklenmeyen bağımsız Z DDIC için: A12-EK. |
 | A13 | "Geçici", "test için", "bir kerelik" istisna **YASAK** — standart objeye dokunma kararı her zaman kullanıcının |
+
+#### A12-EK — Bağımsız Z DDIC adı (2026-12-21, DEV_CORE Issue #486 ders #32 — kullanıcı onayı)
+
+Standart bir objeye **eklenmeyen** müşteri ad alanındaki DDIC objesinin (domain, DTEL, yapı, tablo, tablo tipi, arama yardımı, kilit objesi, SE11 görünümü) **adını AI önerir — ama yalnız sistemden kontrol ettikten sonra**. Şartlar (hepsi, bu sırayla):
+
+1. Önce yeniden kullanım aranır: aynı işi gören standart ya da mevcut Z DDIC objesi varsa yeni obje önerilmez (`standards/01-naming.md` reuse-first).
+2. Ad, adlandırma standardına (`standards/01-naming.md`, paketin `.rules.md` öneki, uzunluk sınırları) uyar.
+3. Her ad, kullanıcıya **sunulmadan ÖNCE** canlı sistemde aranır: `adt_search_objects` **tip süzgeçsiz** zorunludur (aynı adda başka tipte obje de **politika olarak** çakışma sayılır — SAP her tip çiftinde reddetmez, ör. `MATNR` hem DTEL hem domain), `adt_get` tamamlayıcıdır, tek başına yetmez; "ulaşılamadı" ya da belirsiz sonuç "yok" sayılmaz — o ad önerilmez, kullanıcıya "kontrol edilemedi" diye raporlanır. Varsa başka ad seçilip o da aranır. **Canlıda aranmamış ad önerilmez** — kontrol önerinin ön şartıdır, sonraki adımı değildir.
+4. Adlar, canlı kontrol sonucuyla ("sistemde yok" kanıtı) birlikte liste hâlinde kullanıcıya sunulur; şart 1'de bulunan, yeniden kullanılacak mevcut obje de aynı listede onaya sunulur; **kullanıcının AÇIK onayı olmadan obje yaratılmaz**.
+
+**Kapsam dışı (A12 aynen geçerli):** standart objeye eklenecek append alanı, append yapısı ve o alanın Z DTEL/domain'i — adını da objesini de kullanıcı belirler ve yaratır. Append alanının DTEL/domain'i kendisi Z objesi olsa da **bağımsız sayılmaz**: bir standart objeye eklenecek alan için yaratılıyorsa A12 uygulanır. Aynı şekilde **standart objeye eklenen her ek** — append yapısı, append arama yardımı, append görünüm, CDS extend (kapalı liste: DDIC/CDS ekleri; Z BAdI implementasyonu A6'ya tabidir) — ve onun Z alt objeleri bağımsız sayılmaz; A12 uygulanır (kullanıcı, 2026-09-24: *"standart hiçbir DDIC objesine veya programına ekleme, silme, değiştirme yapamaz; sadece okuyabilir"*). Standart objeler (DDIC, program, FM, sınıf, BAdI, CDS, mesaj sınıfı; enhancement dahil) yalnız okunur.
+
+**Gerekçe:** Eski metin bağımsız Z DDIC adını da yasaklıyordu, ama fiilî çalışma biçimi "AI önerir, kullanıcı onaylar" idi (kullanıcı beyanı 2026-09-21 ve 2026-12-21). Yazılı kuralla uygulamanın ayrışması kuralı sessizce delinen bir metne çevirir. Korunan şeyler — ad çakışması, standart dışı ad, onaysız yaratma — 1–4 numaralı şartlarla korunur. Z obje **metinleri** (açıklama, 4 etiket, mesaj metni) bu eklentinin konusu değildir; onlar için kategori D ve ilgili standartlar geçerlidir.
 
 #### A-EK — "Müşteri ad alanı" tanımı (2026-11-08, DEV_CORE Issue #397 — kullanıcı onayı)
 

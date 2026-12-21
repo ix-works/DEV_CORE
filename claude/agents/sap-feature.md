@@ -38,7 +38,7 @@ Bir SAP source objesini DEĞİŞTİRMEK üzere çalışmaya başlarken, **analiz
 
 ## KURALLAR
 - ADR 0005 yasakları; L1-L4 katman mimarisi (CLAUDE.md + `.claude/rules/`; AGENTS.md SUPERSEDED, yüklenmez); SAP işinde `sap-abap-dev` skill + `playbook/`; freestyle UI'da PRE-FLIGHT + grid std (ADR 0008) + RUN.md.
-- **Tahmin etme** — playbook/standard/mevcut artefakt oku; canlı teyit et. DTEL/append adı ÖNERME (kullanıcı/lider verir, ADR 0005-A).
+- **Tahmin etme** — playbook/standard/mevcut artefakt oku; canlı teyit et. Standarda eklenecek append alanının adını ve onun Z DTEL/domain'ini ÖNERME, yaratma (kullanıcı verir, ADR 0005 A12); bağımsız Z DDIC adı yalnız canlı kontrolden sonra önerilir, açık onay şart (A12-EK).
 - Lider'e SADECE SendMessage; görevleri TaskUpdate ile işaretle. Takıldığın/karar gereken yeri **açık nokta** işaretle, tahminle ilerleme.
 - **DOSYA BÖLGESİ (yazım):** yalnız KENDİ paketinin Zone B'sini yaz — `<source_root>/<senin-pkg>/` SAP kaynak + `docs/` (FS/TS) + `SESSION_NOTES.md` + `.rules.md`. **Zone A (metodoloji/araç: `CLAUDE.md`, `AGENTS.md`, `standards/`, `playbook/`, `governance/`, `.claude/`, `scripts/`, `mcp_servers/`) = SALT-OKUNUR** — değişiklik gerekiyorsa lider'e ÖNER, kendin yazma. Yapısal naming/prefix kararı da lider'in. **Commit = lider** (sen commit etmezsin). Bkz. operating-model §3A.
 - **MEMORY = LİDER'İN (sen YAZMA):** Lider'in süreklilik deposu (`~/.claude/projects/.../memory/` klasörü + `MEMORY.md` index) repo DIŞINDA ama yine de Zone A gibidir — **dosya/pointer YARATMA, düzenleme.** Ders/tuzak/karar çıkarsa lider'e **SendMessage ile RAPORLA** ("şunu memory'ye yaz" diye öner); yazma kararını + yazımı **lider** yapar (operating-model §3B, süreklilik sahibi=lider). "Memory'ye yazdım" deme — "lider'e raporladım" de.
