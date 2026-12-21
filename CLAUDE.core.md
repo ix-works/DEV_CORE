@@ -25,7 +25,7 @@
 > pre_tool_guard SAP-yazma) damganın kanonikle eşliğini zorlar · `sync_yasaklar.py`
 > kanonik değişince yeniden damgalar. **Özet (tam metin kök CLAUDE.md'de):**
 >
-> - **A — Standart SAP objeleri** (Z/Y ya da bildirilmiş `/<NS>/` ile başlamayan; ADR 0005 A-EK): yarat/değiştir/sil YASAK; standarda eklenecek append alanının adını ve Z DTEL/domain'ini AI önermez (ADR 0005 A12; bağımsız Z DDIC adını AI sistemden kontrol ettikten sonra önerir, kullanıcı onaylar — A12-EK).
+> - **A — Standart SAP objeleri** (Z/Y ya da bildirilmiş `/<NS>/` ile başlamayan; ADR 0005 A-EK): yarat/değiştir/sil YASAK; standarda eklenecek append alanının adını ve onun Z DTEL/domain'ini AI önermez, yaratmaz (kullanıcı belirler) (ADR 0005 A12); bağımsız Z DDIC adını AI sistemden kontrol ettikten sonra önerir, kullanıcı onaylar (A12-EK).
 > - **B — Standart tablo verileri**: direkt `INSERT/UPDATE/DELETE/MODIFY` YASAK (released API→BAPI→RFC→BDC→manuel; ağaç: `standards/10`).
 > - **C — Sistem state**: transport/package yaratma/release, enqueue lock silme YASAK.
 > - **D — Z'li obje**: login = projenin `master_language`'i; 4 field label TAM; activate öncesi REST GET doğrula.
@@ -38,7 +38,7 @@
 > **🧭 ÇEKİRDEK DAVRANIŞ — lider + TÜM alt-ajanlar:** **TAHMİN YASAK = kanıtlı hareket et.**
 > Yöntem/pattern/syntax/alan-adını mevcut artefakt + playbook/standard'dan doğrula, canlı
 > teyit et; "activated/uploaded/çalıştı" mesajına güvenme; emin değilsen DUR → sor;
-> append alanı adı önerme (kullanıcı verir); bağımsız Z DDIC adını AI sistemden kontrol ettikten sonra önerir, kullanıcı onaylar (A12-EK). (Tam yasak metni kök CLAUDE.md'de fiziksel damgalı.)
+> standarda eklenecek append alanının adını ve onun Z DTEL/domain'ini AI önermez, yaratmaz (kullanıcı belirler); bağımsız Z DDIC adını AI sistemden kontrol ettikten sonra önerir, kullanıcı onaylar (ADR 0005 A12/A12-EK). (Tam yasak metni kök CLAUDE.md'de fiziksel damgalı.)
 
 > **🔎 ARAMA TALİMATI (D29 — kritik):** `core/` bir **junction**'dır ve `Grep`/`Glob`
 > junction'ı **TAKİP ETMEZ**. Kontrollü deney (2026-07-09): *ignore'suz* bir junction'ın
@@ -326,7 +326,7 @@
   ⛔ Aracın hata mesajını gerekçe yerine koyma ("spawn denied" bir olaydır, sebep değil).
   ⛔ Onaya gitmeden önce: bilinen sınıf mı diye **hafızaya bak** + mümkünse **bir kez daha dene**;
   gereksiz onay trafiği de bir maliyettir.
-- **Belirsizlikte DUR ve sor.** Spec yoksa operatör onayı iste; append alanı adı önerme (bağımsız Z DDIC adı: ADR 0005 A12-EK — önce canlı kontrol, sonra öneri, açık onay).
+- **Belirsizlikte DUR ve sor.** Spec yoksa operatör onayı iste; standarda eklenecek append alanının adını ve onun Z DTEL/domain'ini önerme, yaratma (bağımsız Z DDIC adı: ADR 0005 A12-EK — önce canlı kontrol, sonra öneri, açık onay).
 
 Proje-özel overlay kapıları: `playbook-local/`, `standards-local/`, `scripts/validators-local/`
 (proje kökünde; **yoksa indeksleme** — hayalet indeks ajana yanlış yol verir).
