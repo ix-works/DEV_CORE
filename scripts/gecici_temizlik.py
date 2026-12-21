@@ -17,6 +17,11 @@ SİLME ALANI (tek sabit: `IZINLI_SILME_KOKLERI`) — yalnız `<proje>/.tmp/` in 
   ve `<proje>/.tmp/is/` in DOĞRUDAN alt klasörleri aday olabilir. `.tmp` ve `.tmp/is` kendileri
   asla silinmez. Plan dosyasında bu alan dışında TEK yol varsa (elle düzenlenmiş plan) silmenin
   TAMAMI reddedilir. Her çıktının başında "SİLME ALANI" + "ASLA" satırları basılır.
+  TAKMA AD (Issue #485): plan adı `.tmp`'deki gerçek girdi adıyla BİREBİR (harf duyarlı, `os.scandir`)
+  eşleşmeli. Birebir değil ama bir girdiye çözülüyorsa (Windows: sonda nokta/boşluk · 8.3 kısa ad ·
+  harf farkı) plan elle düzenlenmiştir ⇒ silmenin TAMAMI reddedilir; KORU/çapa/ters bağ kararları
+  böylece gerçek adla verilir. Windows'ta adı GERÇEKTEN sonda '.' ya da ' ' ile biten girdi
+  (`\\\\?\\` ile yaratılabilir) normal yolla başka girdiye çözülür ⇒ o girdi tek tek ATLANIR.
 
 ÖN KOŞUL REDDİ (exit 2, listele dahil): proje kökü sürücü kökü ya da kullanıcı ev dizini ·
   proje kökü kanıtlanamıyor (`.git` ya da `project.yaml` yok) · `.tmp` bir bağ (junction/symlink)
@@ -658,6 +663,58 @@ def _rel_dogrula(rel: object) -> list[str]:
     return parca
 
 
+WIN32_ADRESLENEMEZ = "Win32 yolu başka girdiye çözülür"
+
+
+def gercek_ad_denetimi(kok_rp: str, parcalar: list[list[str]]) -> tuple[list[str], set[str]]:
+    """Plan yollarını `.tmp`'deki GERÇEK girdi adlarıyla BİREBİR (harf duyarlı) karşılaştırır.
+
+    Issue #485: KORU / çapa / ters bağ kararları plan METNİYLE verilir; Windows ise sonda nokta ya da
+    boşluk taşıyan adı, 8.3 kısa adı ve harf farkını GERÇEK bir girdiye çözer (`lexists` True) ⇒
+    elle yazılmış takma ad korumaları atlatıp gerçek girdiyi siliyordu. Burada her son parça,
+    ebeveyn dizinin `os.scandir` ad listesinde birebir aranır; birebir sonrasında plan metni = gerçek
+    ad olduğundan sonraki korumalar gerçek adla çalışır. Ara parça yalnız `is` olabilir (izinli_mi);
+    `plan_yaz` onu daima `IS_DIZINI` olarak yazar.
+
+    Döner: (takma, adreslenemez)
+      takma        birebir değil ama bir girdiye çözülen yollar → çağıran TÜM silmeyi reddeder
+      adreslenemez Windows'ta birebir var ama adı sonda '.' / ' ' ile biten girdiler (`\\\\?\\` ile
+                   yaratılabilir): normal yol Win32'de normalleşip BAŞKA girdiye çözülür → tek tek
+                   atlanır (listeleme bu adı kendisi plana koyabildiği için ret değil)
+    Hiçbir girdiye çözülmeyen yol iki listede de yoktur (çağıran "artık yok" der).
+    Ad listesi okunamazsa ad birebir sayılamaz → `lexists` True ise takma (fail-closed)."""
+    onbellek: dict[str, set[str] | None] = {}
+
+    def adlar(d: str) -> set[str] | None:
+        if d not in onbellek:
+            try:
+                with os.scandir(d) as it:
+                    onbellek[d] = {e.name for e in it}
+            except OSError:
+                onbellek[d] = None
+        return onbellek[d]
+
+    takma: list[str] = []
+    adreslenemez: set[str] = set()
+    for parca in parcalar:
+        rel = "/".join(parca)
+        dizin = kok_rp
+        for ad in parca[:-1]:
+            if ad != IS_DIZINI and os.path.lexists(os.path.join(dizin, ad)):
+                takma.append(rel)
+                break
+            dizin = os.path.join(dizin, ad)
+        else:
+            son = parca[-1]
+            mevcut = adlar(dizin)
+            if mevcut is not None and son in mevcut:
+                if os.name == "nt" and son != son.rstrip(". "):
+                    adreslenemez.add(rel)
+            elif os.path.lexists(os.path.join(dizin, son)):
+                takma.append(rel)
+    return takma, adreslenemez
+
+
 def sil(proj: Path, simdi: float, kip: str) -> dict:
     kaynak, notlar = izin_kurali(proj)
     if not kaynak:
@@ -692,16 +749,23 @@ def sil(proj: Path, simdi: float, kip: str) -> dict:
         raise Red("plan aday listesi geçersiz")
     # ⛔ Silmeden ÖNCE: tek yol izinli alan dışındaysa TÜM silme reddedilir (elle düzenlenmiş plan).
     parcalar = [_rel_dogrula(a.get("yol") if isinstance(a, dict) else None) for a in adaylar]
+    kok_rp = os.path.realpath(tmp)
+    # ⛔ Silmeden ÖNCE: plan adı .tmp'deki gerçek adla birebir değil ama bir girdiye çözülüyorsa
+    # (sonda nokta/boşluk · 8.3 · harf farkı — Issue #485) TÜM silme reddedilir (elle düzenlenmiş plan).
+    takma, adreslenemez = gercek_ad_denetimi(kok_rp, parcalar)
+    if takma:
+        raise Red("plan yolu .tmp'deki gerçek adla birebir eşleşmiyor (takma ad — elle düzenlenmiş "
+                  f"plan): {', '.join(repr(t) for t in takma[:5])}"
+                  + (f" (+{len(takma) - 5})" if len(takma) > 5 else "") + " — hiçbir şey silinmedi")
     if kip != "json":
         print(f"PLAN ({len(parcalar)} yol, {pf.name}):")
         for parca in parcalar:
             print(f"  .tmp/{'/'.join(parca)}")
 
-    kok_rp = os.path.realpath(tmp)
     esik = simdi - gun * 86400
     desenler, capa_okunan, capa_yok = capa_desenleri(proj)
     yollar = {"/".join(p): os.path.join(kok_rp, *p) for p in parcalar
-              if os.path.lexists(os.path.join(kok_rp, *p))}
+              if "/".join(p) not in adreslenemez and os.path.lexists(os.path.join(kok_rp, *p))}
     ters, bilgi = ters_bag_taramasi(proj, yollar)
     if bilgi["kismi"]:
         raise Red(f"ters bağ taraması {TERS_GIRDI_TAVANI} girdi tavanına takıldı — kanıt yok, "
@@ -714,6 +778,9 @@ def sil(proj: Path, simdi: float, kip: str) -> dict:
     for parca in parcalar:
         rel = "/".join(parca)
         p = os.path.join(kok_rp, *parca)
+        if rel in adreslenemez:
+            r["atlanan"].append({"yol": rel, "sebep": WIN32_ADRESLENEMEZ})
+            continue
         if not os.path.lexists(p):
             r["atlanan"].append({"yol": rel, "sebep": "artık yok"})
             continue

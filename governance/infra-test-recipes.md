@@ -4375,8 +4375,8 @@ python scripts/validators/checklist_check.py --reach             # FE-58 → cla
 ## B124 — `gecici_temizlik` (proje `.tmp/` listele + tek onaylı silme) · `cekirdek_yenilikler` + session_start gerilik satırı özeti (2026-12-13)
 
 ```
-python tests/fixtures/gecici_temizlik/run.py                    # 44/44 (Windows'ta J2 A1b A1c gerçek symlink SKIP — WinError 1314; POSIX CI koşar)
-python tests/run_battery.py gecici_temizlik --precommit         # 24 kip; her kip ilan ettiği vektörü düşürür (fixture docstring'i)
+python tests/fixtures/gecici_temizlik/run.py                    # 55/55 (Windows'ta J2 A1b A1c gerçek symlink SKIP — WinError 1314; POSIX CI koşar)
+python tests/run_battery.py gecici_temizlik --precommit         # 27 kip; her kip ilan ettiği vektörü düşürür (fixture docstring'i)
 python tests/fixtures/cekirdek_yenilikler/run.py                # 24/24 (araç Y1-Y6 · K1-K5 · O1-O2 · R1 · T1-T2 + hook H1-H6)
 python tests/run_battery.py cekirdek_yenilikler --kardes session_start_origin_geriligi session_start_compact_dali --precommit   # 9 kip
 ```
@@ -4390,6 +4390,7 @@ python tests/run_battery.py cekirdek_yenilikler --kardes session_start_origin_ge
 - **Hook tarafı:** fixture, `session_start_origin_geriligi` kurulumunu kopyalar (core + `.claude` bağları, yerel çıplak origin, taze önbellek ⇒ fetch YOK). H3/H4 hook'u KUM'a kopyalar (`scripts/hooks` + `scripts/utils` + araç yok / `raise SystemExit(3)`). Kardeş fixture'ların KUM hook kopyalarında araç bulunmaz → gerilik olan vakada stderr'e "yenilik ozeti atlandi" notu düşer, sonuçları değişmez.
 - **ÖLÇÜLMEDİ:** gerçek Claude Code oturumunda hook çıktısının ekranda görünümü (yalnız `additionalContext` metni ölçüldü) · ağlı fetch ile birlikte toplam açılış süresi (özet adımı ağsız, fixture deposunda 0,125 sn).
 - **Salt-okunur dizin (2026-12-13 düzeltmesi):** R2 iç içe salt-okunur dizini kurar ve niteliğin tuttuğunu ölçer; `--mutasyon-ro-dizin-kor` yalnız R2'yi düşürmeli. Tüketici projede kanıt: `--sil` çıktısında `KISMİ` satırı yok.
+- **Takma ad (Issue #485, 2026-12-21):** S10a-f plana elle takma ad ekler (sonda nokta · sonda boşluk · büyük harf · `is/` altı · `IS/` ara parça) — Windows'ta rc 2 "gerçek adla birebir eşleşmiyor" + TÜM geçerli adaylar yerinde; POSIX'te ad çözülmez → "artık yok". S10g 8.3 kısa ad (`GetShortPathNameW`; birim 8.3 üretmiyorsa SKIP — bu makinede C: TEMP'te AÇIK, gerçek vaka). S10k kontrol grubu (birebir KORU/çapa adı → ret yok). S10w uzun-yol önekiyle yaratılmış GERÇEK sonda noktalı girdi → `--sil` ATLAR, KORU yerinde. S10x KÂHİN: 16 adda "sonda '.'/' '" kuralı = normal yol ↔ uzun-yol lstat kimlik ayrışması; kural değişirse önce bu kâhin genişletilir (`nul` bilinen fark: aygıta çözülür, `icinde_mi` atlar). `--mutasyon-birebir-kor` → S10a-g · `--mutasyon-win32-ad-kor` → S10w; ikisi POSIX'te düşmez (beklenir).
 
 ## B125 — `oturum_durumu.py` (`/basla` · `/gunsonu` durum tablosu, 2026-12-13)
 
