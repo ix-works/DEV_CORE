@@ -586,7 +586,7 @@ alternatif öner → onay → sonra çözüm.** (TAHMİN YASAK / kanıtlı harek
 | ✅ MEŞRU build-time teyit (ertelenebilir) | ⛔ FONKSİYONEL karar (TS'te KAPANMALI) |
 |---|---|
 | Tasarımı **değiştirmez**, canlıda **doğrulanır** | Yanlışsa **tasarım/sonuç yanlış** olur |
-| DDIC ve append adı (ADR 0005 — append alanının adını ve Z DTEL/domain'ini AI önermez; bağımsız Z DDIC adı canlıda kontrol edilip onaya sunulur, A12-EK) | Eşleştirme mantığı + **çoklu-eşleşme çözümü** |
+| DDIC ve append adı (ADR 0005 — append alanının adını ve Z DTEL/domain'ini AI önermez, yaratmaz; bağımsız Z DDIC adı canlıda kontrol edilip onaya sunulur, A12-EK) | Eşleştirme mantığı + **çoklu-eşleşme çözümü** |
 | `CONVERT KEY` pre-key alan adı (sürüme bağlı) | Anahtar çözümü **TÜM key alanlarıyla** (ör. KNMT'de vkorg/vtweg) |
 | Kütüphane alt-metod syntax'i (`xco_*`) | Veri dönüşümü: tarih / ondalık / **ALPHA / padding** |
 | Aktivasyon davranışı (HTTP 200 sahte-OK) | **Birim/UoM** dönüşümü ve karşılaştırma |

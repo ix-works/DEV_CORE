@@ -12,7 +12,7 @@ applies_to: [s4_private]
 | ID | Kontrol (semptom) | Severity | Automatable | Ref |
 |---|---|---|---|---|
 | BE-01 | **Standart obje/tablo direkt yazım** (Z olmayan create/değiştir/sil; standart tabloya INSERT/UPDATE) | BLOCKER | (reviewer/guardrail) | ADR 0005 A/B |
-| BE-02 | **Append alanı adı / onun Z DTEL-domain'i AI tarafından önerilmiş** ya da **bağımsız Z DDIC adı canlı kontrolsüz önerilmiş veya kullanıcı onayı olmadan yaratılmış** (ADR 0005 A12 / A12-EK) | BLOCKER | — | ADR 0005-A · feedback_zli-obje-text-tahmin |
+| BE-02 | **Append alanı adı / onun Z DTEL-domain'i (ya da standart objeye eklenen başka bir ek) AI tarafından önerilmiş ya da yaratılmış** ya da **bağımsız Z DDIC adı canlı kontrolsüz önerilmiş veya kullanıcı onayı olmadan yaratılmış** (ADR 0005 A12 / A12-EK) | BLOCKER | — | ADR 0005-A · feedback_zli-obje-text-tahmin |
 | BE-03 | **Standart tablo kullanımı, released-CDS yerine** (MARA vs I_Product; released_successors) | HIGH | check_released_objects | feedback_clean-core-released-cds |
 | BE-04 | **decimal/qty `WRITE...TO`** API body'ye (binlik ayıraç → Edm.Decimal 400). Packed→string direkt | BLOCKER | check_decimal_write_to.py | feedback_abap-decimal-odata-serialize |
 | BE-05 | **Namespaced DTEL DDL'de tek-tırnak** (`/scwm/..` tırnaksız küçük-harf olmalı; tek-tırnak sessiz düşer → "active differs") | HIGH | — | feedback_namespaced-dtel-ddl-tirnaksiz |

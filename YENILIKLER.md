@@ -17,11 +17,14 @@ elle yapılacak adım (varsa).
 ## 2026-12-21 — Kesin yasak A daraltıldı: bağımsız Z DDIC adını AI önerir (canlı kontrol + onay)
 
 - **Ne değişti:** ADR 0005'e A12-EK eklendi. Standarda **eklenmeyen** Z DDIC objesinin (domain, DTEL, yapı,
-  tablo, tablo tipi) adını AI önerir — ama yalnız sistemden kontrol ettikten sonra: önce mevcut objeyi yeniden
-  kullanmayı arar, ad standardına uyar, her adı canlı sistemde arar (canlıda aranmamış ad sunulmaz), listeyi
-  kanıtıyla sunar ve sizin açık onayınız olmadan obje yaratmaz.
+  tablo, tablo tipi, arama yardımı, kilit objesi, SE11 görünümü) adını AI önerir — ama yalnız sistemden kontrol
+  ettikten sonra: önce aynı işi gören standart ya da mevcut Z objeyi arar, ad standardına uyar, her adı canlı sistemde
+  arar (`adt_search_objects` tip süzgeçsiz; "ulaşılamadı"/belirsiz sonuç "yok" sayılmaz; canlıda aranmamış ad
+  sunulmaz), yeni adları ve yeniden kullanılacak mevcut objeyi kanıtıyla liste hâlinde sunar ve sizin açık
+  onayınız olmadan obje yaratmaz.
 - **Değişmeyen:** standart objeye eklenecek append alanının adını ve o alanın Z DTEL/domain'ini AI hâlâ önermez
-  ve yaratmaz; standart objeler yalnız okunur. Z obje metinleri (açıklama, etiket, mesaj) bu değişikliğin konusu değildir.
+  ve yaratmaz; standart objeye eklenen her ek (append yapısı, append arama yardımı, append görünüm, CDS extend) ve
+  Z alt objeleri de bu kapsamdadır; standart objeler yalnız okunur. Z obje metinleri (açıklama, etiket, mesaj) bu değişikliğin konusu değildir.
 - **Neden:** yazılı yasak bağımsız Z DDIC adını da yasaklıyordu; fiilî çalışma biçimi "AI önerir, kullanıcı onaylar" idi.
 - **Elle yapılacak adım:** kesin yasak bloğu her projenin kök `CLAUDE.md`'sine damgalı olduğu için güncellemeden sonra
   `python core/scripts/sync_yasaklar.py` koşulur (`/core-guncelle` bu adımı içerir); koşulmazsa `check_kesin_yasaklar`
