@@ -58,9 +58,10 @@ ADAY ÖLÇÜTÜ
   (`{x,y}*`), jokerden sonra boşluk/ayraç taşıyan deseni, `%20` ve ters eğik çizgi kaçışını, tırnaklı
   adı (`.tmp/"<ad>"`) ve satır sonunda boşluktan bölünen adı da çözer.
   Bilinen sınır (okunmaz): `.tmp/` öneki olmadan anılan ad · `.TMP/` · `.tmp/./<ad>` · üç satıra bölünen
-  ad · `{1..5}` aralığı · `[12]` karakter sınıfı · HTML varlığı (`&amp;`) · ada bitişik yazılan metin
-  (`<ad>+…`, `<ad>=…`, `<ad>...sonra`: daha uzun bir ad sayılır). Joker yalnız çapada geçerlidir, belge
-  bağı uyarısı üretmez. Şüphede yön KORUMAKTIR.
+  ad ya da `{x,y}` listesi · `{1..5}` aralığı · `[12]` karakter sınıfı · tırnağı `.tmp`den önce açılıp jokerden
+  önce kapanan yazım (`".tmp/<ad>"*`) · `?` ile eşlenen `İ` (iki karakter sayılır) · HTML varlığı (`&amp;`) ·
+  ada bitişik yazılan metin (`<ad>+…`, `<ad>=…`, `<ad>...sonra`: daha uzun bir ad sayılır). Joker yalnız
+  çapada geçerlidir, belge bağı uyarısı üretmez. Şüphede yön KORUMAKTIR.
   TERS BAĞ: proje ağacında (derinlik `TERS_DERINLIK`, bağ izlenmeden, `.git`/`node_modules`
   içine girilmeden, aday alt ağaçları hariç) ve `<proje.parent>/.wt/<proje>/` worktree'lerinde
   hedefi bir adayın İÇİNDE olan bağ varsa aday KORUNUR (silmek o bağı kırardı). Tarama
@@ -347,11 +348,13 @@ AD_DEVAM_RE = re.compile(r"[-._+=@$%&~^]*(?:[^\W_]|[\u0300-\u036f])")
 _DESEN_DEVAM_RE = re.compile(r"[-._+=@$%&~^?]*(?:[^\W_]|[\u0300-\u036f*{])")
 _SUSLU_DEVAM_RE = re.compile(r"[-._+=@$%&~^]*(?:[^\W_]|[\u0300-\u036f{])")
 _KACIS_RE = re.compile(r"\\([^\w/\\]|_)")
-_TIRNAK_RE = re.compile(r"((?:is[/\\]+)?)([\"'])(.*?)(\2|$)", re.I | re.S)
+# Tırnağın ardında yalnız joker varsa (`".tmp/"*`) tırnaksız biçim bütün `.tmp`yi korurdu — üretilmez.
+_TIRNAK_RE = re.compile(r"((?:is[/\\]+)?)([\"'])(?![\s\"']|[*?]+[.:]?(?:[\s\"'`,;)\]|<>/\\]|$))(.*?)(\2|$)", re.I | re.S)
 _BOLGE_RE = re.compile(r"[{}/\\`\"<>|]")
 _KUYRUK_TAVANI = 2400   # en uzun ad 255 karakter; %XX kodlu UTF-8 dahil sığar
-_BOLGE_TAVANI = 20_000  # `{x,y}` listesi uzun olabilir; aşılırsa kesilen liste `*` sayılır (korur)
+_BOLGE_TAVANI = 20_000  # `{x,y}` listesi uzun olabilir; aşılırsa kesilen yer `*` sayılır (korur)
 _SUSLU_DERINLIK = 20
+_BITTI = {-1}  # `_ilerle`: ad, `{x/f.txt,y}` seçeneğinin içinde bitti
 
 
 def _sade(s: str) -> str:
@@ -398,7 +401,7 @@ def _parcala(bolge: str, kesik: bool) -> list:
                 yigin[-1][-1][1].append((c, i))
         else:
             yigin[-1][-1][1].append((c, i))
-    if kesik and len(yigin) > 1:
+    if kesik:
         return [*yigin[0][0][1], ("*", len(bolge))]
     while len(yigin) > 1:
         duz_yaz(yigin.pop())
@@ -415,14 +418,19 @@ def _kirp(parcalar: list) -> list:
     return parcalar[b:s]
 
 
-def _ilerle(ad: str, konumlar: set[int], parca: str | list, joker: bool) -> set[int]:
-    """Adın `konumlar`ından bu parça okunduktan sonra varılabilen konumlar."""
+def _ilerle(ad: str, konumlar: set[int], parca: str | list, joker: bool, bolge: str) -> set[int]:
+    """Adın `konumlar`ından bu parça okunduktan sonra varılabilen konumlar; ad seçenek içinde bittiyse `_BITTI`."""
     if isinstance(parca, list):
         varilan: set[int] = set()
+        devam = _DESEN_DEVAM_RE if joker else _SUSLU_DEVAM_RE
         for secenek in parca:
             k = konumlar
-            for p, _son in secenek:
-                k = _ilerle(ad, k, p, joker)
+            for i, (p, son) in enumerate(secenek):
+                if len(ad) in k and isinstance(p, str) and (i or p == "/") and not devam.match(bolge, son - 1):
+                    return _BITTI
+                k = _ilerle(ad, k, p, joker, bolge)
+                if k is _BITTI:
+                    return k
                 if not k:
                     break
             varilan |= k
@@ -438,7 +446,9 @@ def _desene_uyar(sade_ad: str, desen: tuple[str, list], joker: bool) -> bool:
     devam = _DESEN_DEVAM_RE if joker else _SUSLU_DEVAM_RE
     konumlar = {0}
     for parca, son in parcalar:
-        konumlar = _ilerle(sade_ad, konumlar, parca, joker)
+        konumlar = _ilerle(sade_ad, konumlar, parca, joker, bolge)
+        if konumlar is _BITTI:
+            return True
         if not konumlar:
             return False
         if len(sade_ad) in konumlar and not devam.match(bolge, son):
@@ -473,8 +483,9 @@ def _atiflar(metin: str) -> Iterator[tuple[int, str | tuple[str, list], str]]:
                 bolge = _desen_bolgesi(t)
                 desen: str | tuple[str, list] = ""
                 if re.search(r"[*?{]", bolge):
+                    bolge_kesik = kesik and len(bolge) == len(t)
                     bolge = re.sub(r"\*+", "*", _sade(bolge))
-                    desen = (bolge, _parcala(bolge, kesik))
+                    desen = (bolge, _parcala(bolge, bolge_kesik))
                 yield no, desen, _sade(t[:_KUYRUK_TAVANI])
 
 
