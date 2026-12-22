@@ -51,6 +51,13 @@ ADAY ÖLÇÜTÜ
   olmak ZORUNDA (fixture `gecici_temizlik` T1; liste bayatlarsa FAIL).
   AÇIK İŞ ÇAPASI: `governance/*-RESUME.md` (archive hariç) · `governance/deferred-triggers.md` ·
   `governance/OTONOM-*.md` içinde `.tmp/<ad>` olarak anılan girdi aday değildir.
+  ATIF OKUMASI (Issue #493; çapa ve belge bağı aynı `_atiflar`ı kullanır) — iki yol, biri yeterse atıftır:
+  ① `CAPA_RE` metinden ad okur (joker `fnmatch` ile) ama boşluk ve ( ) [ ] , ; ' gibi karakterde
+  keser ② adayın GERÇEK adı `.tmp/` ardında düz metin olarak aranır (harf · NFC/NFD · boşluk koşusu ·
+  ayraç yönü farksız) ve adın orada BİTTİĞİ denetlenir (`AD_DEVAM_RE`). ②, süslü parantez listesini
+  (`{x,y}*`), `%20` ve ters eğik çizgi kaçışını ve satır sonunda boşluktan bölünen adı da çözer.
+  Bilinen sınır: `.tmp/` öneki olmadan anılan ad, `{1..5}` aralığı ve HTML varlığı (`&amp;`) okunmaz;
+  joker yalnız çapada geçerlidir, belge bağı uyarısı üretmez. Şüphede yön KORUMAKTIR.
   TERS BAĞ: proje ağacında (derinlik `TERS_DERINLIK`, bağ izlenmeden, `.git`/`node_modules`
   içine girilmeden, aday alt ağaçları hariç) ve `<proje.parent>/.wt/<proje>/` worktree'lerinde
   hedefi bir adayın İÇİNDE olan bağ varsa aday KORUNUR (silmek o bağı kırardı). Tarama
@@ -82,7 +89,10 @@ import stat
 import subprocess
 import sys
 import time
+import unicodedata
 from pathlib import Path
+from typing import Iterator
+from urllib.parse import unquote
 
 for _akis in (sys.stdout, sys.stderr):
     try:
@@ -324,6 +334,67 @@ def _atif_anahtari(grup: str) -> str | None:
     return ilk.casefold()
 
 
+# Issue #493: CAPA_RE adı metinden okur ve ayraçta keser (`benim rapor` → `benim`). Aşağıdaki ikinci yol
+# adayın gerçek adını metinde arar; birinciye EKTİR — birincinin koruduğu hiçbir şeyi düşürmez.
+ATIF_RE = re.compile(r"\.tmp[/\\]+")
+# Adın ardından bunlar geliyorsa metindeki ad daha uzundur (`a` ↔ `a-b`, `a.txt`). Cümle sonu noktası,
+# `dosya:satır` iki noktası, boşluk ve ayraçlar adı bitirir.
+AD_DEVAM_RE = re.compile(r"[-._+=@$%&~^]*(?:[^\W_]|[\u0300-\u036f])")
+_KACIS_RE = re.compile(r"\\([^\w/\\]|_)")
+_SUSLU_RE = re.compile(r"([^`]*?)\{([^{}`]*,[^{}`]*)\}(.*)", re.S)
+_JOKER_RE = re.compile(r"((?:is/)?[^/*?]*[*?][^\s`'\"()\[\]<>|,;/]*)")
+_KUYRUK_TAVANI = 2400   # en uzun ad 255 karakter; %XX kodlu UTF-8 dahil sığar
+_ACILIM_TAVANI = 1000
+
+
+def _sade(s: str) -> str:
+    """Karşılaştırma biçimi: NFC + casefold, boşluk koşusu → tek boşluk, ayraç koşusu → `/`."""
+    s = unicodedata.normalize("NFC", unicodedata.normalize("NFC", s).casefold())
+    return re.sub(r"[/\\]+", "/", re.sub(r"\s+", " ", s))
+
+
+def _kuyruk_bicimleri(ham: str) -> set[str]:
+    """`.tmp/` ardındaki metnin okunabileceği biçimler: olduğu gibi · kaçışsız · %XX çözülmüş · `{x,y}` açılmış."""
+    bicim: set[str] = set()
+    for t in {ham, _KACIS_RE.sub(r"\1", ham)}:
+        bicim |= {t, unquote(t)}
+    sira = sorted(bicim)
+    while sira and len(bicim) < _ACILIM_TAVANI:
+        m = _SUSLU_RE.match(sira.pop())
+        if m:
+            yeni = {m[1] + secenek.strip(" \t\n\"'") + m[3] for secenek in m[2].split(",")} - bicim
+            bicim |= yeni
+            sira += sorted(yeni)
+    return {_sade(t) for t in bicim}
+
+
+def _atiflar(metin: str) -> Iterator[tuple[int, str, str]]:
+    """Metindeki `.tmp/<…>` atıfları → (satır no, desen, kuyruk). `desen` boşsa yalnız kuyruk aranır."""
+    satirlar = metin.splitlines()
+    for no, satir in enumerate(satirlar, 1):
+        for m in CAPA_RE.finditer(satir):
+            a = _atif_anahtari(m.group(1))
+            if a:
+                yield no, a, ""
+        for m in ATIF_RE.finditer(satir):
+            ham = satir[m.end():]
+            if no < len(satirlar):  # ad satır sonunda boşluktan bölünmüş olabilir (alıntı `>` atılır)
+                ham += "\n" + satirlar[no].lstrip(" \t>")
+            for kuyruk in _kuyruk_bicimleri(ham[:_KUYRUK_TAVANI]):
+                j = _JOKER_RE.match(kuyruk)
+                desen = j[1].rstrip(".:") if j else ""
+                yield no, desen, kuyruk
+                if "[" in desen:  # `k[1]*`: köşeli parantez adın parçası da olabilir
+                    yield no, desen.replace("[", "[[]"), ""
+
+
+def _kuyrukta(sade_ad: str, kuyruk: str) -> bool:
+    """Ad kuyruğun başında mı ve orada bitiyor mu (`_sade` biçimleri)."""
+    if not kuyruk.startswith(sade_ad):
+        return False
+    return not AD_DEVAM_RE.match(kuyruk, len(sade_ad))
+
+
 def capa_dosyalari(proj: Path) -> tuple[list[Path], list[str]]:
     gov = proj / "governance"
     bulunan: list[Path] = []
@@ -343,27 +414,24 @@ def capa_dosyalari(proj: Path) -> tuple[list[Path], list[str]]:
     return bulunan, yok
 
 
-def capa_desenleri(proj: Path) -> tuple[list[tuple[str, str]], list[str], list[str]]:
-    """Çapa dosyalarındaki `.tmp/<ad>` atıfları → [(desen casefold, kaynak)] + okunan + yok."""
+def capa_desenleri(proj: Path) -> tuple[list[tuple[str, str, str]], list[str], list[str]]:
+    """Çapa dosyalarındaki `.tmp/<ad>` atıfları → [(desen casefold, kaynak, kuyruk)] + okunan + yok."""
     dosyalar, yok = capa_dosyalari(proj)
-    desenler: list[tuple[str, str]] = []
+    desenler: list[tuple[str, str, str]] = []
     for f in dosyalar:
         try:
             metin = f.read_text(encoding="utf-8", errors="replace")
         except OSError:
             yok.append(f"{f.name} (okunamadı)")
             continue
-        for m in CAPA_RE.finditer(metin):
-            a = _atif_anahtari(m.group(1))
-            if a:
-                desenler.append((a, f.name))
+        desenler += [(d, f.name, kuyruk) for _no, d, kuyruk in _atiflar(metin)]
     return desenler, [str(f.relative_to(proj)).replace("\\", "/") for f in dosyalar], yok
 
 
-def capali_mi(anahtar: str, desenler: list[tuple[str, str]]) -> str | None:
-    a = anahtar.casefold()
-    for d, kaynak in desenler:
-        if a == d or fnmatch.fnmatchcase(a, d):
+def capali_mi(anahtar: str, desenler: list[tuple[str, str, str]]) -> str | None:
+    a, sade = anahtar.casefold(), _sade(anahtar)
+    for d, kaynak, kuyruk in desenler:
+        if a == d or fnmatch.fnmatchcase(a, d) or fnmatch.fnmatchcase(sade, d) or _kuyrukta(sade, kuyruk):
             return kaynak
     return None
 
@@ -379,7 +447,7 @@ def belge_referanslari(proj: Path, anahtarlar: list[str]) -> tuple[dict[str, lis
         return {}, f"belge bağları ÖLÇÜLEMEDİ (git çalışmadı: {type(e).__name__})"
     if r.returncode != 0:
         return {}, "belge bağları ÖLÇÜLEMEDİ (git deposu değil ya da ls-files hata)"
-    adaylar = {a.casefold(): a for a in anahtarlar}
+    adaylar = [(a, a.casefold(), _sade(a)) for a in anahtarlar]
     sonuc: dict[str, list[str]] = {}
     dosyalar = [x for x in r.stdout.decode("utf-8", "replace").split("\0") if x]
     for rel in dosyalar:
@@ -389,11 +457,10 @@ def belge_referanslari(proj: Path, anahtarlar: list[str]) -> tuple[dict[str, lis
             continue
         if ".tmp" not in metin:
             continue
-        for no, satir in enumerate(metin.splitlines(), 1):
-            for m in CAPA_RE.finditer(satir):
-                a = _atif_anahtari(m.group(1))
-                if a and a in adaylar:
-                    liste = sonuc.setdefault(adaylar[a], [])
+        for no, desen, kuyruk in _atiflar(metin):
+            for asil, ad, sade in adaylar:
+                if desen == ad or _kuyrukta(sade, kuyruk):
+                    liste = sonuc.setdefault(asil, [])
                     if f"{rel}:{no}" not in liste:  # aynı satırda iki atıf tek referanstır
                         liste.append(f"{rel}:{no}")
     return sonuc, f"belge bağları: git'te izlenen {len(dosyalar)} .md tarandı"
@@ -862,7 +929,8 @@ def kapsam(r: dict) -> str:
     return (f"KAPSAM: BAKTI: {bakti} · {capa} · {ters} · {r.get('belge_kapsam', '')} · BAKMADI: "
             ".tmp dışındaki dosyaların silinmesi (hiç), OS TEMP, harness scratchpad'i (~/.claude "
             f"altı), ters bağda derinlik {TERS_DERINLIK} ötesi ve proje/.wt dışındaki bağlar, "
-            "izlenmeyen .md'lerdeki atıflar, .tmp içeriğinin git'te izlenip izlenmediği")
+            "izlenmeyen .md'lerdeki atıflar, `.tmp/` öneki olmadan ya da `{1..5}` aralığıyla "
+            "yazılmış atıflar, .tmp içeriğinin git'te izlenip izlenmediği")
 
 
 def _korunan_ozet(r: dict) -> dict:

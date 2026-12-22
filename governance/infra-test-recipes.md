@@ -4375,8 +4375,8 @@ python scripts/validators/checklist_check.py --reach             # FE-58 → cla
 ## B124 — `gecici_temizlik` (proje `.tmp/` listele + tek onaylı silme) · `cekirdek_yenilikler` + session_start gerilik satırı özeti (2026-12-13)
 
 ```
-python tests/fixtures/gecici_temizlik/run.py                    # 55/55 (Windows'ta J2 A1b A1c gerçek symlink SKIP — WinError 1314; POSIX CI koşar)
-python tests/run_battery.py gecici_temizlik --precommit         # 27 kip; her kip ilan ettiği vektörü düşürür (fixture docstring'i)
+python tests/fixtures/gecici_temizlik/run.py                    # 117/117 (Windows'ta J2 A1b A1c gerçek symlink SKIP — WinError 1314; POSIX CI koşar)
+python tests/run_battery.py gecici_temizlik --precommit         # 33 kip; her kip ilan ettiği vektörü düşürür (fixture docstring'i)
 python tests/fixtures/cekirdek_yenilikler/run.py                # 24/24 (araç Y1-Y6 · K1-K5 · O1-O2 · R1 · T1-T2 + hook H1-H6)
 python tests/run_battery.py cekirdek_yenilikler --kardes session_start_origin_geriligi session_start_compact_dali --precommit   # 9 kip
 ```
@@ -4391,6 +4391,7 @@ python tests/run_battery.py cekirdek_yenilikler --kardes session_start_origin_ge
 - **ÖLÇÜLMEDİ:** gerçek Claude Code oturumunda hook çıktısının ekranda görünümü (yalnız `additionalContext` metni ölçüldü) · ağlı fetch ile birlikte toplam açılış süresi (özet adımı ağsız, fixture deposunda 0,125 sn).
 - **Salt-okunur dizin (2026-12-13 düzeltmesi):** R2 iç içe salt-okunur dizini kurar ve niteliğin tuttuğunu ölçer; `--mutasyon-ro-dizin-kor` yalnız R2'yi düşürmeli. Tüketici projede kanıt: `--sil` çıktısında `KISMİ` satırı yok.
 - **Takma ad (Issue #485, 2026-12-21):** S10a-f plana elle takma ad ekler (sonda nokta · sonda boşluk · büyük harf · `is/` altı · `IS/` ara parça) — Windows'ta rc 2 "gerçek adla birebir eşleşmiyor" + TÜM geçerli adaylar yerinde; POSIX'te ad çözülmez → "artık yok". S10g 8.3 kısa ad (`GetShortPathNameW`; birim 8.3 üretmiyorsa SKIP — bu makinede C: TEMP'te AÇIK, gerçek vaka). S10k kontrol grubu (birebir KORU/çapa adı → ret yok). S10w uzun-yol önekiyle yaratılmış GERÇEK sonda noktalı girdi → `--sil` ATLAR, KORU yerinde. S10x KÂHİN: 16 adda "sonda '.'/' '" kuralı = normal yol ↔ uzun-yol lstat kimlik ayrışması; kural değişirse önce bu kâhin genişletilir (`nul` bilinen fark: aygıta çözülür, `icinde_mi` atlar). `--mutasyon-birebir-kor` → S10a-g · `--mutasyon-win32-ad-kor` → S10w; ikisi POSIX'te düşmez (beklenir).
+- **Atıfta ad biçimi (Issue #493, 2026-12-22):** S11 her özel karakterli adı tek farkı `-` olan düz adlı kontrolüyle listeleme (S11l), plan SONRASI yazılan çapayla `--sil` (S11s) ve belge bağı uyarısında (S11b), kök + `is/` için ölçer; S11x sınır negatifi (atıftaki ad daha uzunsa kısa kardeş aday KALIR), S11p süslü parantez, S11j joker, S11y diğer yazımlar, S11f Windows adında olamayan karakterler (modül düzeyi). POSIX'te `" | < >` taşıyan adlar gerçek dosyayla da koşar ⇒ toplam sayı platformda farklıdır. Yeni bir atıf yazımı bulunursa önce S11 `vakalar` tablosuna eklenir; `AD_DEVAM_RE` ya da `_kuyruk_bicimleri` değişirse rastgele ad kıyası yeniden koşulur (yazılan ad kaçmamalı, eski desenin koruduğu düşmemeli) ve süslü açılım bash'in kendi açılımıyla karşılaştırılır. `CAPA_RE`'yi söken kip bilerek yok: ikinci yol onun okuduğunu da eşler.
 
 ## B125 — `oturum_durumu.py` (`/basla` · `/gunsonu` durum tablosu, 2026-12-13)
 
