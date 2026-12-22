@@ -41,11 +41,14 @@ VEKTÖRLER
       " | < >) taşıyan ad × (listeleme `S11l` · plan SONRASI yazılan çapayla `--sil` `S11s` · belge
       bağı uyarısı `S11b`) × (kök + `is/`); her biçimin yanında tek farkı '-' olan düz adlı KONTROL.
       Beklenen sonuç elle yazılı tablodur (aracın eşleme fonksiyonundan türetilmez).
-      S11y  cümle sonu nokta · dosya:satır · ters eğik çizgi (kök + is/) · %20 · kaçış · satır sonunda
-            bölünen ad · NFD ad / NFC atıf · harf farkı · tipografik kesme → korunur
+      S11y  cümle sonu nokta · dosya:satır · ters eğik çizgi (kök + is/) · %20 · kaçış · tırnaklı ad ·
+            satır sonunda bölünen ad · NFD ad / NFC atıf · harf farkı · tipografik kesme → korunur
       S11x  SINIR (negatif): atıftaki ad daha uzunsa kısa adlı kardeş aday KALIR (listeleme + `--sil`)
-      S11p  süslü parantez listesi `{x,y}*` · `{x,y}-rapor.md` → listedekiler korunur, listede olmayan aday
-      S11j  özel karakter + joker (`joker rapor*`) · düz joker kontrolü
+      S11p  süslü parantez listesi `{x,y}*` · `{x,y}-rapor.md` → listedekiler korunur, listede olmayan aday;
+            aynı satırda çok grup · okuma tavanını aşan liste (`*` sayılır) sessizce düşmez
+      S11j  özel karakter + joker (`joker rapor*`) · jokerden SONRA boşluk/ayraç · joker sınırı
+            (`<ad>*.txt silinebilir` cümlesi `<ad>1.txt.bak`ı korumaz) · düz joker kontrolü
+      S11t  okuma süresi (CPU): tek satırlık 1000 adaylı JSON plan + 10 süslü grup + kapanmayan `{,,,`
       S11f  Windows adında olamayan karakterler (" | < >) — modül düzeyinde, iki platformda
   J1  ⛔ junction/dizin bağı dışarıya (nöbetçili) + aday dizin içindeki bağ → nöbetçi YERİNDE
   J2  dosya symlink'i → yalnız bağ kalkar (ayrıcalık yoksa SKIP, gerekçeli)
@@ -103,15 +106,23 @@ MUTASYON (bugünkü kaynaktan; çapa tam 1 kez bulunmazsa exit 2):
                           KORU/çapalı girdi GERÇEKTEN silinir — ölçüldü). POSIX'te düşmez (ad çözülmez)
   --mutasyon-win32-ad-kor sonda '.'/' ' gerçek ad atlanmaz       → S10w (yalnız Windows; KORU silinir)
   --mutasyon-atif-kor     gerçek ad araması (②) kalkar, CAPA_RE (①) kalır → S11l/s/b özel adlar + S11y
-                          + S11p + S11j özel + S11f (düz adlı kontroller ve eski vektörler TUTAR)
+                          + S11p + S11j + S11f (düz adlı kontroller ve eski vektörler TUTAR)
   --mutasyon-ad-siniri-kor  adın bittiği denetlenmez             → S11x + S11j düz joker (aday kalması
                           gerekenler korunur; korunması gerekenler TUTAR)
   --mutasyon-suslu-kor    süslü parantez açılmaz                 → S11p
-  --mutasyon-joker-kor    ② joker üretmez                        → S11j özel + S11p `*`lı liste
+  --mutasyon-joker-kor    ② jokeri düz karakter sayar             → S11j (düz joker TUTAR) + S11p `*`lı liste +
+                          kesik liste + S11y tırnak + joker
+  --mutasyon-joker-kesik  desen jokerden sonraki boşluk/ayraçta kesilir → S11j jokerden sonra ayraç
+  --mutasyon-desen-siniri-kor  desenin bittiği denetlenmez        → S11j sınır + S11x + S11p (aday kalması
+                          gerekenler korunur: `*jon …` deseni ilk `*`ta bitmiş sayılır)
+  --mutasyon-kesik-kor    tavanda kesilen liste düz metin sayılır → S11p tavan
+  --mutasyon-bolge-kor    desen ad bölgesiyle sınırlanmaz         → S11t
+  --mutasyon-tirnak-kor   tırnaklı ad okunmaz                    → S11y tırnak
   --mutasyon-bicim-kor    kaçış / %XX çözülmez                   → S11y kaçış + %20
   --mutasyon-satir-sonu-kor  sonraki satıra bakılmaz             → S11y satır sonu
   (① CAPA_RE'yi söken kip YOK: ② onun okuduğu her adı da eşler, düşecek vektör kurulamadı; ① yalnız
-  "eskiden korunan aday olamaz" güvencesi için duruyor.)
+  "eskiden korunan aday olamaz" güvencesi için duruyor. `S11p cok grup` için de kip yok: açılım metne
+  yazılmadığından düşürülecek bir tavan kalmadı; vektör açılımlı ilk sürümde (PR #494 ilk commit) düşer.)
 Çıkış: 0 beklendiği gibi · 1 sapma · 2 KURULAMADI
 """
 from __future__ import annotations
@@ -149,7 +160,9 @@ GECERLI_KIP = ("--mutasyon-bag-takip", "--mutasyon-bag-takip-icinde-kor", "--mut
                "--mutasyon-tmp-bag-kor", "--mutasyon-onkosul-kor", "--mutasyon-ro-dizin-kor",
                "--mutasyon-birebir-kor", "--mutasyon-win32-ad-kor", "--mutasyon-atif-kor",
                "--mutasyon-ad-siniri-kor", "--mutasyon-suslu-kor", "--mutasyon-joker-kor",
-               "--mutasyon-bicim-kor", "--mutasyon-satir-sonu-kor")
+               "--mutasyon-bicim-kor", "--mutasyon-satir-sonu-kor", "--mutasyon-joker-kesik",
+               "--mutasyon-desen-siniri-kor", "--mutasyon-kesik-kor", "--mutasyon-bolge-kor",
+               "--mutasyon-tirnak-kor")
 KIP: set[str] = set()
 for _x in sys.argv[1:]:
     if _x in GECERLI_KIP:
@@ -226,11 +239,19 @@ MUTASYONLAR: dict[str, list[tuple[str, str]]] = {
                                "    aday_rp = {k: _nc(os.path.realpath(v)) for k, v in aday_yollari.items()}\n")],
     "--mutasyon-atif-kor": [("        for m in ATIF_RE.finditer(satir):\n", "        for m in ():\n")],
     "--mutasyon-ad-siniri-kor": [("    return not AD_DEVAM_RE.match(kuyruk, len(sade_ad))\n", "    return True\n")],
-    "--mutasyon-suslu-kor": [("        m = _SUSLU_RE.match(sira.pop())\n", "        m = sira.clear()\n")],
-    "--mutasyon-joker-kor": [("                j = _JOKER_RE.match(kuyruk)\n", "                j = None\n")],
-    "--mutasyon-bicim-kor": [('    for t in {ham, _KACIS_RE.sub(r"\\1", ham)}:\n        bicim |= {t, unquote(t)}\n',
+    "--mutasyon-suslu-kor": [('        if c == "{" and len(yigin) <= _SUSLU_DERINLIK:\n', "        if False:\n")],
+    "--mutasyon-joker-kor": [("_desene_uyar(sade, d, joker=True)", "_desene_uyar(sade, d, joker=False)")],
+    "--mutasyon-joker-kesik": [("                    desen = (bolge, _parcala(bolge, kesik))\n",
+                                "                    bolge = re.match(r\"[^*?]*(?:[*?][^\\s'()\\[\\],;]*)?\", bolge)[0]\n"
+                                "                    desen = (bolge, _parcala(bolge, kesik))\n")],
+    "--mutasyon-desen-siniri-kor": [("        if len(sade_ad) in konumlar and not devam.match(bolge, son):\n",
+                                     "        if len(sade_ad) in konumlar:\n")],
+    "--mutasyon-kesik-kor": [("    if kesik and len(yigin) > 1:\n", "    if False:\n")],
+    "--mutasyon-bolge-kor": [("                bolge = _desen_bolgesi(t)\n", "                bolge = t\n")],
+    "--mutasyon-tirnak-kor": [("    tirnakli = [t for t in bicim if _TIRNAK_RE.match(t)]", "    tirnakli = []")],
+    "--mutasyon-bicim-kor": [('    bicim = {ham, _KACIS_RE.sub(r"\\1", ham)}\n    bicim |= {unquote(t) for t in bicim}\n',
                               "    bicim = {ham}\n")],
-    "--mutasyon-satir-sonu-kor": [("            if no < len(satirlar):", "            if False:")],
+    "--mutasyon-satir-sonu-kor": [("            if not kesik and no < len(satirlar):", "            if False:")],
     "--mutasyon-belge-kor": [("    adaylar = [(a, a.casefold(), _sade(a)) for a in anahtarlar]\n",
                               "    return {}, 'belge-kor'\n")],
     "--mutasyon-izinli-genis": [('    """`.tmp`\'ye göre parça listesi izinli silme alanında mı (IZINLI_SILME_KOKLERI)."""\n',
@@ -816,6 +837,9 @@ def bolum_atif_adi(mod) -> None:
          ["ters egik", "is/2026-01-06-ters (1)"], []),
         ("S11y %20", "[x](.tmp/yuzde%20ad/f.txt)", ["yuzde ad"], []),
         ("S11y kacis", f".tmp/kacis{ters}(1{ters}) · .tmp/kabuk{ters} ad/f.txt", ["kacis(1)", "kabuk ad"], []),
+        ("S11y tirnakli ad", "ls .tmp/\"cift tirnakli\"/f.txt · cd .tmp/'tek tirnakli' · .tmp/is/\"2026-01-09-t (1)\"",
+         ["cift tirnakli", "tek tirnakli", "is/2026-01-09-t (1)"], ["cift tirnak"]),
+        ("S11y tirnakli ad + joker", "`ls .tmp/\"tirnak jok\"*`", ["tirnak jok 2"], ["tirnak 2"]),
         ("S11y satir sonunda bolunen ad", "> uzun cumle `.tmp/bolunen\n> rapor adi/f.txt` devam",
          ["bolunen rapor adi"], []),
         ("S11y NFD ad / NFC atif", "`.tmp/" + unicodedata.normalize("NFC", nfd) + "/f.txt`", [nfd], []),
@@ -835,6 +859,19 @@ def bolum_atif_adi(mod) -> None:
         ("S11p suslu is/", "`.tmp/is/2026-01-07-{p,q}/`", ["is/2026-01-07-p", "is/2026-01-07-q"], ["is/2026-01-07-z"]),
         ("S11j ozel karakter + joker", "`.tmp/joker rapor*` · `.tmp/jk[1]*.txt`",
          ["joker rapor 3.md", "jk[1]-son.txt"], ["joker-rapor.md", "jk[2]-son.txt"]),
+        ("S11p cok grup ayni satirda", ".tmp/{ta,tb}-{c,d} x sonra " + "{1,2}" * 12,
+         ["ta-c x", "ta-d x", "tb-c x", "tb-d x"], ["ta-e x"]),
+        ("S11p tavani asan liste", "`.tmp/kesik-{" + ",".join(f"uye{n:05d}" for n in range(3000)) + ",son uye}`",
+         ["kesik-uye00001", "kesik-son uye"], ["kesi"]),
+        ("S11j jokerden sonra bosluk/ayrac",
+         "`.tmp/jr-*-son hali.xlsx` · `.tmp/*jon rapor (1).txt` · `.tmp/*jok[1].txt` · `.tmp/jp?(1).txt` · "
+         "`.tmp/is/2026-01-08-*-son hali` · `.tmp/{jx,jy}*son hali.md`",
+         ["jr-1-son hali.xlsx", "benim jon rapor (1).txt", "bir jok[1].txt", "jp2(1).txt",
+          "is/2026-01-08-a-son hali", "jy1son hali.md"],
+         ["jr-1-ilk hali.xlsx", "benim jon rapor (2).txt", "bir jok[2].txt", "jp2(2).txt", "is/2026-01-08-a-ilk hali",
+          "jz1son hali.md"]),
+        ("S11j joker siniri", "Eski .tmp/jb*.txt silinebilir; `.tmp/jt*-*.md` kalsin", ["jb1.txt", "jt1-2.md"],
+         ["jb1.txt.bak", "jt1.md"]),
         ("S11j KONTROL duz joker", "`.tmp/duzjoker-*`", ["duzjoker-1"], ["duzjoke"]),
     ]
     pv = proje("s11_yazim")
@@ -855,6 +892,16 @@ def bolum_atif_adi(mod) -> None:
                 and all(var[y] for y in korunur) and not any(var[y] for y in aday),
                 f"liste-capa={[y in capa_v for y in korunur]} liste-aday={[y in aday_v for y in aday]} "
                 f"sil sonrasi={var} rc={rv[0]} err={(errv + rv[2])[-200:]!r}")
+
+    # S11t: okuma süresi. CPU süresi ölçülür (yük altındaki CI'da duvar saati oynar); normal ~0,3 sn.
+    plan = json.dumps({"adaylar": [{"yol": f".tmp/ad{n}", "tur": "klasor", "boyut": n} for n in range(1000)]})
+    pt = proje("s11_sure")
+    yaz(pt / "governance" / "sure-RESUME.md", plan + "\n\n.tmp/" + "{a,b}" * 10 + "{" + "," * 2300 + "\n")
+    t0 = time.process_time()
+    n_atif = len(mod.capa_desenleri(pt)[0])
+    cpu = time.process_time() - t0
+    kontrol("S11t okuma suresi: tek satirlik 1000 adayli JSON + 10 suslu grup + kapanmayan '{,,,' < 4 sn CPU",
+            n_atif >= 1000 and cpu < 4, f"cpu={cpu:.2f} sn atif={n_atif}")
 
     # S11f: Windows'ta yaratılamayan karakterler — dosya sistemi olmadan, çapa metninden karara
     pf = proje("s11_modul")
