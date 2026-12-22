@@ -59,7 +59,8 @@ ADAY ÖLÇÜTÜ
   adı (`.tmp/"<ad>"`) ve satır sonunda boşluktan bölünen adı da çözer.
   Bilinen sınır (okunmaz): `.tmp/` öneki olmadan anılan ad · `.TMP/` · `.tmp/./<ad>` · üç satıra bölünen
   ad ya da `{x,y}` listesi · `{1..5}` aralığı · `[12]` karakter sınıfı · tırnağı `.tmp`den önce açılıp jokerden
-  önce kapanan yazım (`".tmp/<ad>"*`) · `?` ile eşlenen `İ` (iki karakter sayılır) · HTML varlığı (`&amp;`) ·
+  önce kapanan yazım (`".tmp/<ad>"*`) · tırnak içinde jokerle başlayan (`.tmp/"* <ad>"`) ya da ikilenmiş
+  tırnaklı (`.tmp/""<ad>""`) yazım · `?` ile eşlenen `İ` (iki karakter sayılır) · HTML varlığı (`&amp;`) ·
   ada bitişik yazılan metin (`<ad>+…`, `<ad>=…`, `<ad>...sonra`: daha uzun bir ad sayılır). Joker yalnız
   çapada geçerlidir, belge bağı uyarısı üretmez. Şüphede yön KORUMAKTIR.
   TERS BAĞ: proje ağacında (derinlik `TERS_DERINLIK`, bağ izlenmeden, `.git`/`node_modules`
