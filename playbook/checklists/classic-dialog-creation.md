@@ -45,7 +45,7 @@ applies_to: [s4_private]
 
 | ID | Kontrol | Severity | Ref |
 |---|---|---|---|
-| CLC-TXT | TEXT-xxx / selection text / GUI title **TR ve text-element** (literal gömme YASAK). `adt_textpool` (push_source text pool'u kapsamaz) | BLOCKER | std 06 §5 |
+| CLC-TXT | TEXT-xxx / selection text / GUI title **TR ve text-element** (literal gömme YASAK). Program metinleri `scripts/push_textpool.py` ile yazılır (push_source text pool'u kapsamaz) | BLOCKER | std 06 §5 |
 | CLC-005 | Std tabloya direkt INSERT/UPDATE/MODIFY YASAK → BAPI/RFC; std program/exit/screen değiştirme YASAK; transport kullanıcının verdiği aktif TR | BLOCKER | ADR 0005 |
 
 ## Faz 5 — Datafield diyalog ekranı (modal form — liste DEĞİL)

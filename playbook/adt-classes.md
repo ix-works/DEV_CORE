@@ -409,6 +409,58 @@ kuralı olarak bilinir. Madde 2'nin sınıf adı ayağı DDIC'te ölçüldü (yu
 diğer tanımlayıcı türleri bu evde **canlı aktivasyonla ayrıca ölçülmedi** (DOĞRULANMADI). Tarama betiği
 alınmadı (ADR 0019 — önce doküman; yukarıdaki "Ön-kapı adayı" notuyla aynı merdiven).
 
+### 24.12 Sınıf metin havuzu (`TEXT-nnn` metin sembolleri): okuma ve yazma (2026-12-23, DEV_CORE #495)
+
+Sınıfın metin sembolleri `source/main` içinde değildir; ayrı uçtadır ve `adt_push_source` onları taşımaz.
+`scripts/push_textpool.py` ve `scripts/pull_msag_textpool.py` yalnız **program** metin havuzunu destekler
+([`adt-programs.md`](adt-programs.md) §23.7); sınıf için hazır araç yoktur.
+
+**Okuma** (s4_private 2025, salt GET, `?version` parametresiz):
+
+| GET | `Accept` | Sonuç |
+|---|---|---|
+| `/sap/bc/adt/textelements/classes/<cls>` (kök) | `application/vnd.sap.adt.textelements.v1+xml` | 200, tip `CLAS/OCX` |
+| `…/source/symbols` | `application/vnd.sap.adt.textelements.symbols.v1` | 200, `ETag` başlığı var |
+
+- Gövde biçimi programdakiyle aynı: `@MaxLength:<n>` satırı, `nnn=metin` satırı, bloklar arası boş satır; satır sonu CRLF.
+- **Boş havuz 200 ve boş gövde döner.** Boş gövde "uç yok" ya da "okunamadı" demek değildir.
+- Fonksiyon grubunda aynı iki GET `/sap/bc/adt/textelements/functiongroups/<fg>` altında 200 döner (kök tipi `FUGR/PX`).
+
+**Yazma kapısı** (`object_types.yazma_url_adlari`, ADR 0005-A): `textelements/classes` ve
+`textelements/functiongroups` tanınan koleksiyonlardır. Müşteri adı geçer; standart ad **adıyla** reddedilir.
+Aktivasyonda da URL'deki ad denetlenir: Z ad verilip standart nesnenin metin havuzu URL'i gönderilirse RED.
+Kapının geçirmesi yazmanın çalıştığını göstermez.
+
+**Yazma** (tek `$TMP` Z sınıfında, tek sembolle ölçüldü; adımlar elle kurulur):
+
+1. **Oku:** `GET …/textelements/classes/<cls>/source/symbols` → mevcut gövde ve `ETag`. Mevcut sembolleri yeni
+   gövdede koru: PUT'un havuzun tamamını değiştirip değiştirmediği ölçülmedi, bu adım ihtiyattır.
+2. **Kilitle:** `lock_object('/sap/bc/adt/textelements/classes/<cls>', transport=<TRANSPORT>)`. Hedef sınıfın
+   kendisi (`oo/classes/…`) değil, metin kaynağıdır.
+3. **Yaz:** `PUT …/source/symbols?lockHandle=<h>&corrNr=<TRANSPORT>` → 200. `Accept`
+   `application/vnd.sap.adt.textelements.symbols.v1`, `Content-Type` aynı değer + `; charset=utf-8`, `If-Match` = 1. adımın
+   `ETag`'i. Gövde: `@MaxLength:20` CRLF `001=metin`; son satırdan sonra satır sonu YOK
+   (§23.7 ile aynı kural; tek sembolde sonda CRLF CRLF de kabul edildi, SAP kırptı). Ham istek gönder: `set_object_source` URL'in sonuna
+   `/source/main` ekler, bu uca uymaz. İstek `_get_headers()` + `_request_with_csrf_retry()` ile gider; kilit gerçek handle
+   dönmezse (`NO_LOCK_SUPPORT` / `IMPLICIT_LOCK`) PUT atılmaz: §23.7 "6 ZORUNLU CEPHE" madde 1, 3, 4.
+4. **Kilidi bırak** (`finally`), sonra **aktive et:** uri `/sap/bc/adt/textelements/classes/<cls>`, tip `CLAS/OCX` → 200,
+   `activationExecuted=true`. O ana kadar yeni metin yalnız inaktif sürümdedir.
+5. **Doğrula:** `…/source/symbols?version=active` gönderilen gövdeyle aynı olmalı. SAP sondaki boş satırları kırpar;
+   kıyasta sondaki satır sonlarını sayma. ATC'de `The text symbol 001 is not defined in the text pool of …` (P3)
+   bulgusu 1 → 0 düştü.
+
+**Ölçülen tuzaklar (birer deneme):**
+- **`ETag` eşzamanlı değişikliğe karşı koruma değildir:** `If-Match`'siz PUT da, bayat `If-Match` ile PUT da 200 döndü ve
+  yazdı. Havuzu PUT'tan hemen önce yeniden oku.
+- Yalnız `CLAS/OC` (sınıf) aktivasyonu da yeni metni aktife geçirdi; ama o denemede havuz daha önce bir kez aktive
+  edilmişti. **İlk** aktivasyon yalnız `CLAS/OCX` ile ölçüldü ⇒ `CLAS/OCX` kullan.
+- Bekleyen havuz inaktif nesne listesinde sınıftan ayrı bir satırdır: tip `PROG/PX`, ad `<cls>` + `=` dolgusu + `CP`,
+  adres `textelements/classes/<cls>`.
+  Bu satır varken `adt_inactive_objects` `tadir_kontrolu_belirsiz` döner.
+
+**Ölçülmedi:** birden çok sembollü ya da dolu havuz · sembol silme · `@MaxLength` aşımı · fonksiyon grubu metin yazımı
+(hiç denenmedi) · transport kaydının biçimi (`$TMP` nesnesi E071'e kayıt yazmadı) · diğer profiller.
+
 ---
 
 ## 20. ABAP Class — Inline Data / OSQLC Tip Çakışması
