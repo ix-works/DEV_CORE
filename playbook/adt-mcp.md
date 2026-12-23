@@ -229,6 +229,47 @@ def/impl include çifti, gözden geçirilmeyi bekleyen inaktif sürüm) varken �
 rolünün allowlist'inde bulunur; "read-only" kovasına **konmaz**. Aksi hâlde single-writer
 ilkesi sessizce delinir (bkz. `lessons-learned.md` PATTERN #20).
 
+### Kaydetmeden derleme — `checkruns`'a kaynak göndermek (ölçüm 2026-12-23, DEV_CORE #496)
+
+`adt_syntax_check` ve lib `check_run` SAP'de **duran** sürümü denetler. Aynı uç, istek gövdesinde gönderilen
+kaynağı da derler; kilit, PUT ve aktivasyon yoktur. Bunu yapan hazır araç yok, istek elle kurulur.
+
+**Ne zaman:** sınıf kaynağını SAP'ye yazmadan hatalarını görmek gerektiğinde (ör. ilk aktivasyon hatası
+sonrakileri gizliyorsa). Olağan push'ta gerekmez: `adt_push_source` ön denetimi kendisi yapar (aşağıda).
+
+```
+POST /sap/bc/adt/checkruns?reporters=abapCheckRun
+Content-Type: application/vnd.sap.adt.checkobjects+xml
+Accept:       application/vnd.sap.adt.checkmessages+xml
+```
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<chkrun:checkObjectList xmlns:chkrun="http://www.sap.com/adt/checkrun" xmlns:adtcore="http://www.sap.com/adt/core">
+  <chkrun:checkObject adtcore:uri="/sap/bc/adt/oo/classes/zcl_sd001_x" chkrun:version="inactive">
+    <chkrun:artifacts>
+      <chkrun:artifact chkrun:contentType="text/plain; charset=utf-8"
+                       chkrun:uri="/sap/bc/adt/oo/classes/zcl_sd001_x/source/main">
+        <chkrun:content>BASE64(UTF-8 kaynak)</chkrun:content>
+      </chkrun:artifact>
+    </chkrun:artifacts>
+  </chkrun:checkObject>
+</chkrun:checkObjectList>
+```
+
+`adtcore:uri` sınıfın **kökü**, `chkrun:uri` kaynağın ucudur. Yanıtı `sap_adt_lib.checkrun_ayristir(metin, <kök>, 'inactive')`
+ile oku: `temiz` · `hatali` · `OLCULEMEDI`; üçüncüsü "temiz" değildir.
+
+**Ölçülen (tek Z sınıf, s4_private 2025):**
+- Değiştirilmemiş kaynak → temiz.
+- Tanımsız alan eklenmiş kaynak → `E` mesajı, satır ve kolonla.
+- İki ayrı metoda birer hata → **ikisi de** raporlandı.
+- Koşumdan önce ve sonra aktif ve inaktif kaynağın md5'i aynı: istek hiçbir şey kaydetmedi.
+
+**Sınırlar:**
+- Aktivasyonun yerine geçmez; birlikte aktive edilecek nesnelerle davranışı ölçülmedi.
+- `includes/testclasses` ve öteki alt include'lar, sınıf dışındaki nesne tipleri, diğer profiller ölçülmedi.
+- "Temiz" yalnız sözdizimidir; ATC ve ABAP Unit koşmaz.
+
 ### `adt_push_source` ZATEN aktivasyon-öncesi syntax-check yapar
 
 Ayrı bir "zararsız ön-derleyici turu" **kurmaya gerek YOK** — push bunu içeriyor:

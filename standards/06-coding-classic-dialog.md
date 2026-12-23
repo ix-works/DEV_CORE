@@ -118,9 +118,9 @@ Kolonlar göster/gizle + Excel export. Klasik ALV'de bunlar `CL_GUI_ALV_GRID` +
 - **⚠️ TEYİT EDİLDİ (2026-06-02): `push_source` text pool'u KAPSAMAZ** — sadece `source/main`.
   Text element'ler/selection text'ler **ayrı endpoint**tedir:
   `/sap/bc/adt/textelements/{programs|classes}/<obj>` (GET Accept=application/* → `<rept:textElement>`;
-  yazmak için PUT). Yani TEXT-xxx / selection text'li bir obje için **`adt_textpool` tool gerekir**
-  (push_source yetmez). Şu an objelerimizde text element yok (sadece ABAP Doc açıklama = source/main'de).
-  → `adt_textpool` tool, **text element'li ilk klasik program**da yapılacak (deferred-trigger register).
+  yazmak için PUT). Yani TEXT-xxx / selection text'li bir obje için push_source yetmez:
+  **program** metinleri `scripts/push_textpool.py` ile yazılır (`playbook/adt-programs.md` §23.7);
+  **sınıf** metin havuzu için hazır araç yoktur, bkz. `playbook/adt-classes.md` §24.12.
 
 ## 6. Constants / magic literal
 

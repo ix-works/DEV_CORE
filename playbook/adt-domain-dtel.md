@@ -266,6 +266,32 @@ Sıra: (1) GET fresh domain XML → (2) `<doma:fixValues>` içine yeni `<doma:fi
 
 **Not:** Additive fixed-value non-breaking (bağlı tablo/DTEL yalnız yeni değerleri görür). Aktivasyonda bağlı tablolar için "dönüştürülmeli" type=I info dönebilir — yapısal ALTER gerekmez, hata değil.
 
+⛔ **Ekleme yaparken gövdeyi eksiksiz kur (ölçüldü 2026-12-23, DEV_CORE #496):** tam PUT'ta gövdede **olmayan** sabit
+değer aktivasyonla **SİLİNİR**. Gövdeyi her seferinde taze GET'ten üret; elde tutulan eski XML ya da yalnız yeni değerleri
+taşıyan bir gövde, aradaki değerleri uyarısız siler. Mesaj sınıfı bunun **tersidir**: orada gövdeden çıkarmak silmez
+([`adt-message-class.md`](adt-message-class.md) §27.5). İki nesnenin kuralını birbirine taşıma.
+
+#### 26.1.3 Domain sabit değeri SİLME (2026-12-23, DEV_CORE #496)
+
+**Önce:** silinecek değeri kullanan kodu ve tablo verisini tara. SAP bu denemede uyarı vermedi (domain hiçbir yerde
+kullanılmıyordu).
+
+Sıra §26.1.2 ile aynıdır; yalnız 2. adım değişir: taze GET XML'inden o değerin `<doma:fixValue>` bloğunu çıkar, kalan
+blokların `position` değerlerine dokunma. Doğrulama: `version=active` okumasında değer yok, kalan değerler ve metinleri duruyor.
+
+**Ölçülen (tek `$TMP` Z domain, tek değer, s4_private 2025):**
+
+| | Aktif sürüm (değer / `VALPOS`) |
+|---|---|
+| Önce | A/0001 · B/0002 · C/0003 |
+| B'nin bloğu çıkarılmış PUT, aktivasyondan önce | B hâlâ duruyor |
+| Aktivasyondan sonra | A/0001 · C/0002 |
+
+- `VALPOS`'u SAP yeniden numaralar (PUT yanıtında görünür) ⇒ değerleri sıra numarasıyla değil, değerin kendisiyle kıyasla.
+- B'nin metni (DD07T) silindi, C'ninki korundu.
+
+**Ölçülmedi:** DTEL ya da tablo tarafından kullanılan domain'de silme · çok dilli metin · tek seferde birden çok değer.
+
 ### 26.2 Data Element Yaratma — Çalışan Script Şablonu
 
 **Endpoint:** `POST /sap/bc/adt/ddic/dataelements?corrNr={TRANSPORT}`

@@ -772,6 +772,8 @@ _YAZMA_EK_KOLEKSIYONLARI = {
     'businessservices/bindings': 'servicebinding',
     'messageclass': 'messageclass',
     'textelements/programs': 'program',
+    'textelements/classes': 'class',                 # DEV_CORE #495
+    'textelements/functiongroups': 'functiongroup',  # DEV_CORE #495: ad karari; metin YAZIMI canlida denenmedi
 }
 _ADT_KOK = '/sap/bc/adt/'
 

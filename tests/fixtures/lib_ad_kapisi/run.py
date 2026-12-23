@@ -186,6 +186,11 @@ def bolum_u(OT):
          all(v is None for v in r.values()), r)
     beklenen = {
         "/sap/bc/adt/textelements/programs/zsd001_p": [("ZSD001_P", "program")],
+        "/sap/bc/adt/textelements/classes/zcl_sd001_x": [("ZCL_SD001_X", "class")],
+        "/sap/bc/adt/textelements/classes/zcl_sd001_x/source/symbols": [("ZCL_SD001_X", "class")],
+        "/sap/bc/adt/textelements/classes/%2fnspc%2fcl_x/source/symbols": [("/NSPC/CL_X", "class")],
+        "/sap/bc/adt/textelements/functiongroups/zsd001_fg": [("ZSD001_FG", "functiongroup")],
+        "/sap/bc/adt/textelements/functiongroups/zsd001_fg/source/symbols": [("ZSD001_FG", "functiongroup")],
         "/sap/bc/adt/ddic/lockobjects/sources/ezsd001_x": [("EZSD001_X", "lock")],
         "/sap/bc/adt/bo/behaviordefinitions/zsd001_i_x/source/main": [("ZSD001_I_X", "behaviordefinition")],
         "/sap/bc/adt/businessservices/bindings/zsd001_ui_x_o2": [("ZSD001_UI_X_O2", "servicebinding")],
@@ -202,6 +207,10 @@ def bolum_u(OT):
                if i != j and b[:len(a)] == a]
     ekle(f"U7 DEGISMEZ: {len(kol)} koleksiyonun hicbiri digerinin parca oneki degil (ilk eslesme = tek eslesme)",
          len(kol) > 20 and not cakisan, cakisan[:4])
+
+
+_TE = "/sap/bc/adt/textelements/"
+_TE_NS = ("classes/%2fnspc%2fcl_x/source/symbols", "functiongroups/%2fnspc%2ffg_x/source/symbols")
 
 
 # ── K: URL kararı ─────────────────────────────────────────────────────────────────────────────
@@ -226,8 +235,37 @@ def bolum_k(OT, AP):
     try:
         ekle("K9 bildirilmis /NSPC/ URL'i (%2f kodlu) -> gecer",
              h("/sap/bc/adt/oo/classes/%2fnspc%2fcl_x/source/main") is None)
+        r = [h(_TE + y) for y in _TE_NS]
+        ekle("K15 bildirilmis /NSPC/ sinif + FG metin havuzu (%2f kodlu) -> gecer", r == [None, None], r)
     finally:
         AP.musteri_namespaceleri = eski
+    # ── metin havuzu uclari (DEV_CORE #495): sinif ve fonksiyon grubu koleksiyonu ──
+    def adiyla_red(metin, ad):
+        # 'cozulemedi' reddi URL'yi basar, adi COZMEZ: ayni imzayla (ADR 0005-A) gelen red yetmez.
+        return ("ADR 0005-A" in (metin or "") and "cozulemedi" not in metin
+                and re.search(rf"Verilen: {re.escape(ad)}(?:\.| ·)", metin) is not None)
+    akt = OT.aktivasyon_ad_alani_hatasi
+    alt = ("", "/source/symbols")
+    r = [h(_TE + "classes/zcl_sd001_x" + a) for a in alt]
+    ekle("K10 ⭐ Z sinif metin havuzu (kok + /source/symbols) -> gecer", r == [None, None], r)
+    r = [h(_TE + "classes/cl_gui_alv_grid" + a) for a in alt]
+    ekle("K11 ⭐ standart sinif metin havuzu -> ADIYLA RED ('cozulemedi' degil)",
+         all(adiyla_red(x, "CL_GUI_ALV_GRID") for x in r), r)
+    r = [h(_TE + "functiongroups/zsd001_fg" + a) for a in alt]
+    ekle("K12 ⭐ Z fonksiyon grubu metin havuzu (kok + /source/symbols) -> gecer", r == [None, None], r)
+    r = [h(_TE + "functiongroups/sugl" + a) for a in alt]
+    ekle("K13 ⭐ standart fonksiyon grubu metin havuzu -> ADIYLA RED ('cozulemedi' degil)",
+         all(adiyla_red(x, "SUGL") for x in r), r)
+    r = [h(_TE + y) for y in _TE_NS]
+    ekle("K14 bildirimsiz /NSPC/ sinif + FG metin havuzu -> ADIYLA RED",
+         adiyla_red(r[0], "/NSPC/CL_X") and adiyla_red(r[1], "/NSPC/FG_X"), r)
+    r = akt("ZCL_SD001_X", _TE + "classes/cl_gui_alv_grid")
+    ekle("K16 ⭐ aktivasyon: Z ad + standart SINIF metin havuzu URL'i -> ADIYLA RED (eski: URL cozulmez, ad gecer)",
+         adiyla_red(r, "CL_GUI_ALV_GRID"), r)
+    r = akt("ZSD001_FG", _TE + "functiongroups/sugl")
+    ekle("K17 ⭐ aktivasyon: Z ad + standart FG metin havuzu URL'i -> ADIYLA RED", adiyla_red(r, "SUGL"), r)
+    r = [akt("ZCL_SD001_X", _TE + "classes/zcl_sd001_x"), akt("ZSD001_FG", _TE + "functiongroups/zsd001_fg")]
+    ekle("K18 KONTROL aktivasyon: Z sinif + Z FG metin havuzu -> gecer", r == [None, None], r)
 
 
 # ── L: SAPADTClient ───────────────────────────────────────────────────────────────────────────
@@ -300,6 +338,10 @@ def bolum_l(L):
     ekle("L11 ⭐ lock_object standart sinif URL'i -> RED + 0 olay", ok, d)
     ok, d = _lib_gecer(L, "lock_object", "/sap/bc/adt/oo/classes/zcl_sd001_yok", transport="<TR>")
     ekle("L11k KONTROL lock_object VAR OLMAYAN Z nesnesi -> gecer (varlik sorgusu yok)", ok, d)
+    ok, d = _lib_gecer(L, "lock_object", _TE + "classes/zcl_sd001_x", transport="<TR>")
+    ekle("L18 ⭐ KONTROL lock_object Z sinif metin havuzu -> session'a varilir (DEV_CORE #495)", ok, d)
+    ok, d = _lib_gecer(L, "lock_object", _TE + "functiongroups/zsd001_fg", transport="<TR>")
+    ekle("L18f ⭐ KONTROL lock_object Z fonksiyon grubu metin havuzu -> session'a varilir", ok, d)
     ok, d = _lib_red(L, "lock_object", "/sap/bc/adt/bilinmeyen/zx", transport="<TR>")
     ekle("L11b lock_object tanınmayan koleksiyon -> RED (fail-closed)", ok, d)
     # Yaratma akisi: create_structure POST 201 -> (nesne SAP'de yeni) lock_object -> kapidan GECER
@@ -678,18 +720,23 @@ _LIB = "scripts/sap_adt_lib.py"
 _OT = "scripts/object_types.py"
 _SC = "scripts/sap_client.py"
 _PM_KOSUL = "    if args.delete is not None or not args.verify_only:\n"
+_TE_SINIF = {"K10", "K11", "K14", "K15", "K16", "L18"}
+_TE_FG = {"K12", "K13", "K14", "K15", "K17", "L18f"}
 _L4 = {"L4a", "L4b", "L4c", "L4d", "L4e", "L4f", "L4g", "L4h"}
 MUTASYONLAR = {
     # URL kararı her URL'i kabul ederse: K red vektörleri + lib URL ailesi düşer
     "--mutasyon-url-karar": (_OT, "    adlar = yazma_url_adlari(object_url)\n    if adlar is None:",
                              "    adlar = []\n    if adlar is None:",
-                             {"K2", "K3", "K4", "K7", "K8", "L11", "L11b", "L12", "L13", "L14"}),
+                             {"K2", "K3", "K4", "K7", "K8", "K11", "K13", "K14", "L11", "L11b", "L12", "L13", "L14"}),
     # çözücü fonksiyon grubunu atlarsa (yalnız son parçayı alırsa): grup kontrolü kaybolur
     "--mutasyon-url-grup": (_OT, "        adlar = [(_ap.url_parcasindan_ad(parca[2]), 'functiongroup')]\n",
                             "        adlar = []\n", {"U1", "U3", "U3b", "K4"}),
     # ek koleksiyon tablosu boşalırsa: textelements/lock/bdef… kilitleri RED (FP) — kontrol vektörleri düşer
     "--mutasyon-ek-koleksiyon": (_OT, "    yield from _YAZMA_EK_KOLEKSIYONLARI.items()\n", "    yield from ()\n",
-                                 {"U6", "U7", "K6", "L15e"}),
+                                 {"U6", "U7", "K6", "L15e"} | _TE_SINIF | _TE_FG),
+    # tek satır sökülürse (DEV_CORE #495): tablo dolu kalır, yalnız o koleksiyonun vektörleri düşer
+    "--mutasyon-te-sinif": (_OT, "    'textelements/classes': 'class',", "", {"U6"} | _TE_SINIF),
+    "--mutasyon-te-fugr": (_OT, "    'textelements/functiongroups': 'functiongroup',", "", {"U6"} | _TE_FG),
     "--mutasyon-validate": (_LIB, "        if not referans:\n            _ad_kapisi(name)\n", "", _L4 | {"S4"}),
     "--mutasyon-referans": (_LIB, "        if not referans:\n            _ad_kapisi(name)\n",
                             "        _ad_kapisi(name)\n", {"L5"}),

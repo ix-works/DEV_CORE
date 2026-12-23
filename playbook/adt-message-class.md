@@ -215,6 +215,8 @@ finally:
 > sınıfa 17'si çıkarılmış 212'lik tam gövde gönderildi → LOCK/PUT/UNLOCK **üçü de 200**, readback'te
 > T100 **229 → 229**. ⇒ `populate_message_class.py`'ye **eksik CSV vermek mesaj kaybettirmez, ama
 > silmez de** (araç bu durumda artık `[UYARI]` basar). "CSV nihai listedir" varsayımıyla silme planlama.
+> ⚠ Bu kural **domain'e taşınmaz**: domain sabit değerinde tam PUT gövdede olmayanı **siler**
+> ([`adt-domain-dtel.md`](adt-domain-dtel.md) §26.1.2 uyarısı ve §26.1.3).
 
 **ÇALIŞAN YÖNTEM — araç:**
 
