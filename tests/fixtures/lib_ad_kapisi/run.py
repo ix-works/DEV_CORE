@@ -213,6 +213,14 @@ _TE = "/sap/bc/adt/textelements/"
 _TE_NS = ("classes/%2fnspc%2fcl_x/source/symbols", "functiongroups/%2fnspc%2ffg_x/source/symbols")
 
 
+_NOKTA_DUZ = ("oo/classes/zcl_x/../cl_std", "textelements/programs/zx/../../classes/cl_std",
+              "oo/classes/zcl_x/source/../../cl_std/source/main", "oo/classes/zcl_x/./source/main",
+              "oo/classes/zcl_x/..", "functions/groups/zfg/includes/lzfgf01/../../../svim")
+_NOKTA_KODLU = ("oo/classes/zcl_x/%2e%2e/cl_std", "oo/classes/zcl_x/.%2E/cl_std", "oo/classes/zcl_x/%252e%252e/cl_std",
+                "oo/classes/zcl_x/a%2f..%2f..%2fcl_std", "oo/classes/zcl_x/a\\..\\..\\cl_std",
+                "oo/classes/zcl_x/..;a=b/cl_std")
+
+
 # ── K: URL kararı ─────────────────────────────────────────────────────────────────────────────
 def bolum_k(OT, AP):
     h = OT.url_ad_alani_hatasi
@@ -266,6 +274,27 @@ def bolum_k(OT, AP):
     ekle("K17 ⭐ aktivasyon: Z ad + standart FG metin havuzu URL'i -> ADIYLA RED", adiyla_red(r, "SUGL"), r)
     r = [akt("ZCL_SD001_X", _TE + "classes/zcl_sd001_x"), akt("ZSD001_FG", _TE + "functiongroups/zsd001_fg")]
     ekle("K18 KONTROL aktivasyon: Z sinif + Z FG metin havuzu -> gecer", r == [None, None], r)
+    # ── `.` / `..` parcasi: istemci adresi istekten once cozer, kapi ilk parcayi gorur ──
+    def nokta_red(metin):
+        return "ADR 0005-A" in (metin or "") and "'.' / '..' parcasi" in metin
+    kok = "/sap/bc/adt/"
+    r = {u: h(kok + u) for u in _NOKTA_DUZ}
+    ekle("K19 ⭐ `.`/`..` parcali yazma URL'i -> RED", all(nokta_red(x) for x in r.values()), r)
+    r = {u: h(kok + u) for u in _NOKTA_KODLU}
+    ekle("K19k ⭐ kodlu / ters bolulu / `;` ekli nokta parcasi -> RED", all(nokta_red(x) for x in r.values()), r)
+    r = {u: akt("ZCL_SD001_X", kok + u) for u in _NOKTA_DUZ + _NOKTA_KODLU + ("oo/classes/cl_std/..",)}
+    ekle("K20 ⭐ aktivasyon: Z ad + nokta parcali URL -> RED (ad denetimine DUSMEZ)",
+         all(nokta_red(x) for x in r.values()), r)
+    import requests
+    cozulen = [requests.Request("GET", "https://sahte.invalid" + kok + u).prepare().path_url for u in _NOKTA_DUZ[:3]]
+    ekle("K21 KAHIN requests `..`'yi istekten once cozer (kusurun on kosulu)",
+         cozulen == [kok + "oo/classes/cl_std", kok + "textelements/classes/cl_std",
+                     kok + "oo/classes/cl_std/source/main"], cozulen)
+    duz = ("oo/classes/zcl_x/source/main?a=../b", "oo/classes/zcl_x#../y", "programs/programs/z..x",
+           "oo/classes/zcl_x/includes/implementations/m.x")
+    r = {u: h(kok + u) for u in duz}
+    ekle("K22 KONTROL sorguda / parcada / adin icinde nokta -> nokta reddi YOK",
+         not any(nokta_red(x) for x in r.values()), r)
 
 
 # ── L: SAPADTClient ───────────────────────────────────────────────────────────────────────────
@@ -344,6 +373,11 @@ def bolum_l(L):
     ekle("L18f ⭐ KONTROL lock_object Z fonksiyon grubu metin havuzu -> session'a varilir", ok, d)
     ok, d = _lib_red(L, "lock_object", "/sap/bc/adt/bilinmeyen/zx", transport="<TR>")
     ekle("L11b lock_object tanınmayan koleksiyon -> RED (fail-closed)", ok, d)
+    nok = "/sap/bc/adt/oo/classes/zcl_sd001_x/../cl_std"
+    ok, d = _lib_red(L, "delete_object", nok, "H", transport="<TR>")
+    ekle("L19 ⭐ delete_object `..` parcali URL -> RED + 0 olay", ok, d)
+    ok, d = _lib_red(L, "activate_object", "ZCL_SD001_X", nok)
+    ekle("L20 ⭐ activate_object Z ad + `..` parcali URL -> RED + 0 olay", ok, d)
     # Yaratma akisi: create_structure POST 201 -> (nesne SAP'de yeni) lock_object -> kapidan GECER
     c, o = _lib_istemci(L, yanitlar=[_Yanit(201)])
     _, exc, _ = _dene(c.create_structure, "ZSD001_S_YENI", [{"name": "A", "type": "char10"}], "d", _PKG,
@@ -720,6 +754,7 @@ _LIB = "scripts/sap_adt_lib.py"
 _OT = "scripts/object_types.py"
 _SC = "scripts/sap_client.py"
 _PM_KOSUL = "    if args.delete is not None or not args.verify_only:\n"
+_NOKTA_IF = "    if _nokta_parcasi_var(object_url):\n        return _nokta_hatasi(object_url)\n"
 _TE_SINIF = {"K10", "K11", "K14", "K15", "K16", "L18"}
 _TE_FG = {"K12", "K13", "K14", "K15", "K17", "L18f"}
 _L4 = {"L4a", "L4b", "L4c", "L4d", "L4e", "L4f", "L4g", "L4h"}
@@ -737,6 +772,12 @@ MUTASYONLAR = {
     # tek satır sökülürse (DEV_CORE #495): tablo dolu kalır, yalnız o koleksiyonun vektörleri düşer
     "--mutasyon-te-sinif": (_OT, "    'textelements/classes': 'class',", "", {"U6"} | _TE_SINIF),
     "--mutasyon-te-fugr": (_OT, "    'textelements/functiongroups': 'functiongroup',", "", {"U6"} | _TE_FG),
+    # nokta parcasi denetimi (karar basina bir) + kodlu bicim cozumu
+    "--mutasyon-nokta-yazma": (_OT, _NOKTA_IF + "    adlar = yazma_url_adlari(object_url)\n",
+                               "    adlar = yazma_url_adlari(object_url)\n", {"K19", "K19k", "L19"}),
+    "--mutasyon-nokta-akt": (_OT, _NOKTA_IF + "    adlar = yazma_url_adlari(object_url) if",
+                             "    adlar = yazma_url_adlari(object_url) if", {"K20", "L20"}),
+    "--mutasyon-nokta-kodlu": (_OT, "        yol = cozuk\n", "        break\n", {"K19k", "K20"}),
     "--mutasyon-validate": (_LIB, "        if not referans:\n            _ad_kapisi(name)\n", "", _L4 | {"S4"}),
     "--mutasyon-referans": (_LIB, "        if not referans:\n            _ad_kapisi(name)\n",
                             "        _ad_kapisi(name)\n", {"L5"}),
