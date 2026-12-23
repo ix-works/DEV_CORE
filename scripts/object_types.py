@@ -785,6 +785,25 @@ def _yazma_koleksiyonlari():
     yield from _YAZMA_EK_KOLEKSIYONLARI.items()
 
 
+def _nokta_parcasi_var(object_url) -> bool:
+    """URL yolunda `.` / `..` parcasi var mi? HTTP istemcisi (requests/urllib3) bunlari istek
+    gitmeden COZER: `.../classes/zcl_x/../cl_std` -> `.../classes/cl_std`; ad kapisi ise `zcl_x`'i
+    gorur. Hicbir arac boyle bir URL uretmez ⇒ iki karar da RED eder (yalniz `None` donmek
+    aktivasyonda ad denetimine duserdi). Kodlu ve benzeri bicimler de sayilir:
+    istemci `%2e`'yi `.` yapip sunucuya duz `..` gonderir; `%252e`, `%2f`, `\\` ve `..;x`
+    cozulmeden gider (telde olculdu). Sunucunun bunlari cozup cozmedigi OLCULMEDI."""
+    from urllib.parse import unquote
+    yol = str(object_url or '').split('?', 1)[0].split('#', 1)[0]
+    while (cozuk := unquote(yol)) != yol:
+        yol = cozuk
+    return any(p.split(';', 1)[0] in ('.', '..') for p in yol.replace('\\', '/').split('/'))
+
+
+def _nokta_hatasi(object_url) -> str:
+    return (f"Standart obje degistirme yasak (ADR 0005-A) — URL'de '.' / '..' parcasi var, istek "
+            f"baska bir nesneye gidebilir: {object_url!r}. YAZILMADI (SAP'ye istek gitmedi).")
+
+
 def yazma_url_adlari(object_url):
     """Yazma ucunun URL'inden [(SAP adi, tip), ...] | None (cozulemedi — cagiran RED sayar).
 
@@ -831,9 +850,11 @@ def url_ad_alani_hatasi(object_url, *, root=None):
     `delete_object`): URL'deki nesne ad(lar)i musteri ad alaninda mi? -> hata metni | None.
 
     Karar `push_ad_alani_hatasi`'dadir (tek kaynak, L-grup include istisnasi dahil). Ad URL'den
-    cozulemezse RED (fail-closed). Nesnenin VAR OLUP OLMADIGINA bakmaz (saf metin) ⇒ yaratma
-    akisinda henuz olmayan musteri nesnesinin kilidi yanlis RED almaz.
+    cozulemezse ya da yolda `.`/`..` varsa RED (fail-closed).
+    Nesnenin VAR OLUP OLMADIGINA bakmaz (saf metin) ⇒ yaratma akisinda henuz olmayan musteri nesnesinin kilidi yanlis RED almaz.
     """
+    if _nokta_parcasi_var(object_url):
+        return _nokta_hatasi(object_url)
     adlar = yazma_url_adlari(object_url)
     if adlar is None:
         return (f"Standart obje degistirme yasak (ADR 0005-A) — yazma URL'inden nesne adi "
@@ -856,8 +877,11 @@ def aktivasyon_ad_alani_hatasi(object_name, object_url, *, ad_da=True, root=None
         (ör. sinif metodu `CLAS/OM;name=<METOT>`), musteri adi degildir; yalniz URI denetlenir.
       · URL cozulemezse (ör. URL yerine tip belirteci verilmis) ad tipsiz denetlenir; ad da
         bossa RED (fail-closed).
+      · URL yolunda `.`/`..` varsa ada bakilmaksizin RED (`_nokta_parcasi_var`).
     Varlik sorgusu YOK (saf metin).
     """
+    if _nokta_parcasi_var(object_url):
+        return _nokta_hatasi(object_url)
     adlar = yazma_url_adlari(object_url) if object_url else None
     if adlar is None:
         return push_ad_alani_hatasi(object_name, None, root=root)
