@@ -789,8 +789,9 @@ def _nokta_parcasi_var(object_url) -> bool:
     """URL yolunda `.` / `..` parcasi var mi? HTTP istemcisi (requests/urllib3) bunlari istek
     gitmeden COZER: `.../classes/zcl_x/../cl_std` -> `.../classes/cl_std`; ad kapisi ise `zcl_x`'i
     gorur. Hicbir arac boyle bir URL uretmez ⇒ iki karar da RED eder (yalniz `None` donmek
-    aktivasyonda ad denetimine duserdi). Kodlu (`%2e`, `%2f`, cift kodlama), `\\` ayracli ve
-    `..;x` bicimleri de sayilir: istemci cozmez, sunucunun cozup cozmedigi OLCULMEDI."""
+    aktivasyonda ad denetimine duserdi). Kodlu ve benzeri bicimler de sayilir:
+    istemci `%2e`'yi `.` yapip sunucuya duz `..` gonderir; `%252e`, `%2f`, `\\` ve `..;x`
+    cozulmeden gider (telde olculdu). Sunucunun bunlari cozup cozmedigi OLCULMEDI."""
     from urllib.parse import unquote
     yol = str(object_url or '').split('?', 1)[0].split('#', 1)[0]
     while (cozuk := unquote(yol)) != yol:

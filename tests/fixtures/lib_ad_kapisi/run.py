@@ -290,7 +290,7 @@ def bolum_k(OT, AP):
     ekle("K21 KAHIN requests `..`'yi istekten once cozer (kusurun on kosulu)",
          cozulen == [kok + "oo/classes/cl_std", kok + "textelements/classes/cl_std",
                      kok + "oo/classes/cl_std/source/main"], cozulen)
-    duz = ("oo/classes/zcl_x/source/main?a=../b", "oo/classes/zcl_x#../y", "programs/programs/z..x",
+    duz = ("oo/classes/zcl_x/source/main?a=x/../b", "oo/classes/zcl_x#x/../y", "programs/programs/z..x",
            "oo/classes/zcl_x/includes/implementations/m.x")
     r = {u: h(kok + u) for u in duz}
     ekle("K22 KONTROL sorguda / parcada / adin icinde nokta -> nokta reddi YOK",
@@ -777,6 +777,8 @@ MUTASYONLAR = {
                                "    adlar = yazma_url_adlari(object_url)\n", {"K19", "K19k", "L19"}),
     "--mutasyon-nokta-akt": (_OT, _NOKTA_IF + "    adlar = yazma_url_adlari(object_url) if",
                              "    adlar = yazma_url_adlari(object_url) if", {"K20", "L20"}),
+    "--mutasyon-nokta-sorgu": (_OT, "    yol = str(object_url or '').split('?', 1)[0].split('#', 1)[0]\n",
+                               "    yol = str(object_url or '')\n", {"K22"}),
     "--mutasyon-nokta-kodlu": (_OT, "        yol = cozuk\n", "        break\n", {"K19k", "K20"}),
     "--mutasyon-validate": (_LIB, "        if not referans:\n            _ad_kapisi(name)\n", "", _L4 | {"S4"}),
     "--mutasyon-referans": (_LIB, "        if not referans:\n            _ad_kapisi(name)\n",
@@ -800,7 +802,7 @@ MUTASYONLAR = {
     "--mutasyon-set-source": (_LIB, "        _url_ad_kapisi(object_url)\n        # Ensure /source/main suffix",
                               "        # Ensure /source/main suffix", {"L12"}),
     "--mutasyon-delete": (_LIB, "        _url_ad_kapisi(object_url)\n        from urllib.parse import quote\n",
-                          "        from urllib.parse import quote\n", {"L13"}),
+                          "        from urllib.parse import quote\n", {"L13", "L19"}),
     # eski sıra: `_CL_` sınıf erken dönüşü müşteri kontrolünden ÖNCE ⇒ SAP_CL_X kabul (V1 düşer)
     "--mutasyon-vo-sira": (_LIB, "\n    if not _ap.musteri_adi_mi(name_upper, root=_explicit_working_dir):\n",
                            "\n    if object_type and object_type.lower() == 'class' and '_CL_' in name_upper:\n"
@@ -848,7 +850,7 @@ MUTASYONLAR = {
     "--mutasyon-akt-parti": (_OT, "for uri, ad in refs)\n    return [h for h in sonuc if h]\n",
                              "for uri, ad in refs[:1])\n    return [h for h in sonuc if h]\n", {"L16", "R1"}),
     "--mutasyon-lib-akt": (_LIB, "        _aktivasyon_kapisi([(object_url, object_name)])\n        sonuc = self._activate_object_iki_faz",
-                           "        sonuc = self._activate_object_iki_faz", {"L15", "L15u", "L15n", "L15c"}),
+                           "        sonuc = self._activate_object_iki_faz", {"L15", "L15u", "L15n", "L15c", "L20"}),
     "--mutasyon-lib-toplu": (_LIB, "        _aktivasyon_kapisi([(a['uri'], a['name']) for a in ref_attrs], ad_da=False)\n",
                              "", {"L16"}),
     "--mutasyon-lib-toplu-ad": (_LIB, "for a in ref_attrs], ad_da=False)\n", "for a in ref_attrs], ad_da=True)\n", {"L16k"}),
