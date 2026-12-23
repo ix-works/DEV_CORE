@@ -439,8 +439,10 @@ Kapının geçirmesi yazmanın çalıştığını göstermez.
    kendisi (`oo/classes/…`) değil, metin kaynağıdır.
 3. **Yaz:** `PUT …/source/symbols?lockHandle=<h>&corrNr=<TRANSPORT>` → 200. `Accept`
    `application/vnd.sap.adt.textelements.symbols.v1`, `Content-Type` aynı değer + `; charset=utf-8`, `If-Match` = 1. adımın
-   `ETag`'i. Gövde: `@MaxLength:20` CRLF `001=metin` CRLF CRLF. Ham istek gönder: `set_object_source` URL'in sonuna
-   `/source/main` ekler, bu uca uymaz.
+   `ETag`'i. Gövde: `@MaxLength:20` CRLF `001=metin`; son satırdan sonra satır sonu YOK
+   (§23.7 ile aynı kural; tek sembolde sonda CRLF CRLF de kabul edildi, SAP kırptı). Ham istek gönder: `set_object_source` URL'in sonuna
+   `/source/main` ekler, bu uca uymaz. İstek `_get_headers()` + `_request_with_csrf_retry()` ile gider; kilit gerçek handle
+   dönmezse (`NO_LOCK_SUPPORT` / `IMPLICIT_LOCK`) PUT atılmaz: §23.7 "6 ZORUNLU CEPHE" madde 1, 3, 4.
 4. **Kilidi bırak** (`finally`), sonra **aktive et:** uri `/sap/bc/adt/textelements/classes/<cls>`, tip `CLAS/OCX` → 200,
    `activationExecuted=true`. O ana kadar yeni metin yalnız inaktif sürümdedir.
 5. **Doğrula:** `…/source/symbols?version=active` gönderilen gövdeyle aynı olmalı. SAP sondaki boş satırları kırpar;
@@ -452,7 +454,8 @@ Kapının geçirmesi yazmanın çalıştığını göstermez.
   yazdı. Havuzu PUT'tan hemen önce yeniden oku.
 - Yalnız `CLAS/OC` (sınıf) aktivasyonu da yeni metni aktife geçirdi; ama o denemede havuz daha önce bir kez aktive
   edilmişti. **İlk** aktivasyon yalnız `CLAS/OCX` ile ölçüldü ⇒ `CLAS/OCX` kullan.
-- Bekleyen havuz inaktif nesne listesinde sınıftan ayrı bir satırdır: tip `PROG/PX`, ad `<cls>` + `=` dolgusu + `CP`.
+- Bekleyen havuz inaktif nesne listesinde sınıftan ayrı bir satırdır: tip `PROG/PX`, ad `<cls>` + `=` dolgusu + `CP`,
+  adres `textelements/classes/<cls>`.
   Bu satır varken `adt_inactive_objects` `tadir_kontrolu_belirsiz` döner.
 
 **Ölçülmedi:** birden çok sembollü ya da dolu havuz · sembol silme · `@MaxLength` aşımı · fonksiyon grubu metin yazımı
