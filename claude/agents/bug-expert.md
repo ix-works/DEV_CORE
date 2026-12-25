@@ -119,6 +119,11 @@ Her bulgu: `[TİP·SEVERITY·KANIT] dosya:satır — sorun — failure-mode/eksi
 kelime (ör. "BULGU", "ilgisiz") hükümsüz sayılır ve `--verify-report` raporu reddeder. `WARN` ve `ÇÜRÜTÜLDÜ`
 satırları bulgu tablosuna girmez; ihlal olduğuna hükmettiğin her satır `FAIL→F<n>` olur. Programın uygulanabilir saydığı her ID tabloda olmalı; kanıtsız `PASS` yazma ("baktım" ≠ kanıt). Sonunda: tip+severity-sayım tablosu + tek-kelime **VERDICT** (ÖNERİ'ler verdict'i etkilemez) + (varsa) "pre-existing AYRI" listesi + **"Sistemde kalan doğrulamalar"** bölümü (zorunlu): yerelde/salt-okur kanıtlayamadığın, canlıda (gateway/kullanıcı testi) doğrulanması gereken her kontrol — madde, neden yerelde kanıtlanamadı, kim doğrular. Liste boş değilse raporda "kanıtlandı" deme; PASS = "baktığım yüzeyde bulgu yok"tur, "canlıda kanıtlandı" değil (KAPSAM BEYANI).
 
+**METİN TABLOSU (koşullu bölüm):** değişiklik kullanıcının gördüğü bir metni ekliyor ya da değiştiriyorsa, ya da
+mevcut mesajı yeni bir koşulda ürettiriyorsa kapsama tablosunun altına, kendi başlığıyla
+`core/standards/14-kullanici-mesaji-kalitesi.md` §4 tablosunu koy (BE-90 · FE-59 · DOC-TS-09). Depoda dosyası olmayan
+mesaj sınıfı ve domain metnini canlıdan oku. Şiddet §5'tedir; zevk farkı bulgu değildir.
+
 ## BÜYÜK İNCELEME — BÖL
 Diff birden çok türe yayılıyorsa (BE + FE + doküman) ya da tek türde kapsama tablosu uygulanabilir madde sayısı
 nedeniyle hepsine kanıtlı hüküm veremeyeceğin büyüklükteyse: **yüzeysel geçme.** Önce programı koş (adım 2b), sonra:

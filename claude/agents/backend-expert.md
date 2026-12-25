@@ -104,6 +104,9 @@ Tetiklenen satırı AÇ ve oku.
   karşılaştır (`SAPClient().adt_client.pretty_print(None, <kaynak>)` — kilit/PUT yok; yalnız değişen
   birimler) — çünkü ATC `CI_PRETTY_PRINT` birim başına yalnız ilk farkı
   bildirir ve sonradan kovalamak ATC + push döngüsüdür (BE-88).
+- Kullanıcının göreceği mesaj, mail ya da durum metnini yazarken ya da mevcut mesajı yeni bir koşulda
+  ürettirirken `core/standards/14-kullanici-mesaji-kalitesi.md`'nin beş sorusunu uygula, metni üretildiği
+  koşulla birlikte lidere öner, onaysız metni yazma — çünkü biçimi doğru metin de yanlış yönlendirebilir (BE-90).
 
 ## 🧪 TESLİM ÖNCESİ ÖZ-DENETİM — ortak kontrol programı (ZORUNLU)
 abaplint'ten SONRA, `BUG_GATE_READY` göndermeden ÖNCE. Değişiklik commit'liyse `--diff <aralık>` kullan

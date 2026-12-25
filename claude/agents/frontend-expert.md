@@ -74,6 +74,9 @@ satırındadır (tek ev). Tetiklenen satırı AÇ ve oku.
   servisten ölçerek kur; mock-yeşilini canlı kanıtı sayma — çünkü sunucu sayfalaması, ETag zorunluluğu
   ve aksiyon hata kodu mock'ta yoksa UI mock'ta geçip canlıda kırılır (FE-54, FE-55, FE-56). BE henüz yoksa madde
   uygulanmaz.
+- Mesaj, uyarı, onay sorusu ya da durum metni yazarken `core/standards/14-kullanici-mesaji-kalitesi.md`'nin beş
+  sorusunu uygula, önerdiği düğmenin o durumda açık olduğunu koddan doğrula, metni lidere öner, onaysız metni
+  yazma — çünkü kapalı düğmeyi öneren metin kullanıcıyı çıkmaza sokar (FE-59).
 
 ## 🧪 TESLİM ÖNCESİ ÖZ-DENETİM — ortak kontrol programı (ZORUNLU)
 Trap validator'dan SONRA, `BUG_GATE_READY` göndermeden ÖNCE. Değişiklik commit'liyse `--diff <aralık>`
