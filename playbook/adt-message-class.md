@@ -40,6 +40,9 @@ python scripts/create_message_class.py --name ZSD001_MSG \
 
 **2) MESAJLARI YAZ** — 📦 **`scripts/populate_message_class.py`** — shell'e CSV'den toplu mesaj.
 
+> **Metni yazmadan önce (BE-90):** her yeni/değişen mesaj [`standards/14`](../standards/14-kullanici-mesaji-kalitesi.md)'ün beş
+> sorusundan geçer ve kullanıcının onayladığı metindir — çünkü biçimi doğru bir mesaj da yanlış yönlendirebilir.
+
 ```powershell
 # CSV format (UTF-8, header'lı):
 #   msgno,msgtext,selfexplainatory

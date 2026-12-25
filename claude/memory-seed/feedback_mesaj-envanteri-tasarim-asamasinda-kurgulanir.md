@@ -12,8 +12,9 @@ Bir SAP geliştirmesinin üreteceği **HER** mesaj, TS'te bir **ENVANTER** olara
 &1..&4 anlamı · Üretim noktası (sınıf/metot) · Kullanıcı aksiyonu`.
 Build sırasında yeni mesaj ihtiyacı doğarsa **TS revize edilir** — "sonra ekleriz" YOK.
 
-**Why:** Mesaj metnini **yalnız kullanıcı verebilir** ([[feedback_zli-obje-text-tahmin-yasak]],
-ADR 0005-D). Dolayısıyla TS'te eksik bırakılan her mesaj, build'in tam ortasında **bloke eden
+**Why:** Mesaj metnini **AI önerir, kullanıcı açıkça onaylar**; onaysız metin yazılmaz
+([[feedback_zli-obje-text-tahmin-yasak]], `core/standards/14-kullanici-mesaji-kalitesi.md` §3,
+kullanıcı kararı 2026-12-25). Dolayısıyla TS'te eksik bırakılan her mesaj, build'in tam ortasında **bloke eden
 bir onay turu** açar ve iş durur. Bu **iki kez ölçüldü**: <PAKET-A>'da `210/211/212`
 (2026-08-24) ve `213`+`214` (2026-08-29) — aynı sınıf, beş gün arayla.
 ⚠ Sorun ARAÇ DEĞİLDİ: `create_message_class.py` + `populate_message_class.py --messages-csv`
@@ -29,11 +30,11 @@ sınıfın tamamını programatik yazıyor, SE91 gerekmiyor. Boşluk **kural-şe
   reviewer ile taşınıyor ([[feedback_gate-moratoryumu-bes-sart]]).
 
 **How to apply:**
-- TS yazarken mesaj envanterini **doldur**; metni kullanıcıdan **iste** (numarasıyla, tipiyle,
-  yer tutucularıyla birlikte) — hepsini MUTABAKAT'ta **tek turda** onaylat.
+- TS yazarken mesaj envanterini **doldur**; metni **öner** (numarası, tipi, yer tutucuları ve
+  üretildiği koşulla birlikte; std 14'ün beş sorusuna göre) — hepsini MUTABAKAT'ta **tek turda** onaylat.
 - **≤73 karakter** ölçülmüş bir sınırdır: T100-`TEXT` = `CHAR 73`
   (`populate_message_class.py:79 T100_TEXT_MAXLEN`, fail-closed). Aşan metin TS'e yazılamaz,
-  kullanıcıdan kısaltılmışı istenir.
+  kısaltılmışı önerilip onaya sunulur.
 - Yer tutucular **numaralı** (`&1..&4`), çıplak `&` DEĞİL — sıra TS'ten okunamazsa
   `MESSAGE … WITH` sırası tahmine kalır.
 - **Üretim noktası kolonu boş bırakılamaz:** `doc-checklist` `DOC-CR-01 ①` ters-yön kontrolü

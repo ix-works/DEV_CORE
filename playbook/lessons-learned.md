@@ -852,7 +852,7 @@ Fixture/talimat-bakımı işi yapan herkes için (akış: [`howto-talimat-dosyas
 - **İKİ KISIT BİRDEN (bu yüzden pahalı):** ADT-push `STRUCTURE` yazımını **upload anında** reddeder
   (`[400] FUNC_ADT 015` — *"Parameter `<P>` declares no type"*), ABAP ise `TYPE` sonrası TTYP ister.
   Tek geçerli biçim: **`TYPE <tablo_tipi>`**. Satır tipi o yapı olan bir `Z<PKG>_TT_<KONU>` yaratılır
-  (⚠ **yeni DDIC objesi ⇒ ad + kısa metin KULLANICIDAN**, ADR 0005-D). Standart tipler hazırdır
+  (⚠ **yeni DDIC objesi ⇒ adı (canlı kontrolden sonra) ve kısa metni AI önerir, kullanıcı onaylar**, ADR 0005 A12-EK / D). Standart tipler hazırdır
   (`BAPIRET2_T`) — mesaj tablosu için yeni tip yaratma.
 - **Neden bu PATTERN yazıldı — kural VARDI ama YANLIŞTI:** `adt-rap.md` RFC-sarıcı tuzak (b)
   *"`TYPE <struct>`"* diyordu. Ajan kuralı **okudu, uyguladı** ve tam bu hatayı üretti.

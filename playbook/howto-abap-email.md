@@ -104,6 +104,9 @@ ENDFORM.
 Etiket|değer hizası için **2-kolon `<table>`** + **sabit etiket-kolon genişliği** + inline kenarlık/padding.
 `<div class="kv"><span class="k">` deseni §3.1 yüzünden hizasız çıkar.
 
+> **Mail metni de kullanıcı mesajıdır (BE-90):** konu ve gövde metnini yazarken
+> [`standards/14`](../standards/14-kullanici-mesaji-kalitesi.md)'ün beş sorusu ve kullanıcı onayı uygulanır.
+
 ### 3.4 Sayı formatı — locale güvenli, birim-doğru
 - **ADET / adet (piece):** TAM SAYI → `|{ val DECIMALS = 0 }|`. Ondalık gösterme (canlı bug: 10 adet → "10.000").
 - **Miktar / KG / tutar:** ondalıklı → `|{ val DECIMALS = 3 }|` (alanın decimal'ine göre).

@@ -208,7 +208,7 @@ def load_dataelements_from_csv(csv_path: Path) -> list:
             '    ETIKETSIZ DTEL yaratirdi; sinir asan label SESSIZCE KIRPILIRDI;\n'
             '    bos `type_kind` sessizce `domain` olur ve BOS `typeName` ile\n'
             '    "domain bagi KAYBOLUR" (HTTP 201 doner ama DTEL bozuktur).\n'
-            '  ⛔ Bu arac METIN ONERMEZ (ADR 0005-D): eksik metinleri KULLANICIDAN al.\n'
+            '  ⛔ Bu arac METIN URETMEZ (ADR 0005-D: 4 label + description dolu): eksik metni oner, KULLANICIYA ONAYLAT.\n'
             '  Eksik/gecersiz alanlar:\n%s\n'
             '  (Not: `0` GECERLI bir decimals degeridir — acikca yazildiginda kabul edilir.)'
             % (len(eksikler), detay))

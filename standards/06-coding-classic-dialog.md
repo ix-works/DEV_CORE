@@ -113,6 +113,7 @@ Kolonlar göster/gizle + Excel export. Klasik ALV'de bunlar `CL_GUI_ALV_GRID` +
   selection-text ile yazılır (canlı pratik: paket `programs/textpool/` örnekleri).
   Template ileride başka sebeple revize edilirse text-element'e geçiş o pakette değerlendirilir.
 - TEXT-xxx, selection texts, GUI title, status text → **TR ve tam**. ADR 0005-D: Z text TR.
+- Kullanıcıya mesaj, uyarı ya da onay sorusu yazarken → [`14`](14-kullanici-mesaji-kalitesi.md)'ün beş sorusu (BE-90).
 - **Two-pass dil kuralı:** create EN gelirse → TR'ye senkronla; master = TR
   ([[feedback_mcp-post-shell-en-master-lang]]).
 - **⚠️ TEYİT EDİLDİ (2026-06-02): `push_source` text pool'u KAPSAMAZ** — sadece `source/main`.
