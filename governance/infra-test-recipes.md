@@ -4410,3 +4410,19 @@ CLAUDE_PROJECT_DIR=<proje kökü> python scripts/oturum_durumu.py --kapanis --no
   aktif paket kaynakları ayrışınca HER değer taşınır (tek değer seçilmez) · KAPSAM BEYANI koşan satırlardan türetilir.
 - **Gerçek proje kum kontrolü:** koşu öncesi/sonrası `git status --short` aynı · `.tmp/.core_fetch_cache.json` md5 aynı.
 - **Bilinen sınır:** kova ve paket eşlemesi anahtar kelimeyle SEZGİSEL (çıktı bunu yazar).
+
+## B126 — Kullanıcı mesajı kalitesi: std 14 · BE-90 / FE-59 / DOC-TS-09 (2026-12-25)
+
+```
+python tests/fixtures/checklist_check/run.py                                # M1 M1n M2-M5 dahil hepsi ok
+python tests/fixtures/checklist_check/run.py --mutasyon-verify-elle         # düşen küme = {M4, V3}
+python scripts/validators/checklist_check.py --harita-denetim               # map ↔ checklist tutarlı
+python scripts/validators/checklist_check.py --repo . --reach               # BE-90 · FE-59 · DOC-TS-09 PASS
+```
+
+- **M2 örnek tabloyu std 14 §4'ten OKUR:** tablonun başlığı (`| Metin / no |`) değişirse M2 düşer. Sütun adı `ID` olursa
+  ya da ilk hücreye checklist kimliği girerse `--verify-report` onu kapsama satırı sanar (M5 bunu ölçer).
+- **Eski hükmün geri gelmediği tarama:** `rg -n -i "yalnız kullanıcı verebilir|AI önermez|metin önermez" standards playbook claude scripts`
+  → beklenen: yalnız standarda eklenen append alanı adını anlatan satırlar.
+- **Kör nokta:** yalnız mesaj sınıfı ya da domain metni değişip depoda dosyası yoksa program BE-90'ı listelemez;
+  std 14 §4 canlıdan okumayı ister. Metin tablosunun varlığını hiçbir araç denetlemez.

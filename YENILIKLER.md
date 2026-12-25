@@ -14,6 +14,18 @@ elle yapılacak adım (varsa).
 
 ---
 
+## 2026-12-25 — Kullanıcı mesajları beş sorudan geçer; metni AI önerir, siz onaylarsınız
+
+- **Ne geldi:** [`standards/14`](standards/14-kullanici-mesaji-kalitesi.md). Her yeni ya da değişen mesaj, mail, ekran
+  uyarısı ve durum metni için: ne oldu ve hangi kayıtta belli mi · üretildiği her durumda doğru mu · önerdiği adım o
+  durumda yapılabiliyor mu · teknik olmayan kullanıcı anlar mı · önem derecesi doğru mu.
+- **Kimin için:** ekran, mesaj sınıfı ya da mail içeren her geliştirme.
+- **Nasıl görünür:** inceleme raporunda değişen her metin için kısa bir tablo olur (metin, üretildiği yer ve koşul,
+  değerlendirme, önerilen metin). Yanlış yönlendiren metin işi durdurur; değişmeyen eski metin durdurmaz.
+- **Değişen çalışma biçimi:** mesaj metnini artık sizden beklemek yerine AI önerir. Siz açıkça onaylamadan hiçbir metin
+  yazılmaz.
+- **Elle yapılacak adım:** yok.
+
 ## 2026-12-21 — Kesin yasak A daraltıldı: bağımsız Z DDIC adını AI önerir (canlı kontrol + onay)
 
 - **Ne değişti:** ADR 0005'e A12-EK eklendi. Standarda **eklenmeyen** Z DDIC objesinin (domain, DTEL, yapı,

@@ -17,7 +17,7 @@ NEDEN VAR (kayıt #30②, 2026-08-29 — ölçümle gerekçelendirildi):
 
 ⛔ AD ÖNERMEZ: bu gate DTEL/domain **adı önermez, üretmez, düzeltmez** — ad önerisi
    canlı kontrolden sonra lider/expert'in, onay kullanıcının işidir (ADR 0005 A12-EK). Yalnızca **var/yok · biçim · doluluk · uzunluk** denetler.
-   Bir alan boşsa "şunu yaz" demez; "boş, kullanıcıdan al" der.
+   Bir alan boşsa "şunu yaz" demez; "boş, onaylı metin gerekli" der.
 
 DENETLENEN KURALLAR (her biri kaynağından okundu, özetten değil):
   R1 `name` dolu; Z/Y ya da bildirilmiş /<NS>/ ile başlıyor            → KESİN YASAKLAR madde A/D
@@ -125,10 +125,10 @@ def _dosyayi_denetle(yol: Path, bulgular: list) -> bool:
         for alan in ("short", "medium", "long", "heading"):
             deger = (r.get(alan) or "").strip()
             if not deger:
-                # ⛔ Metin ÖNERMİYORUZ — yalnız eksikliği bildiriyoruz (ADR 0005-D).
+                # ⛔ Bu gate metin üretmez — yalnız eksikliği bildirir; öneri ajanın, onay kullanıcının.
                 bulgular.append((str(yol), yer,
                                  f"R2: '{alan}' label BOŞ — 4 label TAM olmalı "
-                                 f"(metni KULLANICI belirler)"))
+                                 f"(metni KULLANICI onaylar)"))
             elif len(deger) > _MAX[alan]:
                 bulgular.append((str(yol), yer,
                                  f"R4: '{alan}' {len(deger)} karakter > {_MAX[alan]} "
@@ -183,7 +183,7 @@ def main() -> int:
     for yol, yer, mesaj in bulgular:
         print(f"  - {Path(yol).name} :: {yer} :: {mesaj}")
     print("\n⛔ ADR 0005-D: 4 label TAM ve master_language'de, description boş bırakılamaz.")
-    print("   Bu gate METİN ÖNERMEZ — eksik metinleri KULLANICIDAN al, sonra tekrar koş.")
+    print("   Bu gate METİN ÜRETMEZ — eksik metni öner, KULLANICIYA ONAYLAT, sonra tekrar koş.")
     return 1
 
 

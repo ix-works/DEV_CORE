@@ -74,7 +74,7 @@ c = L.SAPADTClient()
 CALL = {                                  # skaler parametreler (istediğini ver, gerisi varsayılan)
     "IV_PROGRAM":     "Z____P_XXX",
     "IV_DYNPRO":      "0100",             # TAM 4 HANE (bkz. §2.4 rc=300)
-    "IV_TITLE":       "<<KULLANICI>>",    # TR metin — AI UYDURMAZ (ADR 0005-D)
+    "IV_TITLE":       "<<ONAYLI METIN>>", # TR metin — AI önerir, kullanıcı onaylar; onaysız yazma
     "IV_SCREEN_TYPE": "DOCKING",          # DOCKING | CONTAINER
     "IV_MODE":        "WRITE",
     "IV_RECREATE":    " ",

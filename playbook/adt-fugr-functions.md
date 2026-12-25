@@ -134,7 +134,7 @@ ENDFUNCTION.
 >   ⚠ **NİTELEYİCİYİ DÜŞÜRME:** ölçüm `processingType=normal` FM'de yapıldı — **RFC-enabled
 >   (`FMODE='R'`) hâli ÖLÇÜLMEDİ** ve yukarıdaki "RFC işaretlenince sertleşir" kuralı orada
 >   geçerlidir. ⇒ `LIKE` çalışır ama **önerilmez**; **TTYP yolu kanıtlıdır ve tercih edilir.**
-> ⚠ **Yeni tablo tipi = yeni DDIC objesi** ⇒ adını AI canlı kontrolden sonra önerir, kullanıcı onaylar (ADR 0005 A12-EK); **kısa metni KULLANICI verir** (ADR 0005-D).
+> ⚠ **Yeni tablo tipi = yeni DDIC objesi** ⇒ adını AI canlı kontrolden sonra önerir, kullanıcı onaylar (ADR 0005 A12-EK); **kısa metni de AI önerir, kullanıcı onaylar** (dolu ve TAM: ADR 0005-D).
 > Yaratım: `scripts/create_table_type.py` · reçete: [`adt-tables-structures.md`](adt-tables-structures.md).
 >
 > ⭐ **Neden burada yazılı:** bu tuzak [`adt-rap.md`](adt-rap.md) §RFC-sarıcı bölümünde de vardı, ama

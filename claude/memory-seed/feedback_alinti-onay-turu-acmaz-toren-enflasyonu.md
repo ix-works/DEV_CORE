@@ -11,9 +11,10 @@ metadata:
 
 `feedback_zli-obje-text-tahmin-yasak` zaten şunu söylüyor: *"Önce kanonik kaynağı ara.
 **Bulunduysa öneri değil ALINTI yap.**"* ⇒ Alıntının onaya sunulacak bir şeyi yoktur.
-Kullanıcı onayına **yalnız** şu ikisi gider:
+Kullanıcı onayına **yalnız** şu üçü gider:
 1. **Yeni bir iş kavramının** görünen adı / durum metni (ölçümle türetilemez)
 2. **Z'li objenin DDIC etiketleri** (ADR 0005-D, 4 field label)
+3. **Kaynağı olmayan yeni kullanıcı mesajı** (AI önerir; `core/standards/14-kullanici-mesaji-kalitesi.md` §3)
 
 ⛔ **Bir anahtara `[TS]`/`[ONERI]` damgası vurup onayı ERTELEMEK yapılmaz.**
 Damga **provenance**'tır — *"bunu şu belgeden aldım"*. Onay **kuyruğu** değildir.

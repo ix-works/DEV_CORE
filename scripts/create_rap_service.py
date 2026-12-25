@@ -54,8 +54,8 @@ BCLASS_DESC = ""                       # behavior class description; --bclass-de
 # `"Sefer Başlık davranış uygulaması"`. Script her yeni serviste kullanıldığı için ZSD001'e
 # özgü bu metinler başka paketlerin objelerine de yazılıyordu = kopya-metin borcunun ÜRETECİ
 # (SRVB'de aynı sınıf 2026-06-25'te `--srvb-label` ile kapatılmıştı; bu onun eşleniği).
-# ⛔ VARSAYILAN YOK, TÜRETME YOK: ADR 0005-D uyarınca Z obje metnini AI ÖNERMEZ — operatör
-# verir. Boşsa `_zorunlu_desc()` akışı DURDURUR (sessizce yanlış metin yazmaktansa dur).
+# ⛔ VARSAYILAN YOK, TÜRETME YOK: Z obje metnini AI önerir ama KULLANICI ONAYLAR; araç onaylı
+# metni parametreyle alır. Boşsa `_zorunlu_desc()` akışı DURDURUR (sessizce yanlış metin yazmaktansa dur).
 
 SRVD_BASE = "/sap/bc/adt/ddic/srvd/sources"
 SRVB_BASE = "/sap/bc/adt/businessservices/bindings"
@@ -270,14 +270,14 @@ def _zorunlu_desc(deger, bayrak, obje):
     düzeltmek REST'ten güvenilir DEĞİLDİR (playbook/adt-rap.md §32.6b: mevcut objenin
     yalnız `adtcore:description`'ını değiştirme denemesi GET 200 → LOCK 200 → PUT **423**;
     sonuç *"CREATE anında doğru ver, ya da Eclipse'te elle düzelt"*). Yani yanlış metin
-    ucuz değil — kalıcı. Bir varsayılan üretmek (ör. addan türetmek) de ADR 0005-D ihlalidir:
-    Z obje metnini AI ÖNERMEZ, kullanıcı belirler.
+    ucuz değil — kalıcı. Bir varsayılan üretmek (ör. addan türetmek) onaysız metin yazmaktır:
+    Z obje metnini AI önerir, kullanıcı onaylar; araç kendiliğinden üretmez.
     """
     if (deger or "").strip():
         return deger.strip()
     raise SAPADTError(
         f"{obje} açıklaması BOŞ — `{bayrak} \"<TR açıklama>\"` ver. "
-        f"Varsayılan ÜRETİLMEZ (ADR 0005-D: Z obje metnini kullanıcı belirler). "
+        f"Varsayılan ÜRETİLMEZ (Z obje metnini kullanıcı onaylar; öneriyi onaylat, sonra ver). "
         f"Not: açıklama create anında yazılır; sonradan REST ile düzeltmek 423 verir "
         f"(playbook/adt-rap.md §32.6b) — yani şimdi doğru vermek TEK ucuz an."
     )
@@ -1273,8 +1273,8 @@ def main():
                          "SRVD_LABEL'dan '<label> bağlama' türetilir")
     ap.add_argument("--bdef-desc", default="",
                     help="BDEF açıklaması (TR, ZORUNLU — bdef/all adımlarında). "
-                         "Varsayılan YOK: ADR 0005-D uyarınca Z obje metnini "
-                         "kullanıcı belirler, AI önermez")
+                         "Varsayılan YOK: Z obje metnini AI önerir, "
+                         "kullanıcı onaylar; araç metin üretmez")
     ap.add_argument("--bclass-desc", default="",
                     help="Behavior class açıklaması (TR, ZORUNLU — bclass/all "
                          "adımlarında). Varsayılan YOK (ADR 0005-D)")

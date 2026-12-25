@@ -115,7 +115,7 @@ SAP, Behavior Definition'ın adının **root view entity ile aynı** olmasını 
 | **A** Std obje koruma | Interface/projection view **sadece Z tablo/Z CDS** kaynaklı. Std CDS/BO append/extend etme. Std behavior'a `extension` yazma yasak. |
 | **B** Std tablo direkt I/U/D | Behavior EML'i (managed) **sadece Z tablo**a yazar. Std doküman gerekiyorsa unmanaged + **released BAPI/RFC** (sıra: released API→BAPI→RFC FM→BDC→manuel — [`10`](10-standart-veriye-yazma-api-secimi.md)). Std tabloya `MODIFY ENTITIES`/SQL = YASAK. |
 | **C** Sistem state | Transport/package **yaratma yok**. BDEF/CDS/SD/SB hep kullanıcının verdiği aktif TR'ye. Service binding publish bir **transport** kullanır, yenisini yaratmaz. |
-| **D** Z text TR + tam | CDS `@EndUserText.label`, BDEF `@EndUserText`, SD başlığı **TR ve tam**; **tahmin edilmez** — <LEGACY_SOURCE> SEVKEMRI/TD spec'ten (hafıza: `feedback_zli-obje-text-tahmin-yasak`). Text, aktivasyon doğrulama readback'inde teyit edilir (mekanizma **tek-ev → §9**). |
+| **D** Z text TR + tam | CDS `@EndUserText.label`, BDEF `@EndUserText`, SD başlığı **TR ve tam**; **tahmin edilmez** — <LEGACY_SOURCE> SEVKEMRI/TD spec'ten (hafıza: `feedback_zli-obje-text-tahmin-yasak`). Kullanıcıya görünen mesaj (`reported`, durum metni) yazarken: [`14`](14-kullanici-mesaji-kalitesi.md) (BE-90). Text, aktivasyon doğrulama readback'inde teyit edilir (mekanizma **tek-ev → §9**). |
 
 **Field adları** `ZSDxxx_T_*` tablolarından **DDIC'ten okunur, tahmin edilmez** (hafıza: `feedback_<legacy_source>-field-adlari-sistem-bagimli`).
 

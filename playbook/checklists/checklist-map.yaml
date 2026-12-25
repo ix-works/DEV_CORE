@@ -599,6 +599,13 @@ maddeler:
     seviye: uyari
     yazan_kanali: standards/05-coding-rap.md
     not: "custom entity query provider + get_as_ranges; bizde ölçülmedi (DEV_CORE #425); kardeş eksen E NB (DEV_CORE #454); yazan kanalı std 05 §7 (backend-expert tanımı RAP işinde std 05'i okutur)"
+  - id: BE-90
+    sinif: C
+    uygulanir: ["*.abap", "*.cds", "*.ddl", "*.asddls", "*.ddls", "*messages*.csv", "*domains*.csv", "**/textpool/*.txt"]
+    kontrol: null
+    seviye: uyari
+    yazan_kanali: playbook/adt-message-class.md
+    not: "kanonik standards/14 (beş soru + metin tablosu); diff'te kullanıcıya görünen metin yoksa UYGULANMAZ; mesaj sınıfı/domain metninin depoda dosyası yoksa program bu maddeyi LİSTELEMEZ → canlıdan okunur (std 14 §4)"
   - id: FE-01
     sinif: A
     uygulanir: ["**/webapp/**/*.js"]
@@ -963,6 +970,13 @@ maddeler:
     seviye: bilgi
     yazan_kanali: claude/rules/ui5-freestyle.md
     not: "hatırlatma (ADR 0019 yeni gate yok): yeni rapor ekranı ①②③④ · mevcut rapora tutar/miktar kolonu ②③ · mevcut rapora toplam ②③ — bu iki dalda ① yalnız diff'in eklediği kütüphane adlı kopyada (mevcut kopya util zorla taşınmaz, yeni kopya eklenemez — std/03 §10.0.2 KAPSAM) · kütüphaneye taşıma ①②③④ · kütüphaneli rapora seçim varyantı ④ · seçim varyantlı rapora seçim alanı ④ (al/uygula/kirliMi kapsamı) · toplam A + Toplam'lı grid visibleRowCountMode · seçim varyantı (SecimVaryanti, raporKimligi persoKey'den harf duyarsız farklı + BÜYÜK harf, kirliMi verilir, ★ yalnız doldurur); işlem ekranı (seçim varyantı kullanıcıya sorulur), UI5 < 1.120 ve tetikleyicisiz bakım diff'i (toplam / kütüphane bağına dokunmayan) uygulanmaz (B120 · B123)"
+  - id: FE-59
+    sinif: C
+    uygulanir: ["**/webapp/**/i18n/*.properties", "**/messagebundle*.properties", "**/webapp/**/*.js", "**/webapp/**/*.view.xml", "**/webapp/**/*.fragment.xml"]
+    kontrol: null
+    seviye: uyari
+    yazan_kanali: claude/rules/ui5-freestyle.md
+    not: "kanonik standards/14 (beş soru + metin tablosu); mesaj/uyarı/onay sorusu/durum metni değişmiyorsa UYGULANMAZ"
   - id: DOC-KD-01
     sinif: C
     uygulanir: ["**/KD-*.md", "**/KD-*.html", "**/KD-*.htm"]
@@ -1175,6 +1189,13 @@ maddeler:
     kontrol: null
     seviye: uyari
     yazan_kanali: null
+  - id: DOC-TS-09
+    sinif: C
+    uygulanir: ["**/TS-*.md"]
+    kontrol: null
+    seviye: uyari
+    yazan_kanali: standards/04-documentation-fs-ts.md
+    not: "kanonik standards/14; DOC-TS-05 biçim+tamlık, bu madde metnin içeriği"
   - id: DOC-CR-01
     sinif: C
     uygulanir: ["**/KD-*.md", "**/KD-*.html", "**/KD-*.htm", "**/FS-*.md", "**/EK-*.md", "**/TS-*.md"]

@@ -41,6 +41,8 @@ Gate: `check_filter_search_pattern.py`.
 - **Sayısal input:** `type="Number"` KULLANMA → `type="Text"` + `onNumericLiveChange`.
 - **Merge-key padding:** `"10"` vs `"000010"` sessizce null üretir → `parseInt` ile normalize et.
 - **i18n:** etiket **HER İKİ** dosyada (`i18n.properties` + `i18n_tr.properties`); `i18n_tr` override eder.
+- **Mesaj, uyarı, onay sorusu, durum metni** yazarken → `core/standards/14-kullanici-mesaji-kalitesi.md`'nin beş sorusu +
+  kullanıcı onayı; çünkü önerdiği düğme o durumda kapalı olan metin kullanıcıyı çıkmaza sokar (FE-59).
 - **Decimal:** ABAP decimal'i OData gövdesine `WRITE ... TO` ile yazma (locale bozar).
   Gate: `check_decimal_write_to.py`.
 

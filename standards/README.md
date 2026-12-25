@@ -3,7 +3,7 @@ applies_to: [s4_private]
 layer: L2
 scope: project-wide
 type: index
-last-updated: 2026-10-18
+last-updated: 2026-12-25
 ---
 
 # Standards — Kurumsal & Proje Standartları
@@ -27,6 +27,7 @@ Bu klasör **L2 katman** dosyaları içerir: stabil, değişme sıklığı düş
 | [`11-clean-abap-ve-oo-alt-kumesi.md`](11-clean-abap-ve-oo-alt-kumesi.md) | backend | **Clean ABAP + OO tasarım alt kümesi** (SAP/styleguides, CC BY 3.0 — uyarlanmış): yalnız yeni/değişen satıra; çelişkide std 02/05/06 + ADR 0012 üstün; ayıklanan 5 nokta. L1b işaretçi: `claude/rules/abap-clean-code.md` |
 | [`12-clean-core-seviye-referansi.md`](12-clean-core-seviye-referansi.md) | backend | **`cleancore_policy` × seviye A–D × teknik** referans tablosu (yeni kural koymaz; profil matrisi + std 01 §1 + std 10'u hizalar; ölçülmeyen hücre `ölçülmedi`) |
 | [`13-kural-yazim-standardi.md`](13-kural-yazim-standardi.md) | both | **Kural yazım standardı:** her kural NE / NEDEN / NE ZAMAN / NEREDE taşır; olumsuz iddia kapsam koşuluyla; birleşmeden önce netlik · ulaşım · çelişki testi (ADR 0019 §5A'yı tamamlar) |
+| [`14-kullanici-mesaji-kalitesi.md`](14-kullanici-mesaji-kalitesi.md) | both | **Kullanıcı mesajı kalitesi:** yeni/değişen her mesaj, mail, ekran uyarısı ve durum metni beş sorudan geçer; metni AI önerir, kullanıcı açıkça onaylar; bug-expert metin tablosu (BE-90 · FE-59 · DOC-TS-09) |
 
 ## Ne Zaman Buraya Yazılır?
 

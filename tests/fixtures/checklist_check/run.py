@@ -18,6 +18,10 @@ Ne ölçülür (vektör aileleri):
      kanıtsız red) · hükümsüz kelime · yalnız `FAIL→F1` (kanıtsız) · okunamayan rapor (exit 2).
      V17-V20 (#433): açıklamalı/bağlantılı kimlik · önde `#` sütunu · birleşik satır adlandırılır,
      eşlenmez (V20 sahte PASS koruması).
+  M  (2026-12-25) kullanıcı mesajı kalitesi (std 14): BE-90 · FE-59 · DOC-TS-09 mesaj taşıyan dosya
+     türlerinde ELLE listelenir (M1), taşımayanda listelenmez (M1n) · std 14 §4 metin tablosu
+     `--verify-report`'u bozmaz (M2, tablo STANDARTTAN okunur) · BE-90 satırı yok / ELLE → exit 1 (M3 M4) ·
+     ilk hücresine kimlik yazılmış, `ID` başlıklı metin tablosu raporu bozar (M5 — yasağın kanıtı).
   Y  (#439) A sınıfı ELLE satırı map `not:` alanını basar (Y1 BE-12 · Y3 DOC-TS-05) · BE-12 ELLE metni
      taranmayan kalıpları adlandırır (Y2) · FAIL satırına `not:` eklenmez (Y4).
   X  exit kodları: kullanım 2 · bozuk/eksik map 2 · beklenmeyen istisna 2 · --help hüküm satırı.
@@ -443,7 +447,7 @@ _MUT = {
 #  etiket       : yalnız T8 — mutasyon MESAJ katmanındadır (k_be10b); T3-T5 konum demetini
 #                  (`yorum_bantlari`) ölçer, o katman değişmez (ilk tahmin {T3,T4,T5,T8} idi, ölçüm T8)
 #  girintili    : T6 (girintili `"` bandı kaçar)
-#  verify-elle  : V3
+#  verify-elle  : V3 M4
 #  kanitsiz     : V6 · V8 (kanıtsız satırlar geçer)
 #  cokme        : X5 (enjekte istisna) + X3 (normal kipte ayrıştırılamayan map ValueError'ı da
 #                  aynı genel yakalayıcıdan geçer — ölçüldü, beklenen)
@@ -474,7 +478,7 @@ _BEKLENEN_DUSEN = {
     "--mutasyon-c-hukum": {"C1", "C2"},
     "--mutasyon-etiket": {"T8"},
     "--mutasyon-girintili": {"T6", "T10", "T11", "T13", "T14"},
-    "--mutasyon-verify-elle": {"V3"},
+    "--mutasyon-verify-elle": {"V3", "M4"},
     "--mutasyon-kanitsiz": {"V6", "V8"},
     "--mutasyon-cokme": {"X3", "X5"},
     "--mutasyon-tum-dosya": {"S9"},
@@ -515,7 +519,7 @@ _BEKLENEN_DUSEN = {
     "--mutasyon-be55-bicim": {"BE-55/W-tablefor", "BE-55/W-early", "BE-55/W-mapped"},
     # #433/#432/#439/#438 turu (2026-11-15) — ÖLÇÜMLE pinlenecek (ilk değer = ilan edilen beklenti)
     "--mutasyon-id-sutun": {"V18"},
-    "--mutasyon-id-bas": {"V17", "V21a", "V21b", "V21c", "V21d", "V21e", "V21f", "V21g", "V21h", "V21i", "V22",
+    "--mutasyon-id-bas": {"M5", "V17", "V21a", "V21b", "V21c", "V21d", "V21e", "V21f", "V21g", "V21h", "V21i", "V22",
                           "V27", "V29a", "V29b", "V29c", "V29d", "V30a", "V30b",
         "V31a/id", "V31a/madde", "V31a/basliksiz", "V31b/id", "V31b/madde", "V31b/basliksiz", "V31c/id", "V31c/madde", "V31c/basliksiz", "V31d/id", "V31d/madde", "V31d/basliksiz", "V31e/id", "V31e/madde", "V31e/basliksiz", "V31f/id", "V31f/madde", "V31f/basliksiz", "V31g/id", "V31g/madde", "V31g/basliksiz", "V31h/id", "V31h/madde", "V31h/basliksiz", "V31i/id", "V31i/madde", "V31i/basliksiz", "V31j/id", "V31j/madde", "V31j/basliksiz", "V32a", "V32b", "V32c", "V32d", "V32e", "V32f", "V32g", "V33a/id", "V33b/id", "V33c/id", "V33d/id", "V33e/id", "V33f/id"},   # PR #444: tam eşleşme açıklamalı/kısaltılmış hücreyi tanımaz
     "--mutasyon-birlesik-esle": {"V19", "V20", "V21a", "V21b", "V21c", "V21d", "V21e", "V21f", "V22", "V29d", "V30a", "V30b",
@@ -1761,6 +1765,69 @@ def l_vektorleri(G, tmp: Path) -> None:
                 "lib3/" not in t and ": 1 dosya" in _satir(out, "- UI5 kütüphane"), _satir(out, "- UI5 kütüphane")[:140])
 
 
+# ═══════════════════════════════ M: kullanıcı mesajı kalitesi (std 14, 2026-12-25) ══
+STD14 = REPO / "standards" / "14-kullanici-mesaji-kalitesi.md"
+
+
+def m_vektorleri(G, tmp: Path) -> None:
+    kok = tmp / "mesaj"
+    girer = {"p/msg/messages.csv": "BE-90", "p/msg/messages-zsd001_msg.csv": "BE-90", "p/ddic/domains.csv": "BE-90",
+             "p/programs/textpool/symbols.txt": "BE-90", CLS: "BE-90", CDS: "BE-90",
+             "a/webapp/i18n/i18n_tr.properties": "FE-59", JS: "FE-59", VIEW: "FE-59",
+             "a/webapp/fragment/Onay.fragment.xml": "FE-59", f"{LIB}/messagebundle.properties": "FE-59",
+             "d/docs/TS-T.md": "DOC-TS-09"}
+    girmez = ["d/docs/notlar.md", "p/data/malzeme.csv", "d/docs/FS-T.md"]
+    dosyalari_yaz(kok, {**{r: "x\n" for r in girer}, **{r: "x\n" for r in girmez}})
+    uc = ("BE-90", "FE-59", "DOC-TS-09")
+    sapma = []
+    for rel, mid in girer.items():
+        _rc, out = kos(G, ["--repo", str(kok), "--files", rel, "--kind", "auto"])
+        gorulen = {k: v.split(" ¦ ")[0] for k, v in tablo(out).items() if k in uc}
+        if gorulen != {mid: "ELLE"}:
+            sapma.append(f"{rel}: {gorulen}")
+    kontrol(f"M1 mesaj taşıyan {len(girer)} dosya türünde yalnız ilgili madde listelenir ve ELLE'dir", not sapma, str(sapma))
+    sapma = []
+    for rel in girmez:
+        rc, out = kos(G, ["--repo", str(kok), "--files", rel, "--kind", "auto"])
+        if "### KAPSAM BEYANI" not in out or any(k in uc for k in tablo(out)):
+            sapma.append(f"{rel}: rc={rc}")
+    kontrol("M1n NEGATİF: not · veri CSV'si · FS dosyasında üç madde listelenmez", not sapma, str(sapma))
+
+    # M2-M5: std 14 §4'teki ÖRNEK tablo dosyadan okunur (örnek bozulursa burada düşer)
+    satirlar = STD14.read_text(encoding="utf-8").splitlines()
+    bas_no = next((i for i, s in enumerate(satirlar) if s.startswith("| Metin / no |")), None)
+    metin_tablosu = ""
+    if bas_no is not None:
+        for s in satirlar[bas_no:]:
+            if not s.startswith("|"):
+                break
+            metin_tablosu += s + "\n"
+    bas = "| ID | sınıf | hüküm | kanıt |\n|---|---|---|---|\n"
+    be90 = "| BE-90 | C | FAIL→F3 | metin tablosu: 1 metin, 1 bulgu |\n"
+    taban = ["--repo", str(kok), "--files", "p/msg/messages.csv", "--ids", "BE-90"]
+
+    def dogrula(ad, govde):
+        r = kok / f"{ad}.md"
+        r.write_bytes(govde.encode("utf-8"))
+        return kos(G, taban + ["--verify-report", str(r)])
+
+    duzen = {"altta": bas + be90 + "\n## Metin tablosu\n\n" + metin_tablosu,
+             "bitisik": bas + be90 + metin_tablosu,
+             "ustte": metin_tablosu + "\n" + bas + be90}
+    rcler = {k: dogrula(f"M2-{k}", g)[0] for k, g in duzen.items()}
+    kontrol("M2 std 14 metin tablosu (altta · bitişik · üstte) kapsama satırını bozmaz → exit 0",
+            metin_tablosu.count("\n") >= 3 and set(rcler.values()) == {0}, f"{rcler} satır={metin_tablosu.count(chr(10))}")
+    rc, out = dogrula("M3", bas + "\n" + metin_tablosu)
+    kontrol("M3 metin tablosu var ama BE-90 satırı yok → 'satır yok: 1 → BE-90', exit 1",
+            rc == 1 and "- satır yok: 1 → BE-90" in out, f"rc={rc} {out[-300:]!r}")
+    rc, out = dogrula("M4", bas + "| BE-90 | C | ELLE | yargı |\n\n" + metin_tablosu)
+    kontrol("M4 BE-90 ELLE bırakılmış → exit 1", rc == 1 and "- ELLE: 1 → BE-90" in out, f"rc={rc} {out[-300:]!r}")
+    rc, out = dogrula("M5", bas + be90 + "\n| ID | Üretildiği yer | Değerlendirme | Öneri |\n|---|---|---|---|\n"
+                                       "| BE-90 mesaj 012 | metot | UYGUN | — |\n")
+    kontrol("M5 yasak biçim (`ID` başlıklı, ilk hücrede kimlik) kapsama satırını EZER → hükümsüz, exit 1",
+            rc == 1 and "- hükümsüz: 1 → BE-90" in out, f"rc={rc} {out[-300:]!r}")
+
+
 def main(kip: str | None) -> int:
     kaynak = PROG.read_bytes().decode("utf-8")
     if kip:
@@ -1792,6 +1859,7 @@ def main(kip: str | None) -> int:
         h_vektorleri(G, tmp)
         r_vektorleri(G, tmp)
         l_vektorleri(G, tmp)
+        m_vektorleri(G, tmp)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

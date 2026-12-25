@@ -1043,7 +1043,8 @@ Exception:
 
 > **★ MESAJ ENVANTERİ TAMLIĞI (MUST — eksikse TS eksiktir):** Geliştirmenin üreteceği **HER**
 > mesaj bu tabloda listelenir — bu bir **ENVANTERDİR, örnek tablo DEĞİL**. *Gerekçe:* mesaj
-> metnini **yalnız kullanıcı verebilir** (ADR 0005-D — AI, Z'li obje metnini önermez/uydurmaz);
+> metnini **AI önerir, kullanıcı açıkça onaylar** ve onaysız metin yazılmaz
+> ([`14`](14-kullanici-mesaji-kalitesi.md) §3);
 > TS'te eksik bırakılan her mesaj **build ortasında** doğar ve tam o anda **bloke eden bir onay
 > turu** açar, build durur. *(Ölçüldü: bir pakette `210/211/212` 2026-08-24, `213`+`214`
 > 2026-08-29 — aynı sınıf, beş gün arayla iki kez.)* **Yöntem:** (1) **kısa metin birebir**
@@ -1051,17 +1052,20 @@ Exception:
 > çağrıyı düşürür ya SAP tarafından **sessizce KIRPILIR** ve ekranda yarım cümle olarak görünür
 > (`scripts/populate_message_class.py` bunu fail-closed kapı olarak uygular: `T100_TEXT_MAXLEN =
 > 73` → `MesajMetniUzunError`, yazma başlamadan durur) ⇒ 73'ü aşan metin TS'e **yazılamaz**,
-> kullanıcıdan kısaltılmış hâli istenir; (2) yer tutucular **numaralı** yazılır (`&1 &2 &3 &4`
+> kısaltılmış hâli önerilip onaya sunulur; (2) yer tutucular **numaralı** yazılır (`&1 &2 &3 &4`
 > — çıplak `&` DEĞİL) ve **her birinin ne taşıdığı** ayrı kolonda belirtilir: çıplak `&` argüman
 > sırasını belirsiz bırakır, `MESSAGE … WITH` sırası TS'ten okunamaz; (3) her mesajın **üretim
 > noktası** (sınıf/metot, ya da RAP validation/determination adı) yazılır — doc-checklist
 > **DOC-CR-01 ①** ters-yön kontrolü tam bu kolonu okur (*katalogdaki her mesaj bir üretim
 > noktasına bağlı mı*), kolon boşsa o kontrol koşulamaz; (4) **kullanıcı aksiyonu** yazılır
-> (kullanıcı mesajı görünce ne yapacak) — `E`/`A` tipinde ZORUNLU, `S`/`I` tipinde `—` yazılır.
+> (kullanıcı mesajı görünce ne yapacak) — `E`/`A` tipinde ZORUNLU, `S`/`I` tipinde `—` yazılır;
+> (5) **her metin beş sorudan geçer** ([`14`](14-kullanici-mesaji-kalitesi.md) §2, **DOC-TS-09**): üretim noktası
+> kolonuna mesajın üretildiği **koşul** da yazılır, yoksa "her durumda doğru mu" ve "önerdiği adım o durumda
+> yapılabiliyor mu" soruları TS'ten yanıtlanamaz.
 > **Uzun metin (long-text) İSTEĞE BAĞLIDIR:** istenirse *"SE91 gerektirir"* şerhiyle belirtilir —
 > programatik yol YOKTUR (`populate_message_class.py` `mc:documented="false"` değerini **sabit**
 > yazar; uzun metin yalnız SE91'de elle girilir).
-> ⛔ **Build sırasında yeni mesaj ihtiyacı doğarsa TS REVİZE EDİLİR:** metin kullanıcıdan alınır,
+> ⛔ **Build sırasında yeni mesaj ihtiyacı doğarsa TS REVİZE EDİLİR:** metin önerilir, kullanıcı onaylar,
 > tabloya işlenir, sonra kodlanır — *"şimdilik geçici bir metin yazayım, sonra ekleriz"* YOK
 > (geçici metin canlıya kaçar ve *"onaylı metin buydu"* diye kimse şüphelenmez). Mesaj envanteri
 > eksik bırakılmış TS = **eksik TS**.
